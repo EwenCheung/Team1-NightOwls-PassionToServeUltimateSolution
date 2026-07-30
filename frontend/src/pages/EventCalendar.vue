@@ -1,0 +1,265 @@
+<template>
+  <Header v-if="!loadingUser" />
+
+  <div
+    v-if="loadingUser"
+    class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 text-neutral-500"
+  >
+    <LoadingScreen />
+  </div>
+
+  <div
+    v-else-if="authError"
+    class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 text-red-600"
+  >
+    {{ authError }}
+  </div>
+
+  <div
+    v-else-if="errorMsg"
+    class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 text-red-600"
+  >
+    {{ errorMsg }}
+  </div>
+
+  <main class="flex-1 flex flex-col px-2 pt-6 sm:px-6 lg:px-40 relative">
+    <FilterCard class="mb-6 w-full" v-model="filters" :showDates="false" />
+  </main>
+
+  <Calendar
+    :events="filteredEvents"
+    :can-add="false"
+    @view-event="openEventDetails"
+    @day-events="openDayEvents"
+    @next-month="nextMonth"
+    @prev-month="prevMonth"
+    :currentDate="now"
+
+  />
+
+  <Transition name="fade-backdrop" appear>
+
+    <div v-if="selectedEvent" class="fixed inset-0 bg-black/30 flex items-center justify-center z-[99]"
+    @click="closeEventDetails">
+      <div class="bg-white rounded-3xl max-w-lg w-full p-6 relative shadow-lg"
+      @click.stop>
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-2xl font-bold">{{ selectedEvent.title }}</h2>
+          <button @click="closeEventDetails" class="text-gray-500 hover:text-black">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <span 
+          class="inline-block px-3 py-1 rounded-full text-sm font-semibold mb-4"
+          :class="colorMap[selectedEvent.color]"
+        >
+          {{  (selectedEvent.color || '').toUpperCase()  }}
+        </span>
+  
+        <div class="space-y-2 text-sm text-gray-700">
+          <div><strong>Description:</strong> {{ selectedEvent.description }}</div>
+          <div><strong>Start:</strong> {{ formatDate(selectedEvent.startDate) }} {{ selectedEvent.startTime }}</div>
+          <div><strong>End:</strong> {{ formatDate(selectedEvent.endDate) }} {{ selectedEvent.endTime }}</div>
+          <div><strong>Location:</strong> {{ selectedEvent.location }}</div>
+        </div>
+      </div>
+    </div>
+  </Transition>
+
+  <Transition name="fade-backdrop" appear>
+    <div v-if="dayEvents.length > 0" class="fixed inset-0 bg-black/30 flex items-center justify-center z-51"
+    @click="closeDayEvents">
+      <div class="bg-white rounded-3xl w-full max-w-xs sm:max-w-sm md:max-w-md lg:max-w-md p-4 sm:p-6 relative mx-4 sm:mx-auto max-h-[70vh] flex flex-col"
+      @click.stop>
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-xl font-bold">Events on {{ formatDate(openDayDate) }}</h2>
+          <button @click="closeDayEvents" class="text-gray-500 hover:text-black">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <ul class="space-y-2 overflow-y-scroll pr-2 flex-1">
+          <li
+            v-for="event in dayEvents"
+            :key="event.id"
+            class="p-3 rounded cursor-pointer hover:scale-102 flex items-center justify-between"
+            @click="openEventDetails(event)"
+            :class="colorMap[event.color]"
+          >
+            <div class="flex items-center space-x-2">
+              <span class="w-2 h-2 rounded-full flex-shrink-0"
+                    :class="colorMap[event.color]"
+              ></span>
+              <div>
+                <p class="font-medium">{{ event.startTime }} - {{ event.endTime }} | {{ event.title }}</p>
+                <p class="text-sm">{{ event.location }}</p>
+              </div>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </Transition>
+</template>
+
+<script setup>
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import { apiClient } from '@/utils/api';
+import { useAuth } from '@/composables/useAuth';
+import { useModalScrollLock } from '@/composables/useModalScrollLock';
+import Header from '@/components/Header/Header.vue';
+import FilterCard from '@/components/Card/FilterCard.vue';
+import Calendar from '@/components/Calendar/Calendar.vue';
+import LoadingScreen from '@/components/LoadingScreen.vue';
+
+const { loading: loadingUser, error: authError, loadOnce } = useAuth();
+
+const allEvents = ref([]);
+const filters = ref({ query: '', tags: [], startDate:'', endDate:'', followedOnly:false });
+const selectedEvent = ref(null);
+const openDayDate = ref(null);
+const loading = ref(false);
+const errorMsg = ref('');
+const followedClubs = ref([])
+const now = ref(new Date())
+const year = ref(2025)
+const month = ref(1)
+
+const props = defineProps({
+  closeOnEsc: { type: Boolean, default: true },
+})
+
+async function getEventCalendarByMonth(year, month){
+  return apiClient.get(`/beneficiary/events/calendar?month=${month}&year=${year}`);
+}
+
+async function nextMonth() {
+  const newDate = new Date(now.value)
+  newDate.setMonth(now.value.getMonth() + 1)
+  now.value = newDate
+  month.value = now.value.getMonth() + 1;
+  year.value = now.value.getFullYear();
+  const events = await getEventCalendarByMonth(year.value, month.value)
+  normaliseEvents(events)
+}
+
+async function prevMonth() {
+  const newDate = new Date(now.value)
+  newDate.setMonth(now.value.getMonth() - 1)
+  now.value = newDate
+  month.value = now.value.getMonth() + 1;
+  year.value = now.value.getFullYear();
+  const events = await getEventCalendarByMonth(year.value, month.value)
+  normaliseEvents(events)
+}
+
+function normaliseEvents(events){
+  allEvents.value = events.map(e => {
+    // Parse UTC timestamps and convert to local time
+    const start = new Date(e.start_ts);
+    const end = new Date(e.end_ts);
+
+    const pad = (n) => String(n).padStart(2, '0');
+    const toDate = (d) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+    const toTime = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+    return {
+      id: e.event_id,
+      title: e.title,
+      description: e.description,
+      location: e.location,
+      startDate: toDate(start),
+      endDate: toDate(end),
+      startTime: toTime(start),
+      endTime: toTime(end),
+      color: e.cbd,
+      operator_id: e.operator_id
+    };
+  });
+}
+
+onMounted(async () => {
+  await loadOnce();
+  errorMsg.value = '';
+  loading.value = true;
+  now.value = new Date();
+  year.value = now.value.getFullYear();
+  month.value = now.value.getMonth() + 1;
+  try {
+    const events = await getEventCalendarByMonth(year.value, month.value);
+    normaliseEvents(events)
+    followedClubs.value = await getFollowedClubs()
+  } catch (err) {
+    console.error('Failed to load events:', err);
+    errorMsg.value = err?.message || 'Failed to load events';
+  } finally {
+    loading.value = false;
+  }
+});
+
+const colorMap = {};
+
+async function getFollowedClubs(){
+  const res = await apiClient.get(`/beneficiary/profPg/followedOperators`);
+  return res.map(f => f.operator_id)
+}
+
+const filteredEvents = computed(() => {
+  return allEvents.value.filter(e => {
+    if(filters.value.tags.length && !filters.value.tags.includes(e.color)) return false;
+    if(filters.value.query && !e.title.toLowerCase().includes(filters.value.query.toLowerCase())) return false;
+    if(filters.value.followedOnly && !followedClubs.value.includes(e.operator_id) ) return false;
+    return true;
+  });
+});
+
+const dayEvents = computed(() => {
+  if(!openDayDate.value) return [];
+  const dateStr = openDayDate.value.toLocaleDateString('en-CA');
+  return filteredEvents.value.filter(e => e.startDate <= dateStr && e.endDate >= dateStr)
+                           .sort((a,b) => a.startTime.localeCompare(b.startTime));
+});
+
+function formatDate(dateStr) {
+  return new Date(dateStr).toLocaleDateString('en-CA', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+}
+
+function openEventDetails(event){ selectedEvent.value = event; }
+function closeEventDetails(){ selectedEvent.value = null; }
+function openDayEvents(date){ openDayDate.value = date; }
+function closeDayEvents(){ openDayDate.value = null; }
+function trapEsc(e) {
+  if (e.key === 'Escape' && props.closeOnEsc) {
+    if (selectedEvent.value) {
+      closeEventDetails();
+    } else if (openDayDate.value) {
+      closeDayEvents();
+    }
+  }
+}
+onMounted(() => document.addEventListener('keydown', trapEsc))
+onBeforeUnmount(() => document.removeEventListener('keydown', trapEsc))
+
+const isAnyModalOpen = computed(() => !!selectedEvent.value || !!openDayDate.value);
+useModalScrollLock(isAnyModalOpen);
+</script>
+
+<style scoped>
+.fade-backdrop-enter-active,
+.fade-backdrop-leave-active {
+  transition: opacity 0.4s ease;
+}
+
+.fade-backdrop-enter-from,
+.fade-backdrop-leave-to {
+  opacity: 0;
+}
+
+.fade-backdrop-enter-to,
+.fade-backdrop-leave-from {
+  opacity: 1;
+}
+</style>

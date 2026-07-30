@@ -1,0 +1,131 @@
+import { ref, computed } from 'vue'
+import { apiClient } from '@/utils/api'
+import defaultAvatar from '@/assets/profile_picture.png'
+
+const user = ref(null);
+const loading = ref(false);
+const error = ref(null);
+let loadPromise = null;
+
+const CACHE_KEY = 'auth_user_cache';
+
+const displayName = computed(() =>
+  user.value?.name || user.value?.email || 'Username'
+);
+
+const avatarUrl = computed(() =>
+  user.value?.picture || defaultAvatar
+);
+
+const role = computed(() => user.value?.role ?? null);
+
+function normalizeUser(raw) {
+  if (!raw) return null;
+  return { ...raw, role: raw.type };
+}
+
+function loadFromCache() {
+  try {
+    const cached = localStorage.getItem(CACHE_KEY);
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      // 1 hour expiry from inactiveness
+      if (parsed.cachedAt && Date.now() - parsed.cachedAt < 3600000) {
+        return parsed.user;
+      } else {
+        localStorage.removeItem(CACHE_KEY);
+      }
+    }
+  } catch (e) {
+    console.warn('Failed to load cached user:', e);
+    localStorage.removeItem(CACHE_KEY);
+  }
+  return null;
+}
+
+function saveToCache(userData) {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify({
+      user: userData,
+      cachedAt: Date.now()
+    }));
+  } catch (e) {
+    console.warn('Failed to cache user:', e);
+  }
+}
+
+function clearCache() {
+  try {
+    localStorage.removeItem(CACHE_KEY);
+  } catch (e) {
+    console.warn('Failed to clear cache:', e);
+  }
+}
+
+function logout() {
+  user.value = null;
+  error.value = null;
+  clearCache();
+  loadPromise = null;
+}
+
+function updateAvatar(newPictureUrl) {
+  if (user.value) {
+    user.value = { ...user.value, picture: newPictureUrl };
+    saveToCache(user.value);
+  }
+}
+
+async function loadOnce() {
+  if (user.value || loading.value) return loadPromise;
+
+  const cachedUser = loadFromCache();
+  if (cachedUser) {
+    user.value = cachedUser;
+  }
+  loading.value = true;
+  error.value = null;
+
+  loadPromise = apiClient.get('/auth/me')
+    .then((raw) => {
+      user.value = normalizeUser(raw);
+      saveToCache(user.value); // Cache for next time
+      return user.value;
+    })
+    .catch((e) => {
+      error.value = e?.message || String(e);
+      user.value = null;
+      clearCache(); // Clear cache on auth failure
+      throw e;
+    })
+    .finally(() => { loading.value = false });
+  return loadPromise;
+}
+
+async function refresh() {
+  loading.value = true;
+  error.value = null;
+
+  try {
+    const raw = await apiClient.get('/auth/me');
+    user.value = normalizeUser(raw);
+    saveToCache(user.value); // Update cache
+    return user.value;
+  } catch (e) {
+    error.value = e?.message || String(e);
+    user.value = null;
+    clearCache(); // Clear cache on error
+    throw e;
+  } finally {
+    loading.value = false;
+  }
+}
+
+
+export function useAuth() {
+  return {
+    user, loading, error,
+    displayName, avatarUrl, role,
+    loadOnce, refresh, logout, updateAvatar,
+  }
+};

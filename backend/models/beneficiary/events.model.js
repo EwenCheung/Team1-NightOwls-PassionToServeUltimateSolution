@@ -1,0 +1,333 @@
+import { neon } from "@neondatabase/serverless";
+const sql = neon(`${process.env.DATABASE_URL}`);
+import { HttpError } from "../../helpers/HttpError.js";
+
+export const getEvents = async (page, numPerPage, beneficiaryID) => {
+  const offset = numPerPage * (page - 1);
+
+  const [{ total }] = await sql/*sql*/ `
+    SELECT COUNT(*)::int AS total
+    FROM events e
+    WHERE e.end_ts >= CURRENT_DATE;
+  `;
+
+  const rows = await sql/*sql*/ `
+    SELECT
+      e.event_id,
+      e.operator_id,
+      e.title,
+      e.subheader,
+      e.description,
+      e.location,
+      e.start_ts,
+      e.end_ts,
+      e.poster,
+      e.signup_link,
+      e.max_signups,
+      e.num_signups,
+      e.created_at,
+      e.updated_at,
+      e.num_favourites,
+      e.form_id,
+      c.name,
+      c.cbd,
+      c.picture,
+      c.email,
+      fl.beneficiary_id AS followed_beneficiary_id,
+      fl.followed_at,
+      fv.favourited_at,
+      r.registered_at,
+      r.present
+    FROM events e
+    JOIN operators c ON e.operator_id = c.operator_id
+    LEFT JOIN follows fl ON e.operator_id = fl.operator_id AND fl.beneficiary_id = ${beneficiaryID}
+    LEFT JOIN favourites fv ON fv.event_id = e.event_id AND fv.beneficiary_id = ${beneficiaryID}
+    LEFT JOIN registrations r ON r.event_id = e.event_id AND r.beneficiary_id = ${beneficiaryID}
+    WHERE e.end_ts >= CURRENT_DATE
+    ORDER BY e.end_ts
+    LIMIT ${numPerPage}
+    OFFSET ${offset};
+  `;
+
+  return {
+    data: rows,
+    page,
+    numPerPage,
+    total,
+    totalPages: Math.ceil(total / numPerPage),
+    hasNext: offset + rows.length < total,
+  };
+};
+
+export const getEventsFiltered = async (
+  cbd,
+  startDate,
+  endDate,
+  beneficiaryID,
+  filterByFollows,
+  searchWord,
+  page = 1,
+  numPerPage = 6
+) => {
+  const whereClauses = [`e.end_ts >= CURRENT_DATE`];
+  const params = [];
+  let i = 1;
+
+  if (cbd && cbd.length > 0) {
+    const cbdClauses = [];
+    for (let j = 0; j < cbd.length; j++) {
+      cbdClauses.push(`c.cbd = $${i}`);
+      params.push(cbd[j]);
+      i++;
+    }
+    whereClauses.push(`(${cbdClauses.join(" OR ")})`);
+  }
+
+  if (startDate && endDate) {
+    whereClauses.push(`
+      e.start_ts < ($${i}::date + INTERVAL '1 day')
+      AND e.end_ts >= $${i + 1}::date
+    `);
+    params.push(endDate, startDate);
+    i += 2;
+  } else if (startDate) {
+    whereClauses.push(`e.end_ts >= $${i}::date`);
+    params.push(startDate);
+    i += 1;
+  } else if (endDate) {
+    whereClauses.push(`e.start_ts < ($${i}::date + INTERVAL '1 day')`);
+    params.push(endDate);
+    i += 1;
+  }
+
+  if (filterByFollows) {
+    whereClauses.push(
+      `e.operator_id IN (SELECT operator_id FROM follows WHERE beneficiary_id = $${i})`
+    );
+    params.push(beneficiaryID);
+    i += 1;
+  }
+
+  let orderClause = `e.end_ts`;
+  if (searchWord) {
+    const like = `%${searchWord}%`;
+    whereClauses.push(`(e.title ILIKE $${i} OR e.description ILIKE $${i})`);
+    orderClause = `
+      CASE WHEN e.title ILIKE $${i} THEN 1 ELSE 2 END,
+      e.end_ts
+    `;
+    params.push(like);
+    i += 1;
+  }
+  const offset = numPerPage * (page - 1);
+  const totalSql = `
+    SELECT COUNT(*)::int AS total
+    FROM events e
+    JOIN operators c ON e.operator_id = c.operator_id
+    WHERE ${whereClauses.join(" AND ")}
+  `;
+  const [{ total }] = await sql.query(totalSql, params);
+  const paramsWithJoins = [...params, beneficiaryID, beneficiaryID, beneficiaryID];
+  const pFl = i;
+  const pFv = i + 1;
+  const pR = i + 2;
+
+  const dataSql = `
+    SELECT
+      e.event_id,
+      e.operator_id,
+      e.title,
+      e.subheader,
+      e.description,
+      e.location,
+      e.start_ts,
+      e.end_ts,
+      e.poster,
+      e.signup_link,
+      e.max_signups,
+      e.num_signups,
+      e.created_at,
+      e.updated_at,
+      e.num_favourites,
+      e.form_id,
+      c.name,
+      c.cbd,
+      c.picture,
+      c.email,
+      fl.beneficiary_id AS followed_beneficiary_id,
+      fl.followed_at,
+      fv.favourited_at,
+      r.registered_at,
+      r.present
+    FROM events e
+    JOIN operators c ON e.operator_id = c.operator_id
+    LEFT JOIN follows fl
+      ON e.operator_id = fl.operator_id AND fl.beneficiary_id = $${pFl}
+    LEFT JOIN favourites fv
+      ON fv.event_id = e.event_id AND fv.beneficiary_id = $${pFv}
+    LEFT JOIN registrations r
+      ON r.event_id = e.event_id AND r.beneficiary_id = $${pR}
+    WHERE ${whereClauses.join(" AND ")}
+    ORDER BY ${orderClause}
+    LIMIT ${numPerPage}
+    OFFSET ${offset};
+  `;
+
+  const rows = await sql.query(dataSql, paramsWithJoins);
+
+  return {
+    data: rows,
+    page,
+    numPerPage,
+    total,
+    totalPages: Math.ceil(total / numPerPage),
+    hasNext: offset + rows.length < total,
+  };
+};
+
+export const signUpEvent = async (beneficiaryID, eventID, response_id) => {
+  const checkRegistration = await sql`
+    SELECT registered_at FROM registrations
+    WHERE beneficiary_id = ${beneficiaryID} AND event_id = ${eventID};
+  `;
+  if (checkRegistration.length > 0) {
+    throw new HttpError(409, "Beneficiary is already registered for this event");
+  }
+
+  const event = await sql`
+        SELECT num_signups, max_signups
+        FROM events
+        WHERE event_id = ${eventID};
+    `;
+
+  if (!event || event.length === 0) {
+    throw new HttpError(404, "Event not found");
+  }
+
+  const { num_signups, max_signups } = event[0];
+
+  if (max_signups !== null) {
+    if (num_signups >= max_signups) {
+      throw new HttpError(400, "Event is full");
+    }
+  }
+
+  const response = await sql`
+        INSERT INTO registrations (beneficiary_id, event_id, response_id)
+        VALUES (${beneficiaryID}, ${eventID}, ${response_id})
+        RETURNING *`;
+
+  await sql`
+        UPDATE events
+        SET num_signups = num_signups + 1
+        WHERE event_id = ${eventID};
+    `;
+  return response;
+};
+
+export const unSignUpEvent = async (beneficiaryID, eventID) => {
+  const registration = await sql`
+        SELECT * FROM registrations
+        WHERE beneficiary_id = ${beneficiaryID} AND event_id = ${eventID};
+    `;
+  if (!registration || registration.length === 0) {
+    throw new HttpError(400, "Beneficiary is not registered for this event");
+  }
+
+  await sql`
+        DELETE FROM registrations
+        WHERE beneficiary_id = ${beneficiaryID} AND event_id = ${eventID}
+        RETURNING *;`;
+
+  await sql`
+        UPDATE events
+        SET num_signups = num_signups - 1
+        WHERE event_id = ${eventID} AND num_signups > 0;
+    `;
+  return { success: true };
+};
+
+export const favouriteEvent = async (beneficiaryID, eventID) => {
+  const checkEvent = await sql`
+        SELECT * FROM events
+        WHERE event_id = ${eventID};
+    `;
+  if (!checkEvent || checkEvent.length === 0) {
+    throw new HttpError(404, "Event not found");
+  }
+
+  const checkFavourite = await sql`
+        SELECT * FROM favourites
+        WHERE beneficiary_id = ${beneficiaryID} AND event_id = ${eventID};
+    `;
+  if (checkFavourite && checkFavourite.length > 0) {
+    throw new HttpError(409, "Beneficiary has already favourited this event");
+  }
+  const response = await sql`
+        INSERT INTO favourites (beneficiary_id, event_id)
+        VALUES (${beneficiaryID}, ${eventID})
+        RETURNING *`;
+
+  await sql`
+        UPDATE events
+        SET num_favourites = num_favourites + 1
+        WHERE event_id = ${eventID};
+    `;
+  return response;
+};
+
+export const unfavouriteEvent = async (beneficiaryID, eventID) => {
+  const checkFavourite = await sql`
+        SELECT * FROM favourites
+        WHERE beneficiary_id = ${beneficiaryID} AND event_id = ${eventID};
+    `;
+  if (!checkFavourite || checkFavourite.length === 0) {
+    throw new HttpError(400, "Beneficiary has not favourited this event");
+  }
+  await sql`
+        DELETE FROM favourites
+        WHERE beneficiary_id = ${beneficiaryID} AND event_id = ${eventID}
+        RETURNING *;`;
+  await sql`
+        UPDATE events
+        SET num_favourites = num_favourites - 1
+        WHERE event_id = ${eventID} AND num_favourites > 0;
+    `;
+  return { success: true };
+};
+
+export const getEventByID = async (event_id) => {
+  const response = await sql`
+        SELECT * FROM events
+        WHERE event_id = ${event_id};`;
+  return response;
+};
+
+export const getEventCalendarByMonth = async (year, month) => {
+  if (month < 1 || month > 12) {
+    throw new HttpError(400, "month can only be between 1-12");
+  }
+  const currentYear = new Date().getFullYear();
+  if (year < currentYear || year > currentYear + 1) {
+    throw new HttpError(400, "year limited to current or next year");
+  }
+  const response = await sql`
+    SELECT
+      'event'::text AS source,
+      e.event_id AS source_id,
+      e.event_id,
+      e.title,
+      e.location,
+      COALESCE(e.subheader, e.description) AS description,
+      e.start_ts,
+      e.end_ts,
+      c.cbd,
+      c.operator_id
+    FROM events e
+    JOIN operators c ON c.operator_id = e.operator_id
+    WHERE e.start_ts <= make_date(${year}, ${month}, 1) + interval '1 month' - interval '1 day'
+    AND e.end_ts >= make_date(${year}, ${month}, 1)
+    ORDER BY start_ts;
+  `;
+  return response;
+};

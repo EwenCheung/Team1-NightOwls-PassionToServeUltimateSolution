@@ -1,0 +1,485 @@
+<template>
+  <Header v-if="!loadingUser"/>
+  <div v-if="loadingUser" class="mx-auto max-w-[1200px] px-4 md:px-6 mt-8">
+    <LoadingScreen />
+  </div>
+
+  <div v-else-if="authError" class="mx-auto max-w-[1200px] px-4 md:px-6 mt-8 text-red-600">
+    {{ authError }}
+  </div>
+
+  <div v-else-if="errorMsg" class="mx-auto max-w-[1200px] px-4 md:px-6 mt-8 text-red-600">
+    {{ errorMsg }}
+  </div>
+
+  <section v-else class="mx-auto max-w-[1200px] px-4 md:px-6 mt-4">
+    <!-- Filter -->
+    <FilterCard class="mt-8 mb-6" v-model="filters"/>
+
+    <span v-if="hasFilters && events.length > 0">
+      <p class="mb-5 font-light text-sm"> Showing {{ events.length }} out of {{ totalEvents }} results — Page {{ currentPage }} of {{totalPages}} </p> 
+    </span>
+
+    <!-- Cards grid -->
+    <div 
+      v-if="showLoading"
+      class="grid gap-6 [grid-template-columns:repeat(auto-fill,minmax(280px,1fr))]"
+    >
+      <LoadingScreen/>
+    </div>
+    <div
+      v-else
+      
+    >
+    <TransitionGroup
+      tag="div"
+      name="fade"
+      appear
+      class="grid gap-6 [grid-template-columns:repeat(auto-fill,minmax(280px,1fr))]"
+    >
+      <EventCard
+        v-for="ev in events"
+        :key="ev.id"
+        :title="ev.title"
+        :subheader="ev.subheader"
+        :description="ev.description"
+        :where="ev.where"
+        :tag="ev.tag"
+        :organizer="ev.organizer"
+        :poster="ev.poster"
+        :start="ev.start"         
+        :end="ev.end"
+        :registered="ev.registered"
+        :isFavorite="ev.isFavorite"
+        :numSignups="ev.numSignups"
+        :maxSignups="ev.maxSignups"
+        @view="() => openDetails(ev)"
+        @toggle-fav="() => toggleFav(ev)"
+        class="eventCard"
+      />
+    </TransitionGroup>
+    </div>
+    
+    <Transition name="fade-backdrop" appear>
+      <div v-if="showModal" class="fixed inset-0 z-[99] bg-black/30"></div>
+    </Transition>
+    <EventDetailsModal
+      v-if="showModal"
+      :event="selectedEvent"
+      :has-overlay-modal="showRegFormModal"
+      @close="closeDetails"
+      @toggle-fav="() => toggleFav()"
+      @toggle-follow="toggleFollow"
+      @register="registerEvent"
+      @show-registration-form="showRegistrationForm"
+    />
+
+    <!-- Registration Form Modal -->
+    <Transition name="fade-backdrop" appear>
+      <div v-if="showRegFormModal" class="fixed inset-0 z-[110] bg-black/30"></div>
+    </Transition>
+    <RegistrationFormModal
+      v-if="showRegFormModal"
+      :event-id="selectedEvent?.id"
+      :event-title="selectedEvent?.title"
+      :form-id="selectedEvent?.formId"
+      :is-unregistering="selectedEvent?.registered"
+      @close="closeRegistrationForm"
+      @submitted="handleRegistrationSubmitted"
+      @unregistered="handleUnregistered"
+    />
+
+    <!-- Onboarding Modal Overlay -->
+    <Transition name="fade-backdrop" appear>
+      <div v-if="showOnboarding" class="fixed inset-0 z-[70] bg-black/50"></div>
+    </Transition>
+    <Onboarding v-if="showOnboarding" @close="showOnboarding = false" />
+
+    <!-- Pagination controls -->
+    <div class="flex items-center justify-center gap-2 mt-6 mb-6">
+      <button
+        class="px-3 py-1 rounded border disabled:opacity-50"
+        :disabled="currentPage === 1"
+        @click="currentPage--"
+      >
+        Prev
+      </button>
+
+      <button
+        v-for="p in totalPages"
+        :key="p"
+        @click="currentPage = p"
+        :class="[
+          'px-3 py-1 rounded border',
+          currentPage === p ? 'bg-purple-600 text-white border-purple-600' : ''
+        ]"
+      >
+        {{ p }}
+      </button>
+
+      <button
+        class="px-3 py-1 rounded border disabled:opacity-50"
+        :disabled="currentPage === totalPages || totalPages === 0"
+        @click="currentPage++"
+      >
+        Next
+      </button>
+    </div>
+
+    <!-- Empty state -->
+    <p v-if="events.length === 0" class="text-center text-gray-500 mt-6">
+      No events match your filters.
+    </p>
+    <!-- CBD Confetti Effect -->
+    <CbdEffects 
+      v-if="showConfetti && confettiCbd" 
+      :cbd="confettiCbd"
+      @complete="handleConfettiComplete"
+    />
+  </section>
+</template>
+
+<script setup>
+import { ref, watch, computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
+import { apiClient } from '@/utils/api'
+import { useAuth } from '@/composables/useAuth'
+import { useModalScrollLock } from '@/composables/useModalScrollLock'
+
+import Header from '@/components/Header/Header.vue'
+import EventCard from '@/components/Card/EventCard.vue'
+import FilterCard from '@/components/Card/FilterCard.vue'
+import LoadingScreen from '@/components/LoadingScreen.vue'
+import EventDetailsModal from '@/components/Modal/EventDetailsModal.vue'
+import RegistrationFormModal from '@/components/Modal/RegistrationFormModal.vue'
+import Onboarding from '@/components/Modal/Onboarding.vue'
+import CbdEffects from '@/components/Animations/CbdEffects.vue'
+
+const showConfetti = ref(false)
+const confettiCbd = ref(null)
+
+const { loading: loadingUser, error: authError, displayName, avatarUrl, loadOnce } = useAuth()
+const route = useRoute()
+
+const showOnboarding = ref(false)
+
+onMounted(async () => {
+  try {
+    await loadOnce();
+    const isNewUser = route.query.isNew === 'True'
+
+    if (isNewUser) {
+      showOnboarding.value = true;
+    } else {
+      await checkCredentials();
+    }
+  } catch (e) {
+    console.error('Failed to check user profile:', e);
+    showOnboarding.value = true;
+  } finally {
+    loadEvents();
+  }
+})
+
+const showLoading = ref(true);
+const showModal = ref(false);
+const showRegFormModal = ref(false);
+const selectedEvent = ref(null);
+const errorMsg = ref('');
+
+const events = ref([]);
+const currentPage = ref(1);
+const totalPages = ref(1);
+const totalEvents = ref(0);
+const perPage = 6;
+
+
+const filters = ref({
+  query: '',
+  startDate: '',
+  endDate: '',
+  tags: [],         
+  followedOnly: false,
+})
+
+const hasFilters = computed(() =>
+  !!(filters.value.query ||
+    filters.value.startDate ||
+    filters.value.endDate ||
+    filters.value.followedOnly ||
+    (Array.isArray(filters.value.tags) && filters.value.tags.length))
+);
+
+let filterTimer = null;
+
+async function checkCredentials(){
+    const userProfile = await apiClient.get('/auth/me');
+    const hasCompletedProfile = !!userProfile.telegram;
+    showOnboarding.value = !hasCompletedProfile;
+}
+
+async function loadEvents({ silent = false } = {}) {
+  if (!silent) showLoading.value = true;
+  errorMsg.value = '';
+  try {
+    const baseQuery = new URLSearchParams({
+      page: String(currentPage.value),
+      numPerPage: String(perPage),
+    });
+
+    let url = `/beneficiary/events?${baseQuery}`;
+
+    if (hasFilters.value) {
+      if (filters.value.query) baseQuery.set('searchWord', filters.value.query);
+      if (filters.value.startDate) baseQuery.set('startDate', filters.value.startDate);
+      if (filters.value.endDate) baseQuery.set('endDate', filters.value.endDate);
+      if (filters.value.followedOnly) baseQuery.set('filterByFollows', 'true');
+      if (Array.isArray(filters.value.tags)) {
+        filters.value.tags.forEach(tag => {
+          baseQuery.append('cbd', tag);
+        });
+      }
+      url = `/beneficiary/events/filtered?${baseQuery}`;
+    }
+
+    const res = await apiClient.get(url);
+    const data = res?.data ?? [];
+
+    events.value = data.map(normalizeEventFromBackend);
+    currentPage.value = Number(res.page ?? 1);
+    totalPages.value = Math.max(1, Number(res.totalPages ?? 1));
+    totalEvents.value = Math.max(0, Number(res.total ?? 0));
+
+  } catch (e) {
+    console.error('Failed to load events:', e);
+    errorMsg.value = e?.message || 'Failed to load events';
+  } finally {
+    if (!silent) showLoading.value = false;
+  }
+}
+
+watch(currentPage, () => {
+  if (currentPage.value > totalPages.value) {
+    currentPage.value = totalPages.value;
+    return;
+  }
+  loadEvents();
+});
+
+watch(
+  filters,
+  () => {
+    clearTimeout(filterTimer)
+    filterTimer = setTimeout(() => {
+      if (currentPage.value !== 1) {
+        currentPage.value = 1
+      } else {
+        loadEvents({ silent: true })
+      }
+    }, 0)
+  },
+  { deep: true }
+)
+
+function normalizeEventFromBackend(row) {
+  return {
+    id: row.event_id ?? row.id,
+    operator_id: row.operator_id,
+    title: row.title,
+    subheader: row.subheader,
+    description: row.description,
+    where: row.location,
+    tag: row.cbd ?? row.tag,
+    organizer: row.name,
+    start: row.start_ts,
+    end: row.end_ts,
+    poster: row.poster,
+    isFollowingOrganizer: !!row.followed_beneficiary_id,
+    isFavorite: !!row.favourited_at,
+    registered: !!row.registered_at,
+    numSignups: row.num_signups,
+    maxSignups: row.max_signups ?? 100,
+    formId: row.form_id
+  };
+}
+
+function openDetails(ev) {
+  selectedEvent.value = ev;
+  showModal.value = true;
+}
+
+function closeDetails() {
+  showModal.value = false;
+  selectedEvent.value = null;
+}
+
+function showRegistrationForm() {
+  showRegFormModal.value = true;
+}
+
+function closeRegistrationForm() {
+  showRegFormModal.value = false;
+}
+
+async function handleRegistrationSubmitted() {
+  const eventId = selectedEvent.value?.id;
+  const tag = selectedEvent.value?.tag;
+
+  if (selectedEvent.value) {
+    // Refetch events to get updated counts and registration status
+    await loadEvents({ silent: true });
+
+    // Update selectedEvent to the refreshed data
+    const updatedEvent = events.value.find(e => e.id === eventId);
+    if (updatedEvent) {
+      selectedEvent.value = updatedEvent;
+    }
+
+    // Show confetti if there's a CBD tag
+    if (tag) {
+      confettiCbd.value = tag;
+      showConfetti.value = true;
+    }
+  }
+
+  closeRegistrationForm();
+}
+
+async function handleUnregistered() {
+  const eventId = selectedEvent.value?.id;
+
+  if (selectedEvent.value) {
+    // Refetch events to get updated counts and registration status
+    await loadEvents({ silent: true });
+
+    // Update selectedEvent to the refreshed data
+    const updatedEvent = events.value.find(e => e.id === eventId);
+    if (updatedEvent) {
+      selectedEvent.value = updatedEvent;
+    }
+  }
+
+  closeRegistrationForm();
+}
+
+
+async function toggleFav(ev = selectedEvent.value) {
+  if (!ev) return;
+  ev.isFavorite = !ev.isFavorite
+  try {
+    if (ev.isFavorite)
+      await apiClient.post('/beneficiary/events/favourite', { eventID: ev.id })
+    else
+      await apiClient.delete('/beneficiary/events/unfavourite', { eventID: ev.id })
+  } catch (e) {
+    console.error('Failed to toggle favourite:', e)
+    ev.isFavorite = !ev.isFavorite
+  }
+}
+
+async function toggleFollow() {
+  if (!selectedEvent.value) return;
+
+  const wasFollowing = !!selectedEvent.value.isFollowingOrganizer;
+  const operatorIdNum = Number(selectedEvent.value.operator_id);
+
+  if (!Number.isFinite(operatorIdNum) || operatorIdNum <= 0) {
+    console.error('Bad operator id', { operatorIdNum, ev: selectedEvent.value });
+    return;
+  }
+
+  selectedEvent.value.isFollowingOrganizer = !wasFollowing;
+
+  try {
+    if (wasFollowing) {
+      await apiClient.delete('/beneficiary/follows/unfollow', { operatorID: operatorIdNum });
+    } else {
+      await apiClient.post('/beneficiary/follows/follow', { operatorID: operatorIdNum });
+    }
+    events.value.forEach(ev => {
+      if (ev.operator_id === operatorIdNum) {
+        ev.isFollowingOrganizer = !wasFollowing;
+      }
+    });
+    
+  } catch (e) {
+    selectedEvent.value.isFollowingOrganizer = wasFollowing;
+    console.error('Failed to toggle follow', e);
+  }
+}
+
+async function registerEvent(ev = selectedEvent.value) {
+  if (!ev || ev.registering) return;
+  ev.registering = true;
+  const target = !ev.registered;
+  const wasRegistered = ev.registered;
+  const eventId = ev.id;
+  try {
+    if (target) {
+      await apiClient.post('/beneficiary/events/registration', { eventID: ev.id });
+    } else {
+      await apiClient.delete('/beneficiary/events/unregistration', { eventID: ev.id });
+    }
+
+    // Refetch events to get updated counts and registration status
+    await loadEvents({ silent: true });
+
+    // Update selectedEvent to the refreshed data
+    const updatedEvent = events.value.find(e => e.id === eventId);
+    if (updatedEvent) {
+      selectedEvent.value = updatedEvent;
+    }
+
+    if (target && !wasRegistered && ev.tag) {
+      confettiCbd.value = ev.tag;
+      showConfetti.value = true;
+    }
+  } catch (e) {
+    console.error('Failed to register event:', e);
+  } finally {
+    ev.registering = false;
+  }
+}
+
+function handleConfettiComplete() {
+  showConfetti.value = false;
+  confettiCbd.value = null;
+}
+
+const isAnyModalOpen = computed(() => showModal.value || showRegFormModal.value || showOnboarding.value);
+useModalScrollLock(isAnyModalOpen);
+
+</script>
+
+<style>
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+  transform: scale(0.95);
+}
+.fade-enter-to,
+.fade-leave-from {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Transition for backdrop fade in/out */
+.fade-backdrop-enter-active,
+.fade-backdrop-leave-active {
+  transition: opacity 0.4s ease;
+}
+
+.fade-backdrop-enter-from,
+.fade-backdrop-leave-to {
+  opacity: 0;
+}
+
+.fade-backdrop-enter-to,
+.fade-backdrop-leave-from {
+  opacity: 1;
+}
+</style>

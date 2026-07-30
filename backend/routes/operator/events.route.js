@@ -1,0 +1,16 @@
+import { Router } from "express";
+import * as eventsController from "../../controllers/operator/events.controller.js";
+import { upload } from "../../helpers/upload.js";
+
+export const router = Router();
+
+router.post("/create", upload.single("file"), eventsController.createEvent);
+router.patch("/:id", upload.single("file"), eventsController.updateEvent);
+router.delete("/:id", eventsController.deleteEvent);
+router.get("/byOperator", eventsController.getEventByOperatorID);
+router.get("/latest", eventsController.getLatestEvent);
+router.get("/recent", eventsController.getRecentEvents);
+router.get("/export", eventsController.exportCalendar);
+router.get("/byOperator/filtered", eventsController.getOperatorEventsFiltered)
+router.get("/eventID", eventsController.getOperatorEventByEventID);
+router.get("/exportdata", eventsController.exportParticipant)

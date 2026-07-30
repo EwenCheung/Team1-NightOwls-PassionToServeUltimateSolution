@@ -1,0 +1,238 @@
+<template>
+  <div class="group/card relative cursor-pointer"
+      @click="student ? view() : goToEvent()">
+
+      <!-- Registered badge -->
+      <div
+        v-if="registered"
+          class="absolute top-3 left-3 z-10 px-3 py-1 rounded-md text-xs font-medium
+              bg-purple-600 text-neutral-100"
+      >
+          Registered
+      </div>
+    
+      <div
+        v-if="clubregistered"
+          class="absolute top-3 left-3 z-10 px-3 py-1 rounded-md text-xs font-medium
+                bg-neutral-100 border border-neutral-200"
+        >
+        {{ registeredCount }} Registered
+      </div>
+    
+      <!-- Favorite -->
+      <div
+        class="group absolute right-3 top-3 flex items-center gap-1 rounded-full shadow px-2 py-1  z-10"
+        :class="student ? 'bg-white/85 hover:bg-white cursor-pointer' : 'bg-white'"
+        @click.stop="student ? $emit('toggle-fav') : goToEvent()"
+      >
+        <span v-if="favoriteCount !== null" class="text-sm text-gray-600 font-medium">{{ favoriteCount }}</span>
+        <button class="grid h-6 w-6 place-items-center rounded-full" aria-label="Save event">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="h-5 w-5 transition-all duration-200"
+            :class="isFavorite || role === 'operator' ? 'fill-red-500 stroke-red-500 scale-110' : 'fill-none stroke-gray-400 group-hover:stroke-red-400'"
+          >
+            <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/>
+          </svg>
+        </button>
+      </div>
+      <CardContainer>
+        <CardBody>
+        
+            <!-- Poster -->
+            <CardItem class="h-40 w-full bg-gray-100 relative overflow-hidden" :translate-z="30">
+              <img
+                v-if="displayPoster && !posterLoadError"
+                :src="displayPoster"
+                @error="handlePosterError"
+                alt=""
+                class="h-full w-full object-cover"
+              />
+              <div
+                v-else
+                class="h-full w-full grid place-items-center text-sm text-gray-500"
+              >
+                Event poster
+              </div>
+              <div
+                v-if="displayPoster && !posterLoadError"
+                class="absolute inset-0 bg-black/60 opacity-0 group-hover/card:opacity-100
+                      transition-opacity duration-300 flex items-end justify-center pb-6 pointer-events-none"
+              >
+                <p class="text-white font-medium text-sm translate-y-4 group-hover/card:translate-y-0
+                          transition-transform duration-300">
+                  {{ student ? 'Click for more details' : 'Click to view responses'}}
+                </p>
+              </div>
+
+            </CardItem>
+        
+            <!-- Content -->
+            <div class="p-4" style="transform-style: preserve-3d;">
+              <CardItem :translate-z="50"
+                class="text-lg font-semibold text-gray-900 break-words">
+                {{ title }}
+              </CardItem>
+              <CardItem :translate-z="50"
+                class="mt-0.5 text-sm text-gray-500 break-words">
+                {{ subheader }}
+              </CardItem>
+    
+              <!-- Meta -->
+              <CardItem
+                as="ul"
+                :translate-z="30"
+                class="mt-3 space-y-1.5 text-sm text-gray-600">
+    
+                <li class="flex items-center gap-2">
+                  <svg width="16" height="16" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M5.25 9.62502C4.84167 9.62502 4.49653 9.48405 4.21458 9.2021C3.93264 8.92016 3.79167 8.57502 3.79167 8.16669C3.79167 7.75835 3.93264 7.41321 4.21458 7.13127C4.49653 6.84933 4.84167 6.70835 5.25 6.70835C5.65833 6.70835 6.00347 6.84933 6.28542 7.13127C6.56736 7.41321 6.70833 7.75835 6.70833 8.16669C6.70833 8.57502 6.56736 8.92016 6.28542 9.2021C6.00347 9.48405 5.65833 9.62502 5.25 9.62502ZM2.91667 12.8334C2.59583 12.8334 2.32118 12.7191 2.09271 12.4906C1.86424 12.2622 1.75 11.9875 1.75 11.6667V3.50002C1.75 3.17919 1.86424 2.90453 2.09271 2.67606C2.32118 2.44759 2.59583 2.33335 2.91667 2.33335H3.5V1.16669H4.66667V2.33335H9.33333V1.16669H10.5V2.33335H11.0833C11.4042 2.33335 11.6788 2.44759 11.9073 2.67606C12.1358 2.90453 12.25 3.17919 12.25 3.50002V11.6667C12.25 11.9875 12.1358 12.2622 11.9073 12.4906C11.6788 12.7191 11.4042 12.8334 11.0833 12.8334H2.91667ZM2.91667 11.6667H11.0833V5.83335H2.91667V11.6667Z" fill="#767676"/>
+                  </svg>
+                  <span>
+                    {{ localDate(start) }} –
+                    {{ localDate(end) }}
+                    | {{ localTime(start) }} -
+                    {{ localTime(end) }}
+                  </span>
+                </li>
+                <li class="flex items-center gap-2">
+                  <svg width="16" height="16" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M7 7.00002C7.32083 7.00002 7.59548 6.88578 7.82395 6.65731C8.05243 6.42884 8.16666 6.15419 8.16666 5.83335C8.16666 5.51252 8.05243 5.23787 7.82395 5.0094C7.59548 4.78092 7.32083 4.66669 7 4.66669C6.67916 4.66669 6.40451 4.78092 6.17604 5.0094C5.94756 5.23787 5.83333 5.51252 5.83333 5.83335C5.83333 6.15419 5.94756 6.42884 6.17604 6.65731C6.40451 6.88578 6.67916 7.00002 7 7.00002ZM7 11.2875C8.18611 10.1986 9.06597 9.2094 9.63958 8.31981C10.2132 7.43023 10.5 6.6403 10.5 5.95002C10.5 4.8903 10.1621 4.02259 9.48645 3.3469C8.81076 2.6712 7.98194 2.33335 7 2.33335C6.01805 2.33335 5.18923 2.6712 4.51354 3.3469C3.83784 4.02259 3.49999 4.8903 3.49999 5.95002C3.49999 6.6403 3.7868 7.43023 4.36041 8.31981C4.93402 9.2094 5.81388 10.1986 7 11.2875ZM7 12.8334C5.43472 11.5014 4.26562 10.2643 3.4927 9.12189C2.71979 7.97953 2.33333 6.92224 2.33333 5.95002C2.33333 4.49169 2.80243 3.32988 3.74062 2.4646C4.67881 1.59933 5.76527 1.16669 7 1.16669C8.23472 1.16669 9.32118 1.59933 10.2594 2.4646C11.1976 3.32988 11.6667 4.49169 11.6667 5.95002C11.6667 6.92224 11.2802 7.97953 10.5073 9.12189C9.73437 10.2643 8.56527 11.5014 7 12.8334Z" fill="#79747E"/>
+                  </svg>
+                  <span>{{ where }}</span>
+                </li>
+              </CardItem>
+        
+              <!-- Tags + CTA -->
+              <CardItem :translate-z="30"
+                class="mt-1 flex items-center justify-between"
+                >
+                <template v-if="student">
+                  <div>
+                    <div class="flex items-center gap-3">
+                      <span class="text-sm inline-flex items-center gap-2 text-gray-600">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-3-3h-2M9 20H4v-2a3 3 0 013-3h2m6-4a4 4 0 100-8 4 4 0 000 8zm-6 0a4 4 0 100-8 4 4 0 000 8z" />
+                        </svg>
+                        {{ numSignups }} / {{maxSignups}}
+                      </span>
+                    </div>
+                    <CBD :label="tag" class="text-xs mt-1.5 pointer-events-none" />
+                  </div>
+                </template>
+            
+                <template v-else>
+                  <div class="flex flex-col gap-1 w-full">
+                    <span class="text-sm inline-flex items-center gap-2 text-gray-600">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-3-3h-2M9 20H4v-2a3 3 0 013-3h2m6-4a4 4 0 100-8 4 4 0 000 8zm-6 0a4 4 0 100-8 4 4 0 000 8z" />
+                      </svg>
+                      {{ numSignups }} / {{ maxSignups }}
+                    </span>
+                    
+                  <div class="flex items-center justify-between w-full">
+                    <CBD 
+                      :label="statusLabel" 
+                      :class="['text-xs pointer-events-none', statusClass]" 
+                    />
+                  </div>
+                  </div>
+                </template>
+              </CardItem>
+    
+              <div v-if="student" class="flex items-center justify-between" style="transform-style: preserve-3d;">
+                <CardItem :translate-z="30"
+                  class="mt-2 text-xs text-gray-500">
+                  By {{ organizer }}
+                </CardItem>
+    
+              </div>
+            </div>
+        </CardBody>
+      </CardContainer>
+  </div>
+
+</template>
+
+<script setup>
+import CBD from '@/components/Button/CBD.vue'
+import { computed, ref } from 'vue'
+import { useAuth } from '@/composables/useAuth'
+import { CardContainer, CardBody, CardItem } from "@/components/ui/card-3d";
+
+const { role } = useAuth()
+import { useRouter } from 'vue-router';
+
+const emit = defineEmits(['view', 'toggle-fav'])
+const view = () => emit('view', { ...props })
+const router = useRouter()
+
+const props = defineProps({
+  // display props
+  event: Object,
+  title: { type: String, required: true },
+  subheader: { type: String, default: '' },
+  description: { type: String, default: '' },
+  where: { type: String, default: '' },
+  tag: { type: String, default: '' },
+  organizer: { type: String, default: '' },
+  poster: { type: String, default: '' },
+  student: { type: Boolean, default: true },
+  start: { type: String, required: true },
+  end:   { type: String, required: true },
+  registered: { type: Boolean, default: false },
+  isFavorite: { type: Boolean, default: false },
+  favoriteCount: { type: Number, default: null },
+  clubregistered: { type: Boolean, default: false },
+  registeredCount: { type: Number, default: 0 },
+  numSignups: { type: Number, default: 0},
+  maxSignups: { type: Number, default: 100}
+})
+
+const displayPoster = ref(props.poster)
+const posterLoadError = ref(false)
+
+function handlePosterError() {
+  posterLoadError.value = true
+}
+
+const statusLabel = computed(() => {
+  const now = new Date()
+  const start = new Date(props.start)
+  const end = new Date(props.end)
+
+  if (now < start) return 'Upcoming'
+  if (now >= start && now <= end) return 'Ongoing'
+  return 'Past'
+})
+
+function localDate(str) {
+  if (!str) return ''
+  // Keep Z to properly convert UTC to local time
+  return new Date(str).toLocaleDateString('en-GB')
+}
+
+function localTime(str) {
+  if (!str) return ''
+  // Keep Z to properly convert UTC to local time
+  return new Date(str).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
+}
+
+const statusClass = computed(() => {
+  switch (statusLabel.value) {
+    case 'Upcoming': return 'bg-blue-100 text-blue-800'
+    case 'Ongoing': return 'bg-green-100 text-green-800'
+    default: return 'bg-pink-100 text-gray-800'
+  }
+})
+
+function goToEvent(){
+  router.push(`/clubevents/${props.event.id}`);
+}
+
+</script>

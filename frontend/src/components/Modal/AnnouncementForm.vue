@@ -1,0 +1,514 @@
+<template>
+    <div class="fixed inset-0 z-[100] flex items-center justify-center" @click="!submitting && emit('close')">
+
+
+    <!-- PANEL -->
+    <div
+        class="relative mx-auto w-[min(94vw,1040px)] rounded-xl bg-white shadow-xl
+                dark:bg-gray-900 dark:text-gray-100 overflow-hidden max-h-[90vh] overflow-y-auto p-2"
+        role="dialog" aria-modal="true"
+        @click.stop
+    >
+    <!-- close -->
+    <button
+    class="absolute right-3 top-3 z-10 text-2xl leading-none opacity-70 hover:opacity-100"
+    @click="!submitting && emit('close')"
+    :disabled="submitting"
+    aria-label="Close"
+    >×</button>
+
+    <div class="grid md:grid-cols-[1fr_1.2fr] md:h-[560px]">
+
+        <div class="order-1 md:order-2 flex flex-col">
+            <!-- profile -->
+            <div class="px-6 pt-6">
+                <div class="flex items-center gap-3">
+                <img :src="displayAvatar" alt="" class="h-10 w-10 rounded-full object-cover" />
+                <div class="font-medium">{{ name }}</div>
+                </div>
+            </div>
+
+            <!-- Event select -->
+            <div class="px-6 mt-2">
+                <label class="sr-only">Select event</label>
+                <div class="relative">
+                    <select
+                        v-model="selectedEventTitle"
+                        class="w-full rounded-md border px-3 py-2 focus:outline-none focus:ring-1 focus:ring-purple-400 border-gray-300
+                        hover:border-purple-400 focus:border-purple-400 cursor-pointer transition-shadow duration-200 appearance-none"
+                        aria-label="Select event"
+                    >
+                        <option disabled value="">Select event</option>
+                        <option
+                        v-for="(e, i) in eventsNormalized"
+                        :key="i"
+                        :value="e.title"
+                        >
+                            {{ e.title }}
+                        </option>
+                    </select>
+                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 pt-1">
+                        <svg class="h-5 w-5 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                        </svg>
+                    </div>
+                </div>
+
+                <div v-if="selectedEventObj" class="text-[11px] text-gray-500 mt-1">
+                Organiser:
+                <span class="font-medium text-gray-700 dark:text-gray-300">
+                    {{ selectedEventObj.organizer || '—' }}
+                </span>
+                </div>
+            </div>
+
+        <div class="mt-4 block md:hidden relative h-56 rounded-md overflow-hidden bg-gray-100 dark:bg-gray-800 m-6">
+            <img
+                v-if="selectedEventTitle"
+                :src="displayImage"
+                alt="Event image"
+                class="absolute inset-0 h-full w-full object-cover"
+            />
+            <div v-else class="absolute inset-0 grid place-items-center text-center">
+                <div class="space-y-1 text-gray-600 dark:text-gray-300">
+                    <p class="text-sm font-medium">Select an event to preview its image</p>
+                    <p class="text-xs">Image will appear once you choose an event</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- title -->
+        <div class="px-6 mt-5">
+        <input
+            v-model="title"
+            type="text"
+            :maxlength="MAX_TITLE_LENGTH"
+            placeholder="Title"
+            :class="[
+                'text-base border rounded-md py-2 px-3 w-full focus:outline-none focus:ring-1 transition-shadow duration-200 mb-1',
+                title_counter >= MAX_TITLE_LENGTH
+                    ? 'border-red-500 focus:border-red-500 focus:ring-red-500 hover:border-red-600'
+                    : 'border-gray-300 hover:border-purple-400 focus:border-purple-400 focus:ring-purple-400'
+            ]"
+        /><br/>
+        <span :class="title_counter >= MAX_TITLE_LENGTH ? 'text-xs text-red-500 font-semibold' : 'text-xs text-gray-500'">
+            {{ title_counter }}/{{ MAX_TITLE_LENGTH }} Characters
+        </span>
+        </div>
+
+        <!-- body -->
+        <div class="px-6 mt-2 flex-1">
+        <textarea
+            v-model="body"
+            rows="8"
+            :maxlength="MAX_DESC_LENGTH"
+            placeholder="Write your announcement here..."
+            :class="[
+                'w-full h-full min-h-[180px] rounded-md border p-3 resize-none focus:outline-none focus:ring-1 transition-shadow duration-200',
+                desc_counter >= MAX_DESC_LENGTH
+                    ? 'border-red-500 focus:border-red-500 focus:ring-red-500 hover:border-red-600'
+                    : 'border-gray-300 hover:border-purple-400 focus:border-purple-400 focus:ring-purple-400'
+            ]"
+        />
+        <span :class="desc_counter >= MAX_DESC_LENGTH ? 'text-xs text-red-500 font-semibold block mt-1' : 'text-xs text-gray-500 block mt-1'">
+            {{ desc_counter }}/{{ MAX_DESC_LENGTH }} Characters
+        </span>
+        </div>
+
+        <!-- ===== FOOTER ===== -->
+        <div class="px-6 py-4 mt-4">
+        <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-end">
+            <div class="flex flex-col gap-3 md:flex-row md:items-stretch md:w-full lg:w-auto">
+            <div class="relative inline-block text-left w-full md:flex-1 lg:w-auto" @keydown="onAudienceKeydown">
+                <button
+                ref="audienceBtnRef"
+                type="button"
+                class="w-full rounded-md border px-3 py-2 text-sm bg-white text-gray-900 border-gray-300 dark:bg-gray-800 dark:text-gray-100 dark:border-gray-700 flex items-center justify-between gap-2
+                hover:border-purple-400 focus:border-purple-400
+                focus:outline-none focus:ring-1 focus:ring-purple-400 cursor-pointer transition-shadow duration-200 min-w-[140px]
+                "
+                @click="toggleAudience"
+                aria-haspopup="listbox"
+                :aria-expanded="audienceOpen"
+                aria-label="Select audience"
+                >
+                <span class="truncate" :class="audience ? '' : 'text-black'">{{ audience || 'Select Audience' }}</span>
+                <svg class="h-4 w-4 opacity-70" viewBox="0 0 20 20" fill="currentColor">
+                    <path d="M5.23 7.27a.75.75 0 011.06-.02L10 10.48l3.71-3.23a.75.75 0 111.04 1.08l-4.25 3.7a.75.75 0 01-1.02 0l-4.25-3.7a.75.75 0 01-.02-1.06z"/>
+                </svg>
+                </button>
+
+                <ul
+                v-if="audienceOpen"
+                ref="audienceListRef"
+                class="absolute bottom-full mb-1 z-50 w-full rounded-md border bg-white dark:bg-gray-800 dark:border-gray-700 shadow-lg overflow-hidden"
+                role="listbox"
+                >
+                <li
+                    v-for="(opt, i) in audienceOptions"
+                    :key="opt"
+                    :class="[
+                    'px-3 py-2 text-sm cursor-pointer flex items-center justify-between',
+                    i === audienceActiveIndex ? 'bg-gray-100 dark:bg-gray-700' : '',
+                    audience === opt ? 'font-semibold' : ''
+                    ]"
+                    role="option"
+                    :aria-selected="audience === opt"
+                    @mouseenter="audienceActiveIndex = i"
+                    @mouseleave="audienceActiveIndex = -1"
+                    @click="selectAudience(opt)"
+                >
+                    <span>{{ opt }}</span>
+                    <svg v-if="audience === opt" class="h-4 w-4 opacity-70" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M16.704 5.29a1 1 0 010 1.414l-7.25 7.25a1 1 0 01-1.414 0l-3-3a1 1 0 111.414-1.414l2.293 2.293 6.543-6.543a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                    </svg>
+                </li>
+                </ul>
+            </div>
+            <!-- Status -->
+            <div class="relative inline-block text-left w-full md:flex-1 lg:w-auto" @keydown="onStatusKeydown">
+                <button
+                ref="statusBtnRef"
+                type="button"
+                class="hover:border-purple-400 focus:border-purple-400 border-gray-300
+                        focus:outline-none focus:ring-1 focus:ring-purple-400 transition-shadow duration-200 min-w-[140px]"
+                :class="statusBtnClasses + ' w-full'"
+                @click="toggleStatus"
+                aria-haspopup="listbox"
+                :aria-expanded="statusOpen"
+                aria-label="Select status"
+                >
+                <span class="truncate" :class="status ? '' : 'text-black'">{{ status ? statusLabels[status] : 'Select status' }}</span>
+                <svg class="h-4 w-4 opacity-70" viewBox="0 0 20 20" fill="currentColor">
+                    <path d="M5.23 7.27a.75.75 0 011.06-.02L10 10.48l3.71-3.23a.75.75 0 111.04 1.08l-4.25 3.7a.75.75 0 01-1.02 0l-4.25-3.7a.75.75 0 01-.02-1.06z"/>
+                </svg>
+                </button>
+
+                <ul
+                v-if="statusOpen"
+                ref="statusListRef"
+                class="absolute bottom-full mb-1 z-50 w-full rounded-md border bg-white dark:bg-gray-800 dark:border-gray-700 shadow-lg overflow-hidden"
+                role="listbox"
+                >
+                <li
+                    v-for="(opt, i) in statusOptions"
+                    :key="opt"
+                    :class="[
+                    'px-3 py-2 text-sm cursor-pointer flex items-center justify-between',
+                    i === statusActiveIndex ? 'bg-gray-100 dark:bg-gray-700' : '',
+                    status === opt ? 'font-semibold' : ''
+                    ]"
+                    role="option"
+                    :aria-selected="status === opt"
+                    @mouseenter="statusActiveIndex = i"
+                    @mouseleave="statusActiveIndex = -1"
+                    @click="selectStatus(opt)"
+                >
+                    <span class="flex items-center gap-2">
+                    <span
+                        class="inline-block h-3 w-3 rounded-full"
+                        :class="{
+                        'bg-red-600': opt === 'cancelled',
+                        'bg-amber-600': opt === 'rescheduled',
+                        'bg-purple-600': opt === 'update',
+                        'bg-green-600': opt === 'new_event'
+                        }"
+                    />
+                    {{ statusLabels[opt] || opt }}
+                    </span>
+                    <svg v-if="status === opt" class="h-4 w-4 opacity-70" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M16.704 5.29a1 1 0 010 1.414l-7.25 7.25a1 1 0 01-1.414 0l-3-3a1 1 0 111.414-1.414l2.293 2.293 6.543-6.543a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                    </svg>
+                </li>
+                </ul>
+            </div>
+            </div>
+
+            <button
+            type="submit"
+            :disabled="!canPost"
+            class="w-full md:w-full lg:w-auto px-4 py-2 rounded-md bg-purple-600 text-white hover:bg-purple-700
+                    disabled:opacity-30 disabled:cursor-not-allowed"
+            @click="submit"
+            >
+            {{ submitting ? (props.existingData ? 'Saving…' : 'Posting…') : (props.existingData ? 'Update' : 'Post') }}
+            </button>
+        </div>
+        </div>
+    </div>
+
+    <!-- IMAGE PANEL (hidden on <md) -->
+    <div class="order-2 md:order-1 relative bg-gray-100 dark:bg-gray-800 md:h-full h-64 hidden md:block">
+        <img
+        v-if="selectedEventTitle"
+        :src="displayImage"
+        alt="Event image"
+        class="absolute inset-0 h-full w-full object-cover"
+        />
+        <div v-else class="absolute inset-0 grid place-items-center text-center p-6">
+        <div class="space-y-1 text-gray-600 dark:text-gray-300">
+            <p class="text-sm font-medium">Select an event to preview its image</p>
+            <p class="text-xs">Image will appear once you choose an event</p>
+        </div>
+        </div>
+    </div>
+    </div>
+</div>
+</div>
+
+</template>
+
+<script setup>
+import { ref, computed, watch, onMounted, onBeforeUnmount, reactive } from 'vue';
+import { apiClient } from '@/utils/api';
+import { useToast } from '@/composables/useToast';
+
+const props = defineProps({
+    name: { type: String, default: 'Username' },
+    clubAvatar: { type: String, default: '' },
+    avatarUrl: { type: String, default: '' },
+    closeOnEsc: { type: Boolean, default: true },
+    existingData: { type: Object, default: null }
+});
+
+const emit = defineEmits(['close', 'created']);
+const { showSuccess, showError } = useToast();
+
+const title = ref('');
+const body = ref('');
+const selectedEventTitle = ref('');
+const status = ref('');
+const audience = ref('');
+const events = ref([]);
+const loading = ref(false);
+const submitting = ref(false);
+const errorMsg = ref(null);
+
+const eventsNormalized = computed(() => events.value);
+
+const selectedEventObj = computed(() =>
+    eventsNormalized.value.find(e => e.title === selectedEventTitle.value)
+);
+
+const displayImage = computed(() =>
+    selectedEventObj.value?.image || '/assets/poster_placeholder.jpg'
+);
+
+const fallbackAvatar = new URL('../../assets/profile_picture.png', import.meta.url).href;
+
+const displayAvatar = computed(() => 
+  props.clubAvatar || fallbackAvatar
+)
+
+const canPost = computed(() =>
+    title.value.trim() &&
+    body.value.trim() &&
+    selectedEventTitle.value !== '' &&
+    selectedEventObj.value !== undefined &&
+    status.value !== '' &&
+    audience.value !== '' &&
+    !submitting.value
+);
+
+const audienceOpen = ref(false);
+const audienceBtnRef = ref(null);
+const audienceListRef = ref(null);
+const audienceOptions = ['All', 'Participants', 'Following'];
+const audienceActiveIndex = ref(-1);
+
+const statusOptions = ['cancelled', 'rescheduled', 'update', 'new_event']
+const statusOpen = ref(false)
+const statusBtnRef = ref(null)
+const statusListRef = ref(null)
+const statusActiveIndex = ref(-1)
+
+const statusColorMap = {
+    cancelled:   'bg-red-600 text-white border-red-600',
+    rescheduled: 'bg-amber-600 text-white border-amber-600',
+    update:      'bg-purple-500 text-white border-purple-400',
+    new_event: 'bg-green-600 text-white border-green-600',
+}
+const statusBtnClasses = computed(() => {
+    const base = 'rounded-md border px-3 py-2 text-sm transition-colors flex items-center justify-between gap-2'
+    const neutral = 'bg-white text-gray-900 border-gray-300 dark:bg-gray-800 dark:text-gray-100 dark:border-gray-700'
+    return `${base} ${status.value ? statusColorMap[status.value] : neutral}`
+})
+
+//mapping for status labels
+const statusLabels = {
+    cancelled: 'Cancelled',
+    rescheduled: 'Rescheduled', 
+    update: 'Update',
+    new_event: 'New Event',
+}
+
+const MAX_TITLE_LENGTH = 30;
+const MAX_DESC_LENGTH = 250;
+
+const desc_counter = computed(() => body.value.length);
+const title_counter = computed(() => title.value.length);
+
+// call API get events by club
+async function getEvents() {
+    try {
+    loading.value = true;
+
+    // Fetch both events and club profile in parallel
+    const [eventsResponse, clubProfileResponse] = await Promise.all([
+      apiClient.get('/operator/events/byOperator/filtered?status=Upcoming&page=1&numPerPage=1000'),
+      apiClient.get('/operator/profile')
+    ]);
+
+    // Handle different response structures
+    const data = eventsResponse?.data ?? eventsResponse ?? [];
+    const eventsList = Array.isArray(data) ? data : [];
+
+    // Get club name from profile
+    const clubProfile = Array.isArray(clubProfileResponse) ? clubProfileResponse[0] : clubProfileResponse;
+    const clubName = clubProfile?.name || '';
+
+    events.value = eventsList.map(event => ({
+      id: event.event_id || event.id,
+      title: event.title,
+      image: event.poster || '',
+      organizer: clubName
+    }));
+  } catch (error) {
+    console.error('Error fetching events:', error);
+    events.value = [];
+  } finally {
+    loading.value = false;
+  }
+}
+
+onMounted(async () => {
+    await getEvents();
+
+    // Prefill form if editing existing announcement
+    if (props.existingData) {
+        title.value = props.existingData.title || '';
+        body.value = props.existingData.description || '';
+
+        const normalizeStatusType = (t) => {
+            if (!t) return '';
+            return String(t).trim().toLowerCase().replace(/\s+/g, '_');
+        };
+        status.value = normalizeStatusType(props.existingData.type) || '';
+
+        // Capitalize first letter of audience for display
+        const aud = props.existingData.audience || '';
+        audience.value = aud.charAt(0).toUpperCase() + aud.slice(1).toLowerCase();
+
+        // Find and select the event by ID
+        const eventToSelect = events.value.find(e => e.id === props.existingData.event_id);
+        if (eventToSelect) {
+            selectedEventTitle.value = eventToSelect.title;
+        }
+    }
+})
+
+async function submit() {
+    if (!canPost.value) return;
+    submitting.value = true;
+    errorMsg.value = null;
+    try {
+        const selectedEvent = eventsNormalized.value.find(e => e.title === selectedEventTitle.value);
+
+        const payload = {
+            title: title.value.trim(),
+            description: body.value.trim(),
+            event_id: selectedEvent?.id || '',
+            type: status.value,
+            audience: audience.value.toLowerCase()
+        };
+
+        // If editing existing announcement, use PATCH, otherwise POST
+        if (props.existingData?.id) {
+            payload.announcementID = props.existingData.id;
+            await apiClient.patch('/operator/announcements/edit', payload);
+            showSuccess('Announcement updated successfully!');
+        } else {
+            await apiClient.post('/operator/announcements/post', payload);
+            showSuccess('Announcement posted successfully!');
+        }
+        setTimeout(() => {
+            emit('created', payload);
+            emit('close');
+            submitting.value = false;
+        }, 2000);
+
+        // emit('created', payload);
+        // emit('close');
+    } catch (error) {
+        console.error('Error submitting announcement:', error);
+        const msg = props.existingData
+            ? 'Failed to update announcement'
+            : 'Failed to create announcement';
+        showError(msg);
+        submitting.value = false;
+    } 
+}
+
+function openAudience() { audienceOpen.value = true; }
+function closeAudience() { audienceOpen.value = false; audienceActiveIndex.value = -1; }
+function toggleAudience() { audienceOpen.value ? closeAudience() : openAudience(); }
+function selectAudience(opt) { audience.value = opt; closeAudience(); }
+function onAudienceKeydown(e) {
+    if (!audienceOpen.value && (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault(); openAudience(); audienceActiveIndex.value = 0; return;
+    }
+    if (!audienceOpen.value) return;
+    if (e.key === 'Escape') { e.preventDefault(); closeAudience(); return; }
+    if (e.key === 'ArrowDown') { e.preventDefault(); audienceActiveIndex.value = (audienceActiveIndex.value + 1) % audienceOptions.length; }
+    if (e.key === 'ArrowUp')   { e.preventDefault(); audienceActiveIndex.value = (audienceActiveIndex.value - 1 + audienceOptions.length) % audienceOptions.length; }
+    if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        const opt = audienceOptions[audienceActiveIndex.value];
+        if (opt) selectAudience(opt);
+    }
+}
+
+// Status drop-up
+function openStatus() { statusOpen.value = true; }
+function closeStatus() { statusOpen.value = false; statusActiveIndex.value = -1; }
+function toggleStatus() { statusOpen.value ? closeStatus() : openStatus(); }
+function selectStatus(opt) { status.value = opt; closeStatus(); }
+function onStatusKeydown(e) {
+    if (!statusOpen.value && (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault(); openStatus(); statusActiveIndex.value = 0; return;
+    }
+    if (!statusOpen.value) return;
+    if (e.key === 'Escape') { e.preventDefault(); closeStatus(); return; }
+    if (e.key === 'ArrowDown') { e.preventDefault(); statusActiveIndex.value = (statusActiveIndex.value + 1) % statusOptions.length; }
+    if (e.key === 'ArrowUp')   { e.preventDefault(); statusActiveIndex.value = (statusActiveIndex.value - 1 + statusOptions.length) % statusOptions.length; }
+    if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        const opt = statusOptions[statusActiveIndex.value];
+        if (opt) selectStatus(opt);
+    }
+}
+
+const allowEsc = computed(() => props.closeOnEsc && !submitting.value);
+
+function onClickOutside(e) {
+    const els = [audienceBtnRef.value, audienceListRef.value, statusBtnRef.value, statusListRef.value].filter(Boolean);
+    const inside = els.some(el => el.contains(e.target));
+    if (!inside) { closeAudience(); closeStatus(); }
+}
+onMounted(() => document.addEventListener('mousedown', onClickOutside));
+onBeforeUnmount(() => document.removeEventListener('mousedown', onClickOutside));
+
+function trapEsc(e) {  if (e.key !== 'Escape') return;
+    if (!allowEsc.value) return;
+
+    const active = document.activeElement;
+    if (active && active.getAttribute && active.getAttribute('data-ignore-esc') !== null) return;
+
+    emit('close');
+}
+onMounted(() => document.addEventListener('keydown', trapEsc));
+onBeforeUnmount(() => document.removeEventListener('keydown', trapEsc));
+
+watch(audience, val => { audienceActiveIndex.value = audienceOptions.findIndex(o => o === val); })
+watch(status,   val => { statusActiveIndex.value   = statusOptions.findIndex(o => o === val); })
+</script>

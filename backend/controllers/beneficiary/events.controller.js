@@ -1,0 +1,198 @@
+import * as eventsModel from "../../models/beneficiary/events.model.js";
+
+const validateQuery = (query) => {
+  let {
+    cbd,
+    startDate,
+    endDate,
+    searchWord,
+    page,
+    numPerPage,
+    filterByFollows,
+  } = query;
+  page = parseInt(page, 10);
+  numPerPage = parseInt(numPerPage, 10);
+  if (isNaN(page) || page < 1) {
+    page = 1;
+  }
+  if (isNaN(numPerPage) || numPerPage < 1 || numPerPage > 50) {
+    numPerPage = 6;
+  }
+
+  if (cbd && !Array.isArray(cbd)) {
+    cbd = [cbd];
+  }
+
+  if (filterByFollows) {
+    if (typeof filterByFollows !== "string") {
+      filterByFollows = undefined;
+    } else {
+      filterByFollows = filterByFollows === "true";
+    }
+  }
+
+  const validDate = /^\d{4}-\d{2}-\d{2}$/;
+  if (startDate && !validDate.test(startDate)) {
+    startDate = undefined;
+  }
+  if (endDate && !validDate.test(endDate)) {
+    endDate = undefined;
+  }
+
+  if (searchWord) {
+    if (searchWord.trim().length === 0) {
+      searchWord = undefined;
+    } else {
+      searchWord = searchWord.trim();
+    }
+  }
+  return {
+    cbd,
+    startDate,
+    endDate,
+    searchWord,
+    page,
+    numPerPage,
+    filterByFollows,
+  };
+};
+
+export const getEvents = async (req, res) => {
+  try {
+    const { page, numPerPage } = validateQuery(req.query);
+    const beneficiaryID = req.session?.user?.beneficiary_id;
+    const results = await eventsModel.getEvents(page, numPerPage, beneficiaryID);
+    return res.status(200).json(results);
+  } catch (e) {
+    if (e.status) {
+      return res.status(e.status).json({ error: e.message });
+    } else {
+      return res.status(500).json({ error: e.message });
+    }
+  }
+};
+
+export const getEventsFiltered = async (req, res) => {
+  try {
+    const {
+      cbd,
+      startDate,
+      endDate,
+      searchWord,
+      page,
+      numPerPage,
+      filterByFollows,
+    } = validateQuery(req.query);
+    const beneficiaryID = req.session?.user?.beneficiary_id;
+    let results = await eventsModel.getEventsFiltered(
+      cbd,
+      startDate,
+      endDate,
+      beneficiaryID,
+      filterByFollows,
+      searchWord,
+      page,
+      numPerPage
+    );
+    return res.status(200).json(results);
+  } catch (e) {
+    if (e.status) {
+      return res.status(e.status).json({ error: e.message });
+    } else {
+      return res.status(500).json({ error: e.message });
+    }
+  }
+};
+
+export const signUpEvent = async (req, res) => {
+  try {
+    const { eventID, response_id } = req.body;
+    const beneficiaryID = req.session?.user?.beneficiary_id;
+    const results = await eventsModel.signUpEvent(beneficiaryID, eventID, response_id);
+    return res.status(200).json(results);
+  } catch (e) {
+    if (e.status) {
+      return res.status(e.status).json({ error: e.message });
+    } else {
+      return res.status(500).json({ error: e.message });
+    }
+  }
+};
+
+export const unSignUpEvent = async (req, res) => {
+  try {
+    const { eventID } = req.body;
+    const beneficiaryID = req.session?.user?.beneficiary_id;
+    const results = await eventsModel.unSignUpEvent(beneficiaryID, eventID);
+    return res
+      .status(200)
+      .json({ message: "Unregistered from event successfully" });
+  } catch (e) {
+    if (e.status) {
+      return res.status(e.status).json({ error: e.message });
+    } else {
+      return res.status(500).json({ error: e.message });
+    }
+  }
+};
+
+export const favouriteEvent = async (req, res) => {
+  try {
+    const { eventID } = req.body;
+    const beneficiaryID = req.session?.user?.beneficiary_id;
+    const results = await eventsModel.favouriteEvent(beneficiaryID, eventID);
+    return res.status(200).json(results);
+  } catch (e) {
+    if (e.status) {
+      return res.status(e.status).json({ error: e.message });
+    } else {
+      return res.status(500).json({ error: e.message });
+    }
+  }
+};
+
+export const unfavouriteEvent = async (req, res) => {
+  try {
+    const { eventID } = req.body;
+    const beneficiaryID = req.session?.user?.beneficiary_id;
+    const results = await eventsModel.unfavouriteEvent(beneficiaryID, eventID);
+    return res.status(200).json({ message: "Event unfavourited successfully" });
+  } catch (e) {
+    if (e.status) {
+      return res.status(e.status).json({ error: e.message });
+    } else {
+      return res.status(500).json({ error: e.message });
+    }
+  }
+};
+
+export const getEventByID = async (req, res) => {
+  try {
+    const eventID = req.params.id;
+    const event = await eventsModel.getEventByID(eventID);
+    if (!event || event.length === 0) {
+      return res.status(404).json({ message: "Event not found." });
+    }
+    return res.status(200).json(event);
+  } catch (e) {
+    if (e.status) {
+      return res.status(e.status).json({ error: e.message });
+    } else {
+      return res.status(500).json({ error: e.message });
+    }
+  }
+};
+
+export const getEventCalendarByMonth = async (req, res) => {
+  try {
+    const { year, month } = req.query;
+    const results = await eventsModel.getEventCalendarByMonth(year, month);
+    return res.status(200).json(results);
+  } catch (e) {
+    if (e.status) {
+      return res.status(e.status).json({ error: e.message });
+    } else {
+      return res.status(500).json({ error: e.message });
+    }
+  }
+};
