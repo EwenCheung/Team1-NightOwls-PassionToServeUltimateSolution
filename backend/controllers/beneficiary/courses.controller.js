@@ -1,6 +1,7 @@
 import * as coursesModel from "../../models/beneficiary/courses.model.js";
 import * as notesModel from "../../models/beneficiary/courseNotes.model.js";
 import * as quizModel from "../../models/beneficiary/courseQuiz.model.js";
+import * as personalNotesModel from "../../models/beneficiary/personalNotes.model.js";
 import { SUPPORTED_LANGUAGES } from "../../helpers/languages.js";
 
 export const getCourses = async (req, res) => {
@@ -59,6 +60,40 @@ export const getAllNotes = async (req, res) => {
   try {
     const beneficiaryID = req.session?.user?.beneficiary_id;
     const notes = await notesModel.getAllReadyNotesForBeneficiary(beneficiaryID);
+    return res.status(200).json({ notes });
+  } catch (e) {
+    return res.status(e.status || 500).json({ error: e.message });
+  }
+};
+
+export const getPersonalNote = async (req, res) => {
+  try {
+    const beneficiaryID = req.session?.user?.beneficiary_id;
+    const note = await personalNotesModel.getPersonalNote(beneficiaryID, req.params.id);
+    return res.status(200).json(note);
+  } catch (e) {
+    return res.status(e.status || 500).json({ error: e.message });
+  }
+};
+
+export const savePersonalNote = async (req, res) => {
+  try {
+    const beneficiaryID = req.session?.user?.beneficiary_id;
+    const saved = await personalNotesModel.savePersonalNote(
+      beneficiaryID,
+      req.params.id,
+      req.body?.content ?? ""
+    );
+    return res.status(200).json(saved);
+  } catch (e) {
+    return res.status(e.status || 500).json({ error: e.message });
+  }
+};
+
+export const getAllPersonalNotes = async (req, res) => {
+  try {
+    const beneficiaryID = req.session?.user?.beneficiary_id;
+    const notes = await personalNotesModel.getAllPersonalNotes(beneficiaryID);
     return res.status(200).json({ notes });
   } catch (e) {
     return res.status(e.status || 500).json({ error: e.message });
