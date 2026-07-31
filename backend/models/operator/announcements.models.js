@@ -69,7 +69,7 @@ export const editAnnouncement = async (
         RETURNING *;
     `;
 
-  const response = await sql.query(query, values);
+  const response = await sql.unsafe(query, values);
 
   return response;
 };

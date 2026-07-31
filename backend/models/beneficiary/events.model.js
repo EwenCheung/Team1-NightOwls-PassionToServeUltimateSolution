@@ -115,7 +115,7 @@ export const getEventsFiltered = async (
     JOIN operators c ON e.operator_id = c.operator_id
     WHERE ${whereClauses.join(" AND ")}
   `;
-  const [{ total }] = await sql.query(totalSql, params);
+  const [{ total }] = await sql.unsafe(totalSql, params);
   const paramsWithJoins = [...params, beneficiaryID, beneficiaryID, beneficiaryID];
   const pFl = i;
   const pFv = i + 1;
@@ -162,7 +162,7 @@ export const getEventsFiltered = async (
     OFFSET ${offset};
   `;
 
-  const rows = await sql.query(dataSql, paramsWithJoins);
+  const rows = await sql.unsafe(dataSql, paramsWithJoins);
 
   return {
     data: rows,

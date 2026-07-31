@@ -45,7 +45,7 @@ export const updateAssignment = async (assignment_id, { role, status }) => {
     WHERE assignment_id = $${params.length}
     RETURNING *;
   `;
-  const result = await sql.query(sqlText, params);
+  const result = await sql.unsafe(sqlText, params);
   return result?.rows ? result.rows[0] : Array.isArray(result) ? result[0] : null;
 };
 

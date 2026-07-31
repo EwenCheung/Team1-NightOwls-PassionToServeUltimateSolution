@@ -29,12 +29,13 @@ export async function upsertOrGetOperator({ email, name }) {
   return rows[0];
 }
 
-export async function upsertOrGetVolunteer({ phone }) {
+export async function upsertOrGetVolunteer({ email, name }) {
   const rows = await sql`
-    INSERT INTO volunteers (phone, created_at, updated_at)
-    VALUES (${phone}, NOW(), NOW())
-    ON CONFLICT (phone) DO UPDATE
-      SET updated_at = NOW()
+    INSERT INTO volunteers (email, name, created_at, updated_at)
+    VALUES (${email}, ${name}, NOW(), NOW())
+    ON CONFLICT (email) DO UPDATE
+      SET name       = COALESCE(EXCLUDED.name, volunteers.name),
+          updated_at = NOW()
     RETURNING volunteer_id, phone, name, email, skills, languages, availability,
               picture, created_at, updated_at, (xmax = 0) AS is_new;
   `;

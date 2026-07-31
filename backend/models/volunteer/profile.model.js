@@ -54,6 +54,6 @@ export const updateProfile = async (volunteer_id, file, profileData = {}) => {
     RETURNING *;
   `;
 
-  const result = await sql.query(sqlText, params);
+  const result = await sql.unsafe(sqlText, params);
   return result?.rows ? result.rows[0] : Array.isArray(result) ? result[0] : null;
 };
