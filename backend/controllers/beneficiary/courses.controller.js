@@ -33,6 +33,19 @@ export const completeCourse = async (req, res) => {
   }
 };
 
+// Timestamped captions for the AI teacher chat panel's proactive
+// windowing. 422 = video has no captions, a normal/expected state, not
+// a crash — the frontend shows "can't discuss this video yet" and the
+// rest of the page (video, notes, quiz) keeps working regardless.
+export const getTranscript = async (req, res) => {
+  try {
+    const transcript = await coursesModel.getCourseTranscript(req.params.id);
+    return res.status(200).json({ transcript });
+  } catch (e) {
+    return res.status(e.status || 500).json({ error: e.message });
+  }
+};
+
 const validLang = (lang) => (lang && SUPPORTED_LANGUAGES[lang] ? lang : "en");
 
 export const getNotes = async (req, res) => {

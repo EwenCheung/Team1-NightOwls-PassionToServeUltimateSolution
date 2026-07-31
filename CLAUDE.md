@@ -97,6 +97,10 @@ When someone asks for planning or discussion on a feature (not just "build X"), 
 
 ### Git commits and PRs
 
+**DO NOT** add yourself as a contributor.
+
+Don't commit by default. A commit marks a finished piece of progress — a completed feature, a completed bug fix, a merge — not a running log of every edit made along the way. Don't dump each small fix, tweak, or in-progress step into its own commit; let related changes accumulate and land together as one meaningful commit once that piece of work is actually done. Only commit when the user explicitly asks for one, or a full feature/fix/planned piece of work is complete.
+
 Title format: `type(scope): short description` — e.g. `feat(operator): add AI-generated task board`, `fix(auth): handle expired Supabase session`. Common types: `feat`, `fix`, `refactor`, `docs`, `chore`.
 
 The body is not optional — a bare title is not enough for a team this size to pick up each other's work. Include:

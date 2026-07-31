@@ -1,6 +1,6 @@
 <template>
   <Header />
-  <section class="mx-auto max-w-[900px] px-4 md:px-6 mt-4 pb-16">
+  <section class="mx-auto max-w-[1100px] px-4 md:px-6 mt-4 pb-16">
     <div v-if="loading" class="py-12">
       <LoadingScreen />
     </div>
@@ -19,6 +19,8 @@
       <h1 class="text-2xl font-bold text-gray-900 mt-3">{{ course.title }}</h1>
       <p class="text-sm text-gray-500 mt-1 mb-5">{{ course.description }}</p>
 
+      <div class="grid grid-cols-1 md:grid-cols-[2fr_1fr] gap-6 items-start">
+      <div>
       <!-- Video -->
       <div class="aspect-video w-full rounded-xl overflow-hidden bg-black">
         <div ref="playerEl" class="w-full h-full"></div>
@@ -179,6 +181,10 @@
           </div>
         </div>
       </div>
+      </div>
+
+      <AiTeacherChat :chat="aiTeacher" />
+      </div>
     </template>
   </section>
 </template>
@@ -189,9 +195,11 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import Header from '@/components/Header/Header.vue'
 import LoadingScreen from '@/components/LoadingScreen.vue'
+import AiTeacherChat from '@/components/Course/AiTeacherChat.vue'
 import { apiClient } from '@/utils/api'
 import { trackName } from '@/data/trackMeta'
 import { SUPPORTED_LANGUAGES } from '@/data/languages'
+import { useAiTeacherChat } from '@/composables/useAiTeacherChat'
 
 const route = useRoute()
 const { t, locale } = useI18n()
@@ -215,6 +223,10 @@ const quizQuestions = ref([])
 const quizAnswers = ref([]) // selected option index per question, or null
 const quizError = ref('')
 
+// Follows the same app-wide `locale` the notes panel already syncs to —
+// one language control on the page, not two.
+const aiTeacher = useAiTeacherChat(locale)
+
 // ── Data loading — watches the route param so navigating between two
 // course detail pages (e.g. via the My Notes or Home widget links)
 // reloads everything instead of showing stale data from the previous
@@ -235,6 +247,7 @@ watch(
     quizState.value = 'idle'
     quizQuestions.value = []
     quizAnswers.value = []
+    aiTeacher.reset()
 
     try {
       course.value = await apiClient.get(`/beneficiary/courses/${courseId}`)
@@ -247,6 +260,7 @@ watch(
 
     await fetchNotes(selectedLang.value)
     if (course.value.status === 'completed') await fetchQuiz()
+    aiTeacher.loadTranscript(courseId)
 
     await nextTick()
     setupPlayer(course.value.youtube_video_id, courseId)
@@ -487,6 +501,12 @@ async function setupPlayer(videoId, courseId) {
           } catch {
             // ignore
           }
+        }
+        if (e.data === YT.PlayerState.PAUSED) {
+          aiTeacher.onPlayerPaused(player.getCurrentTime())
+        }
+        if (e.data === YT.PlayerState.ENDED) {
+          aiTeacher.onPlayerEnded()
         }
       },
     },

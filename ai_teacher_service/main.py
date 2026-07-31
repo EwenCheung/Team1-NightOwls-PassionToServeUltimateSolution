@@ -5,33 +5,10 @@ from fastapi import FastAPI, HTTPException
 
 load_dotenv(Path(__file__).parent / ".env")
 
-from ai_teacher_service.schemas import (
-    ChatRequest,
-    ChatResponse,
-    CoursesResponse,
-    TranscriptRequest,
-    TranscriptResponse,
-)
-from ai_teacher_service.courses import get_courses
-from ai_teacher_service import chat, transcript
+from ai_teacher_service.schemas import ChatRequest, ChatResponse
+from ai_teacher_service import chat
 
 app = FastAPI()
-
-
-@app.get("/courses", response_model=CoursesResponse)
-def list_courses():
-    return {"courses": get_courses()}
-
-
-@app.post("/transcript", response_model=TranscriptResponse)
-def get_transcript_endpoint(body: TranscriptRequest):
-    try:
-        lines = transcript.fetch_transcript(body.youtubeVideoId)
-    except transcript.VideoNotFoundError:
-        raise HTTPException(status_code=404, detail={"error": "video_not_found"})
-    except transcript.NoCaptionsError:
-        raise HTTPException(status_code=422, detail={"error": "no_captions"})
-    return {"videoId": body.youtubeVideoId, "transcript": lines}
 
 
 @app.post("/chat", response_model=ChatResponse)

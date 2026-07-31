@@ -22,6 +22,4 @@ async function forward(path, req, res) {
   res.status(response.status).json(data);
 }
 
-export const getCourses = (req, res) => forward("/courses", req, res);
-export const getTranscript = (req, res) => forward("/transcript", req, res);
 export const postChat = (req, res) => forward("/chat", req, res);

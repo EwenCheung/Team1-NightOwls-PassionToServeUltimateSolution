@@ -12,25 +12,20 @@ afterEach(() => {
 })
 
 describe('aiTeacherClient', () => {
-  it('getCourses issues a GET and returns status + parsed body', async () => {
+  it('getTranscript issues a GET against the course transcript endpoint', async () => {
     globalThis.fetch = vi.fn(async (url, init) => {
-      expect(url).toContain('/beneficiary/ai-teacher/courses')
+      expect(url).toContain('/beneficiary/courses/42/transcript')
       expect(init.method).toBe('GET')
-      return { status: 200, json: async () => ({ courses: [] }) }
+      return { status: 200, json: async () => ({ transcript: [] }) }
     })
-    const result = await aiTeacherClient.getCourses()
-    expect(result).toEqual({ status: 200, data: { courses: [] } })
+    const result = await aiTeacherClient.getTranscript(42)
+    expect(result).toEqual({ status: 200, data: { transcript: [] } })
   })
 
-  it('getTranscript posts the video id as JSON', async () => {
-    globalThis.fetch = vi.fn(async (url, init) => {
-      expect(url).toContain('/beneficiary/ai-teacher/transcript')
-      expect(init.method).toBe('POST')
-      expect(JSON.parse(init.body)).toEqual({ youtubeVideoId: 'abc' })
-      return { status: 422, json: async () => ({ error: 'no_captions' }) }
-    })
-    const result = await aiTeacherClient.getTranscript('abc')
-    expect(result).toEqual({ status: 422, data: { error: 'no_captions' } })
+  it('getTranscript passes through a 422 (no captions) response', async () => {
+    globalThis.fetch = vi.fn(async () => ({ status: 422, json: async () => ({ error: 'no captions' }) }))
+    const result = await aiTeacherClient.getTranscript(42)
+    expect(result).toEqual({ status: 422, data: { error: 'no captions' } })
   })
 
   it('postChat posts the payload as JSON', async () => {

@@ -3,29 +3,14 @@ from typing import Literal, Optional
 from pydantic import BaseModel
 
 
-class Course(BaseModel):
-    id: str
-    title: str
-    youtubeVideoId: str
-
-
-class CoursesResponse(BaseModel):
-    courses: list[Course]
-
-
-class TranscriptRequest(BaseModel):
-    youtubeVideoId: str
-
-
+# Matches the shape returned by Node's backend/helpers/youtubeTranscript.js
+# (getTranscriptSegments) — the frontend fetches transcript segments from
+# the Express/Node backend, not from this service, and sends them here as
+# part of a /chat request.
 class TranscriptLine(BaseModel):
     start: float
     duration: float
     text: str
-
-
-class TranscriptResponse(BaseModel):
-    videoId: str
-    transcript: list[TranscriptLine]
 
 
 class ChatMessage(BaseModel):

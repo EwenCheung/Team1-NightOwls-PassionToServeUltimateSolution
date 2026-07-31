@@ -12,8 +12,9 @@ async function request(path, { method = 'GET', body } = {}) {
 }
 
 export const aiTeacherClient = {
-  getCourses: () => request('/beneficiary/ai-teacher/courses'),
-  getTranscript: (youtubeVideoId) =>
-    request('/beneficiary/ai-teacher/transcript', { method: 'POST', body: { youtubeVideoId } }),
+  // Transcript now comes from Ada's course backend (same fetch used for AI
+  // notes generation), not a separate ai-teacher endpoint — one transcript
+  // source of truth for both features.
+  getTranscript: (courseId) => request(`/beneficiary/courses/${courseId}/transcript`),
   postChat: (payload) => request('/beneficiary/ai-teacher/chat', { method: 'POST', body: payload }),
 }
