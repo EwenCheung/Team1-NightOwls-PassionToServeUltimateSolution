@@ -58,6 +58,7 @@
         :description="ev.description"
         :where="ev.where"
         :tag="ev.tag"
+        :interest-tags="ev.interestTags"
         :organizer="ev.organizer"
         :poster="ev.poster"
         :start="ev.start"         
