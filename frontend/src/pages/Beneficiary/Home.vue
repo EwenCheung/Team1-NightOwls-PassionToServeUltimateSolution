@@ -27,7 +27,12 @@
     </RouterLink>
 
     <!-- Filter -->
-    <FilterCard class="mt-8 mb-6" v-model="filters"/>
+    <!-- showTags=false: the category/"CBD" filter is a leftover from the
+         SMUVents app. There is no category column on `events`, no backend
+         filtering for it, and no tag list to render — it displayed an empty
+         section. Operators.vue already passes showTags=false for the same
+         reason. Re-enable once categories actually exist end to end. -->
+    <FilterCard class="mt-8 mb-6" v-model="filters" :showTags="false"/>
 
     <span v-if="hasFilters && events.length > 0">
       <p class="mb-5 font-light text-sm"> Showing {{ events.length }} out of {{ totalEvents }} results — Page {{ currentPage }} of {{totalPages}} </p> 
@@ -326,7 +331,11 @@ function normalizeEventFromBackend(row) {
     start: row.start_ts,
     end: row.end_ts,
     poster: row.poster,
-    isFollowingOrganizer: !!row.followed_beneficiary_id,
+    // Presence check, not truthiness: the backend returns the joined
+    // `fl.beneficiary_id`, so a beneficiary whose id is 0 (the dev-bypass
+    // user) would read as "not following" under `!!`. Using `followed_at`
+    // is safer still — it's a timestamp, so it's never falsy when present.
+    isFollowingOrganizer: row.followed_at != null || row.followed_beneficiary_id != null,
     isFavorite: !!row.favourited_at,
     registered: !!row.registered_at,
     numSignups: row.num_signups,

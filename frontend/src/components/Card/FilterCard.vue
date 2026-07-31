@@ -63,7 +63,7 @@
     >
       <!-- CBD filter -->
       <div v-if="showTags" class="mt-2">
-        <p class="text-sm text-gray-700 mb-2">Filter by CBDs:</p>
+        <p class="text-sm text-gray-700 mb-2">Filter by category:</p>
 
         <!-- mobile dropdown -->
         <div class="relative" ref="mobileDropdownRef">
@@ -158,7 +158,7 @@
 
         <label v-if="showFollowed" class="flex items-center gap-2">
           <input v-model="local.followedOnly" type="checkbox" class="h-4 w-4 rounded border-gray-300" />
-          <span class="text-gray-800">Clubs you follow</span>
+          <span class="text-gray-800">Organisers you follow</span>
         </label>
 
         <label v-if="showStatusDropdown" class="block">
@@ -196,7 +196,7 @@
 
     <!-- ===== Desktop / tablet filters (visible ≥ sm) ===== -->
     <div v-if="showTags" class="mt-4 hidden sm:block">
-      <p class="text-sm text-gray-700 mb-2">Filter by CBDs:</p>
+      <p class="text-sm text-gray-700 mb-2">Filter by category:</p>
       <div class="flex flex-wrap gap-2">
         <CBD
           v-for="t in tags"
@@ -233,7 +233,7 @@
 
       <label v-if="showFollowed" class="flex items-center gap-2 sm:col-span-1 lg:col-span-1 mb-2">
         <input v-model="local.followedOnly" type="checkbox" class="h-4 w-4 rounded border-gray-300" />
-        <span class="text-gray-800">Clubs you follow</span>
+        <span class="text-gray-800">Organisers you follow</span>
       </label>
 
       <label v-if="showStatusDropdown" class="block">

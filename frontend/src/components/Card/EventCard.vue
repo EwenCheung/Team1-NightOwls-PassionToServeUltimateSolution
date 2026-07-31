@@ -122,7 +122,10 @@
                         {{ numSignups }} / {{maxSignups}}
                       </span>
                     </div>
-                    <CBD :label="tag" class="text-xs mt-1.5 pointer-events-none" />
+                    <!-- v-if: `tag` comes from a category column that no
+                         longer exists on `events`, so it is currently always
+                         undefined and rendered as an empty chip on every card. -->
+                    <CBD v-if="tag" :label="tag" class="text-xs mt-1.5 pointer-events-none" />
                   </div>
                 </template>
             
