@@ -1,6 +1,6 @@
-import postgres from 'postgres';
-const sql = postgres(process.env.DATABASE_URL);
+import { sql } from '../../helpers/db.js';
 import { HttpError } from "../../helpers/HttpError.js";
+import { generateTasks as callAI } from "../../utils/generateTasks.js";
 
 async function assertOwnsEvent(eventID, operatorID) {
   const event = await sql`
@@ -21,13 +21,18 @@ export const listForEvent = async (eventID, operatorID) => {
   await assertOwnsEvent(eventID, operatorID);
 
   const response = await sql`
-        SELECT * FROM event_tasks
-        WHERE event_id = ${eventID}
-        ORDER BY status, sort_order`;
+        SELECT et.*,
+          CASE WHEN et.assigned_to_operator THEN o.name ELSE v.name END AS assignee_name
+        FROM event_tasks et
+        LEFT JOIN volunteers v ON v.volunteer_id = et.assigned_volunteer_id
+        LEFT JOIN events e ON e.event_id = et.event_id
+        LEFT JOIN operators o ON o.operator_id = e.operator_id AND et.assigned_to_operator
+        WHERE et.event_id = ${eventID}
+        ORDER BY et.status, et.sort_order`;
   return response;
 };
 
-export const createTask = async (eventID, operatorID, title) => {
+export const createTask = async (eventID, operatorID, title, { description = null, role = null } = {}) => {
   await assertOwnsEvent(eventID, operatorID);
 
   const [{ maxOrder }] = await sql`
@@ -36,8 +41,8 @@ export const createTask = async (eventID, operatorID, title) => {
         WHERE event_id = ${eventID} AND status = 'todo'`;
 
   const response = await sql`
-        INSERT INTO event_tasks (event_id, title, sort_order)
-        VALUES (${eventID}, ${title}, ${maxOrder + 1})
+        INSERT INTO event_tasks (event_id, title, description, role, sort_order)
+        VALUES (${eventID}, ${title}, ${description}, ${role}, ${maxOrder + 1})
         RETURNING *`;
   return response[0];
 };
@@ -54,7 +59,7 @@ async function getTaskEventID(taskID) {
   return task[0].event_id;
 }
 
-export const updateTask = async (taskID, operatorID, { title, status, needs_help }) => {
+export const updateTask = async (taskID, operatorID, { title, description, role, status, needs_help, assigned_volunteer_id, assigned_to_operator }) => {
   const eventID = await getTaskEventID(taskID);
   await assertOwnsEvent(eventID, operatorID);
 
@@ -65,6 +70,14 @@ export const updateTask = async (taskID, operatorID, { title, status, needs_help
     setClauses.push(`title = $${params.length + 1}`);
     params.push(title);
   }
+  if (description !== undefined) {
+    setClauses.push(`description = $${params.length + 1}`);
+    params.push(description);
+  }
+  if (role !== undefined) {
+    setClauses.push(`role = $${params.length + 1}`);
+    params.push(role);
+  }
   if (status !== undefined) {
     setClauses.push(`status = $${params.length + 1}`);
     params.push(status);
@@ -72,6 +85,20 @@ export const updateTask = async (taskID, operatorID, { title, status, needs_help
   if (needs_help !== undefined) {
     setClauses.push(`needs_help = $${params.length + 1}`);
     params.push(needs_help);
+  }
+
+  // Assignment is mutually exclusive: assigning a volunteer clears the
+  // operator flag, and self-assigning to the operator clears the volunteer.
+  if (assigned_volunteer_id !== undefined) {
+    setClauses.push(`assigned_volunteer_id = $${params.length + 1}`);
+    params.push(assigned_volunteer_id);
+    setClauses.push(`assigned_to_operator = false`);
+  } else if (assigned_to_operator !== undefined) {
+    setClauses.push(`assigned_to_operator = $${params.length + 1}`);
+    params.push(assigned_to_operator);
+    if (assigned_to_operator) {
+      setClauses.push(`assigned_volunteer_id = NULL`);
+    }
   }
 
   if (setClauses.length === 0) {
@@ -88,7 +115,18 @@ export const updateTask = async (taskID, operatorID, { title, status, needs_help
         RETURNING *`;
 
   const result = await sql.unsafe(sqlText, params);
-  return result?.rows ? result.rows[0] : Array.isArray(result) ? result[0] : null;
+  const row = result?.rows ? result.rows[0] : Array.isArray(result) ? result[0] : null;
+  if (!row) return row;
+
+  let assignee_name = null;
+  if (row.assigned_to_operator) {
+    const [op] = await sql`SELECT name FROM operators WHERE operator_id = ${operatorID}`;
+    assignee_name = op?.name ?? null;
+  } else if (row.assigned_volunteer_id) {
+    const [v] = await sql`SELECT name FROM volunteers WHERE volunteer_id = ${row.assigned_volunteer_id}`;
+    assignee_name = v?.name ?? null;
+  }
+  return { ...row, assignee_name };
 };
 
 export const reorderTasks = async (operatorID, updates) => {
@@ -109,6 +147,32 @@ export const reorderTasks = async (operatorID, updates) => {
     results.push(updated);
   }
   return results;
+};
+
+export const generateTasks = async (eventID, operatorID) => {
+  await assertOwnsEvent(eventID, operatorID);
+
+  const [event] = await sql`SELECT title, description, category FROM events WHERE event_id = ${eventID}`;
+  if (!event) throw new HttpError(404, "No such event");
+
+  const drafts = await callAI({ title: event.title, description: event.description, category: event.category });
+  if (drafts.length === 0) throw new HttpError(502, "AI didn't return any tasks — try again");
+
+  const [{ maxOrder }] = await sql`
+        SELECT COALESCE(MAX(sort_order), -1) AS "maxOrder"
+        FROM event_tasks
+        WHERE event_id = ${eventID} AND status = 'todo'`;
+
+  const created = [];
+  for (let i = 0; i < drafts.length; i++) {
+    const { title, role, description } = drafts[i];
+    const [row] = await sql`
+          INSERT INTO event_tasks (event_id, title, description, role, sort_order)
+          VALUES (${eventID}, ${title}, ${description}, ${role}, ${maxOrder + 1 + i})
+          RETURNING *`;
+    created.push(row);
+  }
+  return created;
 };
 
 export const deleteTask = async (taskID, operatorID) => {

@@ -39,7 +39,15 @@
         >
           <img v-if="ev.poster" :src="ev.poster" class="h-36 w-full object-cover" />
           <div class="p-4 flex flex-col flex-1">
-            <p class="text-xs text-purple-600 font-medium mb-1">{{ ev.operator_name }}</p>
+            <div class="flex items-start justify-between gap-2 mb-1">
+              <p class="text-xs text-purple-600 font-medium">{{ ev.operator_name }}</p>
+              <span v-if="ev.match_score !== null && ev.match_score !== undefined"
+                :class="matchBadgeClass(ev)"
+                :title="matchTooltip(ev)"
+                class="shrink-0 text-xs font-semibold px-2 py-0.5 rounded-full">
+                {{ matchLabel(ev) }}
+              </span>
+            </div>
             <h2 class="font-semibold text-gray-900 text-sm mb-1 line-clamp-2">{{ ev.title }}</h2>
             <p class="text-xs text-gray-500 mb-1">
               {{ formatDate(ev.start_ts) }}
@@ -93,11 +101,39 @@ const acting = ref(null)
 
 const filtered = computed(() => {
   const q = search.value.trim().toLowerCase()
-  if (!q) return opportunities.value
-  return opportunities.value.filter(ev =>
-    ev.title?.toLowerCase().includes(q) || ev.location?.toLowerCase().includes(q)
-  )
+  const list = q
+    ? opportunities.value.filter(ev => ev.title?.toLowerCase().includes(q) || ev.location?.toLowerCase().includes(q))
+    : opportunities.value
+  return [...list].sort((a, b) => (b.match_score ?? -1) - (a.match_score ?? -1))
 })
+
+function matchBadgeClass(ev) {
+  if (!ev.match_breakdown?.hasRequirements) return 'bg-gray-100 text-gray-400'
+  if (ev.match_score >= 70) return 'bg-green-100 text-green-700'
+  if (ev.match_score >= 40) return 'bg-yellow-100 text-yellow-700'
+  return 'bg-gray-100 text-gray-500'
+}
+
+function matchLabel(ev) {
+  return ev.match_breakdown?.hasRequirements ? `${ev.match_score}% match` : 'No specific requirements'
+}
+
+function matchTooltip(ev) {
+  const b = ev.match_breakdown
+  if (!b) return ''
+  if (!b.hasRequirements) return 'This organiser hasn\'t listed specific skills or languages for this event — anyone can volunteer.'
+  const parts = []
+  if (b.matchedSkills.length || b.missingSkills.length) {
+    const has = b.matchedSkills.length ? `You have ${b.matchedSkills.join(', ')}` : 'You don\'t have the skills listed'
+    parts.push(b.missingSkills.length ? `${has}; missing ${b.missingSkills.join(', ')}` : has)
+  }
+  if (b.matchedLanguages.length || b.missingLanguages.length) {
+    const has = b.matchedLanguages.length ? `you speak ${b.matchedLanguages.join(', ')}` : 'you don\'t speak the languages listed'
+    parts.push(b.missingLanguages.length ? `${has}; missing ${b.missingLanguages.join(', ')}` : has)
+  }
+  parts.push(!b.availabilityKnown ? 'set your availability in your profile for a better match' : b.availabilityMatch ? 'you\'re free at this time' : 'this falls outside your marked availability')
+  return parts.join('; ') + '.'
+}
 
 onMounted(async () => {
   try {

@@ -1,7 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
-import postgres from 'postgres';
+import { sql } from '../helpers/db.js';
 
-const sql = postgres(process.env.DATABASE_URL);
 
 const supabase = createClient(
   process.env.SUPABASE_URL,

@@ -1,6 +1,5 @@
-import postgres from 'postgres';
+import { sql } from '../../helpers/db.js';
 import { HttpError } from "../../helpers/HttpError.js";
-const sql = postgres(process.env.DATABASE_URL);
 
 export const getAllAnnouncements = async (page, numPerPage, beneficiaryID) => {
   const offset = numPerPage * (page - 1);

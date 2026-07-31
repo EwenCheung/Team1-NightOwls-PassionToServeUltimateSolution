@@ -1,8 +1,8 @@
-import postgres from 'postgres';
-const sql = postgres(process.env.DATABASE_URL);
+import { sql } from '../../helpers/db.js';
+import { computeMatchBreakdown } from "../../utils/matching.js";
 
 export const listOpportunities = async (volunteer_id) => {
-  return sql`
+  const events = await sql`
     SELECT
       e.*,
       o.name  AS operator_name,
@@ -18,6 +18,17 @@ export const listOpportunities = async (volunteer_id) => {
       AND e.end_ts > NOW()
     ORDER BY e.start_ts ASC;
   `;
+
+  const [volunteer] = await sql`
+    SELECT skills, languages, availability FROM volunteers
+    WHERE volunteer_id = ${volunteer_id}
+  `;
+  if (!volunteer) return events.map((e) => ({ ...e, match_score: null }));
+
+  return events.map((event) => {
+    const breakdown = computeMatchBreakdown(volunteer, event);
+    return { ...event, match_score: breakdown.score, match_breakdown: breakdown };
+  });
 };
 
 export const signUp = async (volunteer_id, event_id) => {

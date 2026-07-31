@@ -1,7 +1,6 @@
-import postgres from 'postgres';
+import { sql } from '../helpers/db.js';
 import { HttpError } from "../helpers/HttpError.js";
 
-const sql = postgres(process.env.DATABASE_URL);
 
 async function fetchFormWithFields(id) {
   const [form] = await sql`SELECT * FROM forms WHERE id = ${id}`;

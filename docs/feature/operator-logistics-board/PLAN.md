@@ -14,10 +14,12 @@ This is the "logistics tracking" half of the Operator role's main AI selling poi
 - Frontend: a "Logistics" tab on the event detail page (`Events.vue`) with a three-column board (To Do / In Progress / Done) built with `vuedraggable` — drag between columns changes status, drag within a column reorders.
 - Manual "needs help" toggle per task card.
 
-### Phase 2 (not built now) — AI task generation
-- "Generate tasks for this event" action that calls an LLM to seed a starter task list from the event's title/description.
-- Deferred until the manual board is solid and the team's AI-integration approach (which LLM API, where it's called from) is settled.
+### Phase 2 — Task detail + role tag + AI task generation
+Manual board (Phase 1) is solid; building the deferred AI half now, plus two structural additions it depends on:
+- **`description` and `role` fields on tasks.** `role` is a short categorical tag (e.g. "Photography", "Registration") distinct from the free-text `title` — cleaner signal for the AI role-match score than fuzzy-matching against the title, and gives the People Management "Tasks" column something compact to show.
+- **Task detail modal.** Card fronts were getting crowded (title, assignee dropdown, score tooltip, needs-help, delete all crammed in). Scoped-down Trello-style modal (not full parity — no labels/checklist/attachments/comment log, those aren't pain points here): title, role, description, the assignee picker (moved here from the card front to declutter it), needs-help.
+- **"Generate tasks with AI" button** on the Logistics tab. Manual trigger, not automatic on event creation — reviewable, doesn't surprise the operator, and keeps the AI-generated content clearly opt-in per `CLAUDE.md`'s labeling convention. Input: event title + description. Output: an array of `{ title, role, description }` drafts, inserted into the To Do column exactly like manually-created tasks — fully editable/deletable afterward, no special "pending approval" state needed since nothing it does is irreversible.
 
 ## Open questions
 
-- None blocking Phase 1 — AI generation (Phase 2) needs a decision on which LLM API to use, out of scope for this plan.
+- None blocking. LLM choice: reuses the same OpenAI key/pattern already wired up for the AI role-match blurb (`backend/utils/matchBlurb.js`).

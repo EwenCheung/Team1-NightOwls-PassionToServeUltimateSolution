@@ -10,6 +10,7 @@
           <tr>
             <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Name</th>
             <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Phone</th>
+            <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Tasks</th>
             <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Skills</th>
             <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Languages</th>
             <th class="px-4 py-2 text-center text-sm font-medium text-gray-700">Status</th>
@@ -22,6 +23,10 @@
           <tr v-for="v in volunteers" :key="v.assignment_id">
             <td class="px-4 py-2 text-sm text-gray-800">{{ v.volunteer_name }}</td>
             <td class="px-4 py-2 text-sm text-gray-800">{{ v.volunteer_phone }}</td>
+            <td class="px-4 py-2 text-sm">
+              <span v-if="v.roles?.length" class="text-gray-800">{{ v.roles.join(', ') }}</span>
+              <span v-else class="text-gray-400 italic">Not assigned</span>
+            </td>
             <td class="px-4 py-2 text-sm text-gray-800">{{ (v.skills || []).join(', ') }}</td>
             <td class="px-4 py-2 text-sm text-gray-800">{{ (v.languages || []).join(', ') }}</td>
             <td class="px-4 py-2 text-sm text-gray-800 text-center capitalize">{{ v.status }}</td>

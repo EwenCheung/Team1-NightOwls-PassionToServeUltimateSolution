@@ -17,12 +17,28 @@ export const listForEvent = async (req, res) => {
 
 export const createTask = async (req, res) => {
   try {
-    const { event_id, title } = req.body;
+    const { event_id, title, description, role } = req.body;
     const operatorID = req.session?.user?.operator_id;
     if (!event_id || !title?.trim()) {
       return res.status(400).json({ error: "event_id and title are required" });
     }
-    const result = await tasksModel.createTask(event_id, operatorID, title.trim());
+    const result = await tasksModel.createTask(event_id, operatorID, title.trim(), { description, role });
+    return res.status(201).json(result);
+  } catch (e) {
+    if (e.status) {
+      return res.status(e.status).json({ error: e.message });
+    } else {
+      return res.status(500).json({ error: e.message });
+    }
+  }
+};
+
+export const generateTasks = async (req, res) => {
+  try {
+    const { event_id } = req.body;
+    const operatorID = req.session?.user?.operator_id;
+    if (!event_id) return res.status(400).json({ error: "event_id is required" });
+    const result = await tasksModel.generateTasks(event_id, operatorID);
     return res.status(201).json(result);
   } catch (e) {
     if (e.status) {
@@ -37,8 +53,8 @@ export const updateTask = async (req, res) => {
   try {
     const { taskId } = req.params;
     const operatorID = req.session?.user?.operator_id;
-    const { title, status, needs_help } = req.body;
-    const result = await tasksModel.updateTask(taskId, operatorID, { title, status, needs_help });
+    const { title, description, role, status, needs_help, assigned_volunteer_id, assigned_to_operator } = req.body;
+    const result = await tasksModel.updateTask(taskId, operatorID, { title, description, role, status, needs_help, assigned_volunteer_id, assigned_to_operator });
     return res.status(200).json(result);
   } catch (e) {
     if (e.status) {

@@ -6,34 +6,47 @@
       <div v-for="col in COLUMNS" :key="col.status" class="bg-gray-50 rounded-xl p-3">
         <h3 :class="['font-semibold mb-3', col.headerClass]">{{ col.label }}</h3>
 
-        <div v-if="col.status === 'todo'" class="flex gap-2 mb-3">
-          <input
-            v-model="newTaskTitle"
-            @keydown.enter="addTask"
-            placeholder="Add a task…"
-            class="flex-1 min-w-0 border border-gray-300 rounded-lg px-2 py-1 text-sm focus:outline-none focus:border-purple-400"
-          />
+        <div v-if="col.status === 'todo'" class="space-y-2 mb-3">
+          <div class="flex gap-2">
+            <input
+              v-model="newTaskTitle"
+              @keydown.enter="addTask"
+              placeholder="Add a task…"
+              class="flex-1 min-w-0 border border-gray-300 rounded-lg px-2 py-1 text-sm focus:outline-none focus:border-purple-400"
+            />
+            <button
+              @click="addTask"
+              :disabled="!newTaskTitle.trim() || adding"
+              class="px-3 py-1 rounded-lg bg-purple-600 text-white text-sm hover:bg-purple-700 disabled:opacity-50"
+            >Add</button>
+          </div>
           <button
-            @click="addTask"
-            :disabled="!newTaskTitle.trim() || adding"
-            class="px-3 py-1 rounded-lg bg-purple-600 text-white text-sm hover:bg-purple-700 disabled:opacity-50"
-          >Add</button>
+            @click="generateTasks"
+            :disabled="generating"
+            class="w-full text-xs px-3 py-1.5 rounded-lg border border-purple-300 text-purple-700 hover:bg-purple-50 disabled:opacity-50 flex items-center justify-center gap-1.5"
+          >
+            <span v-if="generating" class="h-3 w-3 border-2 border-purple-400 border-t-transparent rounded-full animate-spin"></span>
+            {{ generating ? 'Generating…' : 'Generate tasks with AI' }}
+          </button>
         </div>
 
         <draggable
           v-model="columns[col.status]"
           group="tasks"
           item-key="task_id"
-          handle=".drag-handle"
           class="space-y-2 min-h-[60px]"
           @change="persistOrder"
         >
           <template #item="{ element: task }">
             <TaskCard
               :task="task"
+              :volunteers="volunteers"
+              :operator-display-name="operatorDisplayName"
               @delete="deleteTask(task)"
               @toggle-needs-help="(val) => toggleNeedsHelp(task, val)"
               @update-title="(title) => updateTitle(task, title)"
+              @assign-volunteer="(selection) => assignTask(task, selection)"
+              @open-details="activeTask = task"
             />
           </template>
         </draggable>
@@ -41,32 +54,68 @@
         <p v-if="columns[col.status].length === 0" class="text-xs text-gray-400 text-center mt-2">No tasks</p>
       </div>
     </div>
+
+    <TaskDetailModal
+      v-if="activeTask"
+      :task="activeTask"
+      :volunteers="volunteers"
+      :assignment-counts="assignmentCounts"
+      :operator-display-name="operatorDisplayName"
+      @close="activeTask = null"
+      @toggle-needs-help="(val) => toggleNeedsHelp(activeTask, val)"
+      @assign-volunteer="(selection) => assignTask(activeTask, selection)"
+    />
   </div>
 </template>
 
 <script setup>
-import { reactive, ref, watch } from 'vue'
+import { reactive, ref, computed, watch } from 'vue'
 import draggable from 'vuedraggable'
 import { apiClient } from '@/utils/api'
 import { useToast } from '@/composables/useToast'
+import { useAuth } from '@/composables/useAuth'
 import TaskCard from './TaskCard.vue'
+import TaskDetailModal from './TaskDetailModal.vue'
 
 const props = defineProps({
   eventId: { type: [Number, String], required: true }
 })
 
-const { showError } = useToast()
+const { showError, showSuccess } = useToast()
+const { displayName: operatorDisplayName } = useAuth()
 
 const COLUMNS = [
   { status: 'todo', label: 'To Do', headerClass: 'text-red-600' },
   { status: 'in_progress', label: 'In Progress', headerClass: 'text-orange-500' },
-  { status: 'done', label: 'Done', headerClass: 'text-yellow-500' },
+  { status: 'done', label: 'Done', headerClass: 'text-green-600' },
 ]
 
 const columns = reactive({ todo: [], in_progress: [], done: [] })
 const loading = ref(false)
 const newTaskTitle = ref('')
 const adding = ref(false)
+const generating = ref(false)
+const volunteers = ref([])
+const activeTask = ref(null)
+
+async function loadVolunteers() {
+  if (!props.eventId) return
+  try {
+    volunteers.value = await apiClient.get(`/operator/volunteer-assignments/${props.eventId}`)
+  } catch (e) {
+    console.error('Failed to load volunteers for assignment:', e)
+  }
+}
+
+const assignmentCounts = computed(() => {
+  const counts = {}
+  for (const col of COLUMNS) {
+    for (const t of columns[col.status]) {
+      if (t.assigned_volunteer_id) counts[t.assigned_volunteer_id] = (counts[t.assigned_volunteer_id] || 0) + 1
+    }
+  }
+  return counts
+})
 
 function sortIntoColumns(tasks) {
   columns.todo = tasks.filter(t => t.status === 'todo').sort((a, b) => a.sort_order - b.sort_order)
@@ -89,6 +138,7 @@ async function loadTasks() {
 }
 
 watch(() => props.eventId, loadTasks, { immediate: true })
+watch(() => props.eventId, loadVolunteers, { immediate: true })
 
 async function addTask() {
   const title = newTaskTitle.value.trim()
@@ -103,6 +153,21 @@ async function addTask() {
     showError('Failed to add task')
   } finally {
     adding.value = false
+  }
+}
+
+async function generateTasks() {
+  if (generating.value) return
+  generating.value = true
+  try {
+    const created = await apiClient.post('/operator/tasks/generate', { event_id: props.eventId })
+    columns.todo.push(...created)
+    showSuccess(`Added ${created.length} AI-generated task${created.length === 1 ? '' : 's'}`)
+  } catch (e) {
+    console.error('Failed to generate tasks:', e)
+    showError(e.message || "Couldn't generate tasks — try again")
+  } finally {
+    generating.value = false
   }
 }
 
@@ -155,6 +220,38 @@ async function updateTitle(task, title) {
     console.error('Failed to rename task:', e)
     showError('Failed to rename task')
     task.title = previous
+  }
+}
+
+// selection is null (unassign), a volunteer_id (number), or the string
+// 'operator' (self-assign to the event's own operator).
+async function assignTask(task, selection) {
+  const previous = {
+    assigned_volunteer_id: task.assigned_volunteer_id,
+    assigned_to_operator: task.assigned_to_operator,
+    assignee_name: task.assignee_name,
+  }
+
+  let patchBody
+  if (selection === 'operator') {
+    task.assigned_volunteer_id = null
+    task.assigned_to_operator = true
+    task.assignee_name = operatorDisplayName.value
+    patchBody = { assigned_to_operator: true }
+  } else {
+    const match = volunteers.value.find(v => v.volunteer_id === selection)
+    task.assigned_volunteer_id = selection
+    task.assigned_to_operator = false
+    task.assignee_name = match?.volunteer_name ?? null
+    patchBody = { assigned_volunteer_id: selection }
+  }
+
+  try {
+    await apiClient.patch(`/operator/tasks/${task.task_id}`, patchBody)
+  } catch (e) {
+    console.error('Failed to assign task:', e)
+    showError('Failed to assign task')
+    Object.assign(task, previous)
   }
 }
 </script>
