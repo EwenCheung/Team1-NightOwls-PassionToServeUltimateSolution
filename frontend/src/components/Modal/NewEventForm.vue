@@ -93,7 +93,7 @@
                       </div>
 
                     <div class="border border-gray-400 rounded-lg p-4 w-full max-w-md mx-auto group hover:border-purple-400 focus-within:border-purple-400 focus-within:outline-none focus-within:ring-1 focus-within:ring-purple-400 transition-shadow duration-200">
-                        <label class="block font-semibold mb-1">Event Category <span class="text-xs font-normal text-gray-400">(optional — sharpens "Generate tasks with AI" on the Logistics tab)</span></label>
+                        <label class="block font-semibold mb-1">Topic <span class="text-xs font-normal text-gray-400">(optional — surfaces this event to beneficiaries with matching interests, and sharpens "Generate tasks with AI" on the Logistics tab)</span></label>
                         <div class="relative" ref="categoryDropdownRoot">
                             <button
                                 type="button"
@@ -285,6 +285,7 @@ import { reactive, computed, onMounted, watch, ref, onBeforeUnmount } from 'vue'
 import { useAuth } from '@/composables/useAuth';
 import { useToast } from '@/composables/useToast';
 import { apiClient } from '@/utils/api';
+import { ALL_INTEREST_TAGS } from '@/constants/interests';
 import CBD from '../Button/CBD.vue';
 import ConfirmUnregisterModal from './ConfirmUnregisterModal.vue';
 import InteractiveHoverButton from '../ui/interactive-hover-button/InteractiveHoverButton.vue';
@@ -355,11 +356,13 @@ const form = reactive({
 const skillNeededInput = ref('')
 const langNeededInput = ref('')
 
+// Same vocabulary as beneficiary interests (frontend/src/constants/interests.js),
+// plus 'distribution' which has no beneficiary-interest equivalent — it's a
+// logistics/service event type, not something anyone picks as an interest.
 const CATEGORY_OPTIONS = [
     { value: '', label: 'Not specified' },
     { value: 'distribution', label: 'Distribution of pre-loved items' },
-    { value: 'wellness', label: 'Wellness (yoga / zumba / meditation)' },
-    { value: 'skill_enhancement', label: 'Skill Enhancement (computer / language / financial literacy)' },
+    ...ALL_INTEREST_TAGS,
 ]
 const categoryOpen = ref(false)
 const categoryDropdownRoot = ref(null)

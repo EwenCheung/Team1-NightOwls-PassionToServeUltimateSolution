@@ -62,6 +62,21 @@ Post-execution:
   },
 };
 
+// events.category uses the beneficiary-interest vocabulary (shared with
+// beneficiaries.interests/activity_tags, see backend/models/beneficiary/
+// events.model.js) plus 'distribution', which has no beneficiary-interest
+// equivalent. Several interest tags roll up to the same operational
+// playbook; two (social_activities, arts_creativity) have no playbook yet
+// and fall back to the generic prompt below.
+const CATEGORY_TO_PLAYBOOK = {
+  distribution: "distribution",
+  computer_literacy: "skill_enhancement",
+  language_literacy: "skill_enhancement",
+  financial_literacy: "skill_enhancement",
+  sports_fitness: "wellness",
+  health_wellness: "wellness",
+};
+
 // Drafts a starter logistics task list for an event. Unlike matchBlurb.js
 // this is a direct user action (operator clicked "Generate"), not best-effort
 // background enrichment, so failures throw instead of returning null — the
@@ -78,7 +93,7 @@ export async function generateTasks({ title, description, category }) {
   const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
   try {
-    const playbook = PLAYBOOKS[category];
+    const playbook = PLAYBOOKS[CATEGORY_TO_PLAYBOOK[category]];
 
     const prompt = playbook
       ? `Event: "${title}" (category: ${playbook.label})

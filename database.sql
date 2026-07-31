@@ -86,7 +86,19 @@ CREATE TABLE public.events (
     subheader      TEXT,
     description    TEXT        NOT NULL,
     location       VARCHAR(40),
-    category       TEXT,  -- optional; 'distribution' | 'wellness' | 'skill_enhancement' | null. Drives the AI task-generation playbook.
+    -- Optional. Same vocabulary as beneficiaries.interests/activity_tags
+    -- (computer_literacy | language_literacy | financial_literacy |
+    -- sports_fitness | health_wellness | social_activities | arts_creativity),
+    -- plus 'distribution' (no beneficiary-interest equivalent). Drives two
+    -- independent features: beneficiary event-feed sorting by interest match
+    -- (backend/models/beneficiary/events.model.js), and which AI
+    -- task-generation playbook to draft from, via a many-to-one mapping in
+    -- backend/utils/generateTasks.js (e.g. computer/language/financial
+    -- literacy all map to the skill_enhancement playbook). Values with no
+    -- playbook mapping (social_activities, arts_creativity) still work fine
+    -- for interest-matching; AI generation just falls back to its generic
+    -- prompt for those.
+    category       TEXT,
     start_ts       TIMESTAMP WITH TIME ZONE NOT NULL,
     end_ts         TIMESTAMP WITH TIME ZONE NOT NULL,
     poster         TEXT,
