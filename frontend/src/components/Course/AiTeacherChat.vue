@@ -74,7 +74,7 @@
 
         <p v-if="chat.chatError" class="text-red-600 text-sm mb-2">
           {{ t('aiTeacher.chatError') }}
-          <button type="button" class="underline" @click="chat.sendChat('question', { message: lastUserMessage })">
+          <button type="button" class="underline" :disabled="chat.chatPending" @click="chat.retryLastRequest()">
             {{ t('aiTeacher.retry') }}
           </button>
         </p>
@@ -100,7 +100,6 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
@@ -109,11 +108,4 @@ const props = defineProps({
   chat: { type: Object, required: true },
 })
 const chat = props.chat
-
-const lastUserMessage = computed(() => {
-  for (let i = chat.messages.length - 1; i >= 0; i--) {
-    if (chat.messages[i].role === 'user') return chat.messages[i].content
-  }
-  return ''
-})
 </script>

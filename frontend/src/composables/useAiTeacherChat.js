@@ -19,6 +19,7 @@ export function useAiTeacherChat(language) {
   const chatPending = ref(false)
   const chatError = ref(false)
   const chatInput = ref('')
+  const lastFailedRequest = ref(null)
 
   let lastCoveredTime = 0
   let lastProactiveAt = null // seconds of video playback at last proactive message
@@ -31,6 +32,7 @@ export function useAiTeacherChat(language) {
     chatPending.value = false
     chatError.value = false
     chatInput.value = ''
+    lastFailedRequest.value = null
     lastCoveredTime = 0
     lastProactiveAt = null
   }
@@ -58,13 +60,16 @@ export function useAiTeacherChat(language) {
     return messages.value.map((m) => ({ role: m.role, content: m.content }))
   }
 
-  async function sendChat(trigger, extra = {}) {
+  async function sendChat(trigger, extra = {}, requestHistory = history()) {
+    if (chatPending.value) return false
+
     chatPending.value = true
     chatError.value = false
+    const request = { trigger, extra, history: requestHistory }
     try {
       const payload = buildChatPayload({
         transcript: transcript.value,
-        history: history(),
+        history: requestHistory,
         trigger,
         language: language.value,
         ...extra,
@@ -72,12 +77,19 @@ export function useAiTeacherChat(language) {
       const { status: httpStatus, data } = await aiTeacherClient.postChat(payload)
       if (httpStatus !== 200) {
         chatError.value = true
-        return
+        lastFailedRequest.value = request
+        return false
       }
       messages.value.push({ role: 'assistant', content: data.reply, proactive: trigger !== 'question' })
+      lastFailedRequest.value = null
       // A proactive message is easy to miss if the panel is collapsed —
       // surface it instead of leaving it silently unread.
       if (trigger !== 'question') expanded.value = true
+      return true
+    } catch {
+      chatError.value = true
+      lastFailedRequest.value = request
+      return false
     } finally {
       chatPending.value = false
     }
@@ -86,26 +98,33 @@ export function useAiTeacherChat(language) {
   async function askQuestion() {
     const message = chatInput.value.trim()
     if (!message || chatPending.value) return
+    const requestHistory = history()
     messages.value.push({ role: 'user', content: message, proactive: false })
     chatInput.value = ''
-    await sendChat('question', { message })
+    await sendChat('question', { message }, requestHistory)
+  }
+
+  async function retryLastRequest() {
+    if (!lastFailedRequest.value || chatPending.value) return false
+    const { trigger, extra, history: requestHistory } = lastFailedRequest.value
+    return sendChat(trigger, extra, requestHistory)
   }
 
   function onPlayerPaused(currentTime) {
-    if (status.value !== 'ready') return
+    if (status.value !== 'ready' || chatPending.value) return
     const secondsSinceLastProactive = lastProactiveAt === null ? null : currentTime - lastProactiveAt
     if (canTriggerProactivePause(secondsSinceLastProactive) && currentTime > lastCoveredTime) {
       const windowStart = lastCoveredTime
       const windowEnd = currentTime
       lastCoveredTime = currentTime
       lastProactiveAt = currentTime
-      sendChat('proactive_pause', { windowStart, windowEnd })
+      return sendChat('proactive_pause', { windowStart, windowEnd })
     }
   }
 
   function onPlayerEnded() {
-    if (status.value !== 'ready') return
-    sendChat('proactive_end', {})
+    if (status.value !== 'ready' || chatPending.value) return
+    return sendChat('proactive_end', {})
   }
 
   // Wrapped in reactive() (not returned as a plain object of refs) so nested
@@ -122,6 +141,7 @@ export function useAiTeacherChat(language) {
     loadTranscript,
     askQuestion,
     sendChat,
+    retryLastRequest,
     onPlayerPaused,
     onPlayerEnded,
   })

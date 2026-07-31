@@ -1,6 +1,9 @@
 import { sql } from "../../helpers/db.js";
 import { HttpError } from "../../helpers/HttpError.js";
-import { getTranscriptSegments } from "../../helpers/youtubeTranscript.js";
+import {
+  getTranscriptSegments,
+  isTranscriptUnavailableError,
+} from "../../helpers/youtubeTranscript.js";
 
 
 // Returns every course grouped by track, each annotated with this
@@ -117,7 +120,10 @@ export const getCourseTranscript = async (courseId) => {
 
   try {
     return await getTranscriptSegments(rows[0].youtube_video_id);
-  } catch {
-    throw new HttpError(422, "This video doesn't have captions available.");
+  } catch (error) {
+    if (isTranscriptUnavailableError(error)) {
+      throw new HttpError(422, "This video doesn't have captions available.");
+    }
+    throw error;
   }
 };

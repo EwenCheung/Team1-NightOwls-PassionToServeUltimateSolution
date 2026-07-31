@@ -1,4 +1,18 @@
-import { YoutubeTranscript } from "youtube-transcript";
+import {
+  YoutubeTranscript,
+  YoutubeTranscriptDisabledError,
+  YoutubeTranscriptNotAvailableError,
+  YoutubeTranscriptNotAvailableLanguageError,
+} from "youtube-transcript";
+
+export class TranscriptUnavailableError extends Error {}
+
+export function isTranscriptUnavailableError(error) {
+  return error instanceof TranscriptUnavailableError
+    || error instanceof YoutubeTranscriptDisabledError
+    || error instanceof YoutubeTranscriptNotAvailableError
+    || error instanceof YoutubeTranscriptNotAvailableLanguageError;
+}
 
 // Fetches the caption/transcript segments for a YouTube video, with
 // timing intact ({ start, duration, text } per line). No API key needed —
@@ -9,7 +23,7 @@ import { YoutubeTranscript } from "youtube-transcript";
 export async function getTranscriptSegments(youtubeVideoId) {
   const segments = await YoutubeTranscript.fetchTranscript(youtubeVideoId);
   if (!segments || segments.length === 0) {
-    throw new Error("No transcript available for this video.");
+    throw new TranscriptUnavailableError("No transcript available for this video.");
   }
   return segments.map((s) => ({ start: s.offset, duration: s.duration, text: s.text }));
 }
