@@ -89,6 +89,17 @@ Before building any non-trivial feature, create `docs/feature/<feature-slug>/` w
 
 When someone asks for planning or discussion on a feature (not just "build X"), do the planning in that feature's `PLAN.md`/`SPEC.md` first — don't jump straight to code.
 
+## Testing
+
+A clean build and a passing lint don't prove a feature works — they prove it compiles. Before calling any UI-facing change done, drive it with Playwright: navigate to the real page, interact with it the way a beneficiary/operator/volunteer would, and check the actual result (and the console for errors), not just that the request didn't 500.
+
+When there's more than one independent thing to verify — e.g. after merging several PRs that touch different roles, or testing a feature that spans operator/beneficiary/volunteer surfaces — delegate the testing to parallel subagents instead of walking through each area serially. Give each subagent one clearly scoped area to test (one role, one page, one feature), the checklist of what to verify, and enough context to judge pass/fail on its own. Running them in parallel is the actual time-saver: several subagents each drive their own Playwright browser tab at the same time, instead of one agent testing five things back to back.
+
+Two things make this work reliably:
+
+- **Role-gated pages need their own stack per subagent, not just a tab.** This app's dev-auth-bypass (`AUTH_DISABLED=true`, `VITE_AUTH_ROLE=...`) fixes a role for the whole life of one running frontend process — one Vite dev server can't serve "logged in as operator" and "logged in as volunteer" at once. To test multiple roles in parallel, start a separate backend+frontend port pair per role (they can all point at the same database) and give each subagent its own pair.
+- **The Playwright browser session is shared across concurrent tool calls.** If two subagents drive the same browser without coordinating, they'll steal each other's active tab mid-test. Have each subagent's first action be opening its own tab (`browser_tabs`, action `new`, with its own URL) and keep using that same tab for everything after — never switching to another tab.
+
 ## Conventions
 
 - New Vue components use `<script setup>` (Composition API).
@@ -110,3 +121,16 @@ The body is not optional — a bare title is not enough for a team this size to 
 - **Details** — the actual list of changes, file by file or area by area.
 
 Same expectation for PR descriptions, not just commit messages. For PR, the overview will be what each commit does.
+
+### Merging branches/PRs
+
+Before merging anything — a teammate's PR, another feature branch, `main` into a feature branch — read its full description and its commits, not just the diff. A diff shows *what* changed; the description is the only place that says *why*. Understand: what problem or pain point is this solving, what's the actual feature/fix being added, and what was this person trying to build. If a PR has no description worth reading, reconstruct the same understanding from its commit messages before touching anything.
+
+Two different kinds of conflict show up when merging, and they need different handling:
+
+- **Mechanical conflicts** — two branches happened to touch the same lines (e.g. both independently applied the same bug fix, both added an import to the same file). Resolve these directly; there's no judgment call, just reconcile the text so both sides' intent survives.
+- **Idea conflicts** — two branches solve the *same problem* a different way, or reuse the *same name/field/UI slot* for two different purposes (e.g. two people give `events.category` two incompatible meanings; two people each build a "match score" for the same page using different algorithms). Never resolve these silently by picking one side — that throws away real work and hides a design decision from the person who should be making it. Surface it: describe both sides' intent plainly, propose a resolution (often "give each its own column/slot" rather than forcing one to win), and ask before proceeding.
+
+The goal of a merge is integration, not overwriting — preserve what each side was actually trying to build. When something in a branch is stale or superseded by what it's merging into (e.g. it duplicates work another already-merged branch did better), that's fine to drop, but say so explicitly in the merge commit rather than silently discarding it.
+
+Write the merge commit/PR with the same Overview/Why/Thinking/Details structure as any other commit. For a merge specifically, "Thinking" is where you record: what each side was building, what conflicts (mechanical or idea) came up, how each was resolved, and why.
