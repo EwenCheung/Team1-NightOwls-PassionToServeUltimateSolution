@@ -51,11 +51,25 @@ export const getRegistrationsByBeneficiary = async (beneficiaryID) => {
   return response;
 };
 
-export const updateProfilePg = async (beneficiary_id, file, profileData = {}) => {
-  const allowUpdateFields = [
-    "telegram",
-  ];
+const arrayFields = ["interests", "activity_tags"];
+const jsonFields = ["starting_knowledge"];
 
+const allowUpdateFields = [
+  "telegram",
+  "phone",
+  "interests",
+  "activity_tags",
+  "learning_goal",
+  "starting_knowledge",
+];
+
+// Required for profile_completed; picture/activity_tags/starting_knowledge stay optional.
+const requiredForCompletion = ["phone", "interests", "learning_goal"];
+
+const isFilled = (value, field) =>
+  arrayFields.includes(field) ? Array.isArray(value) && value.length > 0 : !!value;
+
+export const updateProfilePg = async (beneficiary_id, file, profileData = {}) => {
   const setClauses = [];
   const params = [];
   if (file) {
@@ -69,11 +83,24 @@ export const updateProfilePg = async (beneficiary_id, file, profileData = {}) =>
       profileData[field] !== undefined
     ) {
       setClauses.push(`"${field}" = $${params.length + 1}`);
-      params.push(profileData[field]);
+      if (arrayFields.includes(field)) {
+        params.push(sql.array(profileData[field]));
+      } else if (jsonFields.includes(field)) {
+        params.push(JSON.stringify(profileData[field]));
+      } else {
+        params.push(profileData[field]);
+      }
     }
   }
 
   if (setClauses.length === 0) throw new Error("No valid fields to update");
+
+  const [existing] = await sql`SELECT * FROM beneficiaries WHERE beneficiary_id = ${beneficiary_id};`;
+  const merged = { ...existing, ...profileData };
+  const profileComplete = requiredForCompletion.every((field) => isFilled(merged[field], field));
+
+  setClauses.push(`profile_completed = $${params.length + 1}`);
+  params.push(profileComplete);
 
   setClauses.push("updated_at = NOW()");
   params.push(beneficiary_id);

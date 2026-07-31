@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
+import { isProfileComplete } from '@/composables/useProfileCompletion'
 import { apiClient } from '@/utils/api'
 
 import Login from '@/pages/Login.vue'
@@ -178,9 +179,8 @@ router.beforeEach(async (to) => {
   if (to.meta?.requiresProfile) {
     try {
       const userProfile = await apiClient.get('/auth/me')
-      const hasCompletedProfile = !!userProfile.telegram
 
-      if (!hasCompletedProfile) {
+      if (!isProfileComplete(userProfile)) {
         return { name: 'home', query: { isNew: 'True' } }
       }
     } catch (e) {
