@@ -741,9 +741,8 @@ console.log('errors object:', errors);
 
   } catch (e) {
     console.error('Error submitting event:', e);
-    showError('Failed to publish event');
-  } finally {
-    return;
+    showError(e?.message || 'Failed to publish event');
+    processing.value = false;
   }
 }
 
