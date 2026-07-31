@@ -139,7 +139,7 @@ const tabLabel = computed(() => {
 
 const emptyStateMessage = computed(() => {
   switch(tab.value){
-    case 'following': return 'No announcements from clubs you follow';
+    case 'following': return 'No announcements from organisers you follow';
     case 'mine': return 'No announcements for your registered events';
     default: return 'No announcements available';
   }
@@ -147,7 +147,7 @@ const emptyStateMessage = computed(() => {
 
 const emptyStateHint = computed(() => {
   switch(tab.value){
-    case 'following': return 'Follow clubs to see their announcements here';
+    case 'following': return 'Follow organisers to see their announcements here';
     case 'mine': return 'Register for events to see their announcements';
     default: return 'Check back later for updates';
   }

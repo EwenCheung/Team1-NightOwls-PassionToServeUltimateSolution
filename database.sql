@@ -257,6 +257,21 @@ CREATE TABLE public.course_notes (
         FOREIGN KEY (course_id) REFERENCES public.courses (course_id) ON DELETE CASCADE
 );
 
+-- The learner's own notes, private to them. Distinct from `course_notes`,
+-- which is one shared AI-generated set per course.
+CREATE TABLE public.beneficiary_course_personal_notes (
+    beneficiary_id INTEGER NOT NULL,
+    course_id      INTEGER NOT NULL,
+    content        TEXT NOT NULL DEFAULT '',
+    updated_at     TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    CONSTRAINT bcpn_pkey PRIMARY KEY (beneficiary_id, course_id),
+    CONSTRAINT bcpn_beneficiary_fkey
+        FOREIGN KEY (beneficiary_id) REFERENCES public.beneficiaries (beneficiary_id) ON DELETE CASCADE,
+    CONSTRAINT bcpn_course_fkey
+        FOREIGN KEY (course_id) REFERENCES public.courses (course_id) ON DELETE CASCADE
+);
+CREATE INDEX idx_bcpn_beneficiary_id ON public.beneficiary_course_personal_notes (beneficiary_id);
+
 CREATE TABLE public.course_quizzes (
     course_id    INTEGER PRIMARY KEY,
     content      JSONB,

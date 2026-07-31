@@ -22,6 +22,10 @@
     {{ errorMsg }}
   </div>
 
+  <div class="px-2 pt-6 sm:px-6 lg:px-40">
+    <PageTabs :tabs="calendarTabs" />
+  </div>
+
   <Calendar
     :key="allEvents.length"
     :events="allEvents"
@@ -114,6 +118,15 @@ import Header from "@/components/Header/Header.vue";
 import CalendarModal from "@/components/Modal/CalendarModal.vue";
 import LoadingScreen from "@/components/LoadingScreen.vue";
 import ConfirmUnregisterModal from "@/components/Modal/ConfirmUnregisterModal.vue";
+import PageTabs from "@/components/PageTabs.vue";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
+
+const calendarTabs = computed(() => [
+  { label: t('tabs.allEvents'), href: '/eventcalendar' },
+  { label: t('tabs.myCalendar'), href: '/personalcalendar' },
+]);
 
 const { user, loading: loadingUser, error: authError, loadOnce } = useAuth();
 const { showError } = useToast();

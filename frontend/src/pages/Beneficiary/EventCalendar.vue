@@ -23,6 +23,8 @@
   </div>
 
   <main class="flex-1 flex flex-col px-2 pt-6 sm:px-6 lg:px-40 relative">
+    <PageTabs :tabs="calendarTabs" />
+
     <FilterCard class="mb-6 w-full" v-model="filters" :tags="ALL_INTEREST_TAGS" :showDates="false" :showFollowed="false" />
   </main>
 
@@ -110,13 +112,21 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { apiClient } from '@/utils/api';
 import { useAuth } from '@/composables/useAuth';
 import { useModalScrollLock } from '@/composables/useModalScrollLock';
+import { useI18n } from 'vue-i18n';
 import Header from '@/components/Header/Header.vue';
 import FilterCard from '@/components/Card/FilterCard.vue';
 import Calendar from '@/components/Calendar/Calendar.vue';
 import LoadingScreen from '@/components/LoadingScreen.vue';
+import PageTabs from '@/components/PageTabs.vue';
 import { ALL_INTEREST_TAGS } from '@/constants/interests';
 
 const { loading: loadingUser, error: authError, loadOnce } = useAuth();
+const { t } = useI18n();
+
+const calendarTabs = computed(() => [
+  { label: t('tabs.allEvents'), href: '/eventcalendar' },
+  { label: t('tabs.myCalendar'), href: '/personalcalendar' },
+]);
 
 const allEvents = ref([]);
 const filters = ref({ query: '', tags: [], startDate:'', endDate:'', followedOnly:false });

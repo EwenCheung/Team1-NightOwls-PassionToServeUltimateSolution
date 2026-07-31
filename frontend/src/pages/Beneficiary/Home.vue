@@ -356,7 +356,11 @@ function normalizeEventFromBackend(row) {
     start: row.start_ts,
     end: row.end_ts,
     poster: row.poster,
-    isFollowingOrganizer: !!row.followed_beneficiary_id,
+    // Presence check, not truthiness: the backend returns the joined
+    // `fl.beneficiary_id`, so a beneficiary whose id is 0 (the dev-bypass
+    // user) would read as "not following" under `!!`. Using `followed_at`
+    // is safer still — it's a timestamp, so it's never falsy when present.
+    isFollowingOrganizer: row.followed_at != null || row.followed_beneficiary_id != null,
     isFavorite: !!row.favourited_at,
     registered: !!row.registered_at,
     numSignups: row.num_signups,
