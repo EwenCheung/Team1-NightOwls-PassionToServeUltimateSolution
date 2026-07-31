@@ -1,0 +1,84 @@
+import * as coursesModel from "../../models/beneficiary/courses.model.js";
+import * as notesModel from "../../models/beneficiary/courseNotes.model.js";
+import * as quizModel from "../../models/beneficiary/courseQuiz.model.js";
+import { SUPPORTED_LANGUAGES } from "../../helpers/languages.js";
+
+export const getCourses = async (req, res) => {
+  try {
+    const beneficiaryID = req.session?.user?.beneficiary_id;
+    const tracks = await coursesModel.getCoursesWithProgress(beneficiaryID);
+    return res.status(200).json({ tracks });
+  } catch (e) {
+    return res.status(e.status || 500).json({ error: e.message });
+  }
+};
+
+export const getCourseById = async (req, res) => {
+  try {
+    const beneficiaryID = req.session?.user?.beneficiary_id;
+    const course = await coursesModel.getCourseWithStatus(beneficiaryID, req.params.id);
+    return res.status(200).json(course);
+  } catch (e) {
+    return res.status(e.status || 500).json({ error: e.message });
+  }
+};
+
+export const completeCourse = async (req, res) => {
+  try {
+    const beneficiaryID = req.session?.user?.beneficiary_id;
+    const result = await coursesModel.markComplete(beneficiaryID, req.params.id);
+    return res.status(200).json(result);
+  } catch (e) {
+    return res.status(e.status || 500).json({ error: e.message });
+  }
+};
+
+const validLang = (lang) => (lang && SUPPORTED_LANGUAGES[lang] ? lang : "en");
+
+export const getNotes = async (req, res) => {
+  try {
+    const lang = validLang(req.query.lang);
+    const notes = await notesModel.getNotes(req.params.id, lang);
+    return res.status(200).json(notes);
+  } catch (e) {
+    return res.status(e.status || 500).json({ error: e.message });
+  }
+};
+
+export const generateNotes = async (req, res) => {
+  try {
+    const lang = validLang(req.body?.lang);
+    const notes = await notesModel.generateNotes(req.params.id, lang);
+    return res.status(200).json(notes);
+  } catch (e) {
+    return res.status(e.status || 500).json({ error: e.message });
+  }
+};
+
+export const getAllNotes = async (req, res) => {
+  try {
+    const beneficiaryID = req.session?.user?.beneficiary_id;
+    const notes = await notesModel.getAllReadyNotesForBeneficiary(beneficiaryID);
+    return res.status(200).json({ notes });
+  } catch (e) {
+    return res.status(e.status || 500).json({ error: e.message });
+  }
+};
+
+export const getQuiz = async (req, res) => {
+  try {
+    const quiz = await quizModel.getQuiz(req.params.id);
+    return res.status(200).json(quiz);
+  } catch (e) {
+    return res.status(e.status || 500).json({ error: e.message });
+  }
+};
+
+export const generateQuiz = async (req, res) => {
+  try {
+    const quiz = await quizModel.generateQuiz(req.params.id);
+    return res.status(200).json(quiz);
+  } catch (e) {
+    return res.status(e.status || 500).json({ error: e.message });
+  }
+};
