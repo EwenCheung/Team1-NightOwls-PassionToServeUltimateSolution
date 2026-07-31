@@ -23,7 +23,7 @@
   </div>
 
   <main class="flex-1 flex flex-col px-2 pt-6 sm:px-6 lg:px-40 relative">
-    <FilterCard class="mb-6 w-full" v-model="filters" :showDates="false" />
+    <FilterCard class="mb-6 w-full" v-model="filters" :showDates="false" :showFollowed="false" />
   </main>
 
   <Calendar

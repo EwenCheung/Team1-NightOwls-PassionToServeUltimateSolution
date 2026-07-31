@@ -27,7 +27,7 @@
     </RouterLink>
 
     <!-- Filter -->
-    <FilterCard class="mt-8 mb-6" v-model="filters" :tags="ALL_INTEREST_TAGS"/>
+    <FilterCard class="mt-8 mb-6" v-model="filters" :tags="ALL_INTEREST_TAGS" :showFollowed="false"/>
 
     <span v-if="hasFilters && events.length > 0">
       <p class="mb-5 font-light text-sm"> Showing {{ events.length }} out of {{ totalEvents }} results — Page {{ currentPage }} of {{totalPages}} </p> 
