@@ -87,7 +87,7 @@ export const updateTask = async (taskID, operatorID, { title, status, needs_help
         WHERE task_id = $${params.length}
         RETURNING *`;
 
-  const result = await sql.query(sqlText, params);
+  const result = await sql.unsafe(sqlText, params);
   return result?.rows ? result.rows[0] : Array.isArray(result) ? result[0] : null;
 };
 
