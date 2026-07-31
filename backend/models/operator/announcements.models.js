@@ -1,5 +1,4 @@
-import postgres from 'postgres';
-const sql = postgres(process.env.DATABASE_URL);
+import { sql } from '../../helpers/db.js';
 import { HttpError } from "../../helpers/HttpError.js";
 
 export const postAnnouncement = async (
@@ -69,7 +68,7 @@ export const editAnnouncement = async (
         RETURNING *;
     `;
 
-  const response = await sql.query(query, values);
+  const response = await sql.unsafe(query, values);
 
   return response;
 };

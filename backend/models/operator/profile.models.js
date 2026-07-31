@@ -1,5 +1,4 @@
-import postgres from 'postgres';
-const sql = postgres(process.env.DATABASE_URL);
+import { sql } from '../../helpers/db.js';
 import { HttpError } from "../../helpers/HttpError.js";
 
 import { uploadAndGetUrl } from "../../helpers/uploadFile.js";
@@ -48,7 +47,7 @@ export const updateProfilePg = async (operator_id, file) => {
     RETURNING *;
   `;
 
-  const result = await sql.query(sqlText, params);
+  const result = await sql.unsafe(sqlText, params);
   const row = result?.rows
     ? result.rows[0]
     : Array.isArray(result)

@@ -1,7 +1,7 @@
 const DEV_USERS = {
   operator:    { type: "operator",    operator_id: 0,    email: "dev@example.com",   name: "Dev Operator" },
   beneficiary: { type: "beneficiary", beneficiary_id: 0, phone: "+6500000000",        name: "Dev Beneficiary" },
-  volunteer:   { type: "volunteer",   volunteer_id: 0,   phone: "+6500000001",        name: "Dev Volunteer" },
+  volunteer:   { type: "volunteer",   volunteer_id: 4,   phone: "+6500000001",        name: "Dev Volunteer" },
 };
 
 export function requireAuth(role) {

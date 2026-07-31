@@ -1,7 +1,6 @@
-import postgres from 'postgres';
+import { sql } from '../../helpers/db.js';
 import { HttpError } from "../../helpers/HttpError.js";
 import { checkOperatorExists } from "../../helpers/checkOperator.js";
-const sql = postgres(process.env.DATABASE_URL);
 
 export const followOperator = async (beneficiaryID, operatorID) => {
   await checkOperatorExists(operatorID);

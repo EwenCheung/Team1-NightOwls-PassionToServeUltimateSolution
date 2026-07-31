@@ -37,29 +37,37 @@ export const verify = async (req, res) => {
         name: operator.name,
       };
     } else if (role === "beneficiary") {
-      const phone = supabaseUser.phone;
-      if (!phone) {
-        return res.status(400).json({ error: "Beneficiary account has no phone number" });
+      const email = supabaseUser.email;
+      if (!email) {
+        return res.status(400).json({ error: "Beneficiary account has no email address" });
       }
-      const beneficiary = await beneficiaryModel.upsertOrGetBeneficiary({ phone });
+      const name =
+        supabaseUser.user_metadata?.full_name ||
+        supabaseUser.user_metadata?.name ||
+        email;
+      const beneficiary = await beneficiaryModel.upsertOrGetBeneficiary({ email, name });
       isNew = !!beneficiary.is_new;
       sessionUser = {
         type: "beneficiary",
         beneficiary_id: beneficiary.beneficiary_id,
-        phone: beneficiary.phone,
+        email: beneficiary.email,
         name: beneficiary.name,
       };
     } else {
-      const phone = supabaseUser.phone;
-      if (!phone) {
-        return res.status(400).json({ error: "Volunteer account has no phone number" });
+      const email = supabaseUser.email;
+      if (!email) {
+        return res.status(400).json({ error: "Volunteer account has no email address" });
       }
-      const volunteer = await authModel.upsertOrGetVolunteer({ phone });
+      const name =
+        supabaseUser.user_metadata?.full_name ||
+        supabaseUser.user_metadata?.name ||
+        email;
+      const volunteer = await authModel.upsertOrGetVolunteer({ email, name });
       isNew = !!volunteer.is_new;
       sessionUser = {
         type: "volunteer",
         volunteer_id: volunteer.volunteer_id,
-        phone: volunteer.phone,
+        email: volunteer.email,
         name: volunteer.name,
       };
     }
@@ -98,6 +106,11 @@ export const me = async (req, res) => {
         email: beneficiary.email,
         telegram: beneficiary.telegram,
         picture: beneficiary.picture,
+        interests: beneficiary.interests,
+        activity_tags: beneficiary.activity_tags,
+        learning_goal: beneficiary.learning_goal,
+        starting_knowledge: beneficiary.starting_knowledge,
+        profile_completed: beneficiary.profile_completed,
       });
     }
 

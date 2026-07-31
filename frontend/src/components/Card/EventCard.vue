@@ -232,7 +232,7 @@ const statusClass = computed(() => {
 })
 
 function goToEvent(){
-  router.push(`/clubevents/${props.event.id}`);
+  router.push({ name: 'operatorevents', params: { eventId: props.event.id } });
 }
 
 </script>

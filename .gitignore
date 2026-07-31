@@ -13,9 +13,13 @@ ai_teacher_service/.env
 !frontend/.env.example
 !ai_teacher_service/.env.example
 
+# Python (ai_teacher_service)
 ai_teacher_service/.venv/
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# Local dev scratch (dev-servers script logs/pids, playwright-mcp browser artifacts)
 .dev/
 .playwright-mcp/
+.superpowers/

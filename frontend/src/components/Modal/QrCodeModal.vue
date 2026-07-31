@@ -17,7 +17,7 @@
     <canvas ref="canvasEl" class="rounded-lg bg-white p-2"></canvas>
     
     <div class="text-xs text-slate-300 mt-4">
-      Matric No.: <span class="font-medium text-white">{{ value || '—' }}</span>
+      App ID: <span class="font-medium text-white">{{ value || '—' }}</span>
     </div>
     
     <button

@@ -26,21 +26,26 @@ CREATE TABLE public.operators (
 );
 
 CREATE TABLE public.beneficiaries (
-    beneficiary_id INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
-    phone          TEXT UNIQUE NOT NULL,   -- Supabase phone OTP identity
-    name           TEXT,
-    email          TEXT,
-    telegram       TEXT,
-    picture        TEXT,
-    created_at     TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
-    updated_at     TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
+    beneficiary_id     INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    email              TEXT UNIQUE NOT NULL,   -- Supabase email auth identity
+    phone              TEXT,
+    name               TEXT,
+    telegram           TEXT,
+    picture            TEXT,
+    interests          TEXT[],  -- course tracks; matches courses.track: computer_literacy | language_literacy | financial_literacy
+    activity_tags      TEXT[],  -- general activity interests: sports_fitness | health_wellness | social_activities | arts_creativity
+    learning_goal      TEXT,
+    starting_knowledge JSONB,   -- optional self-assessment per interest track, e.g. { computer_literacy: "beginner" | "some_experience" | "confident" }
+    profile_completed  BOOLEAN NOT NULL DEFAULT false,
+    created_at         TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    updated_at         TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
 );
 
 CREATE TABLE public.volunteers (
     volunteer_id INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
-    phone        TEXT UNIQUE NOT NULL,   -- Supabase phone OTP identity
+    email        TEXT UNIQUE NOT NULL,   -- Supabase email auth identity
+    phone        TEXT,
     name         TEXT,
-    email        TEXT,
     skills       TEXT[],
     languages    TEXT[],
     availability JSONB,
@@ -86,6 +91,7 @@ CREATE TABLE public.events (
     subheader      TEXT,
     description    TEXT        NOT NULL,
     location       VARCHAR(40),
+    category       TEXT,  -- optional; 'distribution' | 'wellness' | 'skill_enhancement' | null. Drives the AI task-generation playbook.
     start_ts       TIMESTAMP WITH TIME ZONE NOT NULL,
     end_ts         TIMESTAMP WITH TIME ZONE NOT NULL,
     poster         TEXT,
@@ -94,6 +100,13 @@ CREATE TABLE public.events (
     num_favourites INTEGER DEFAULT 0,
     max_volunteers INTEGER DEFAULT 0,  -- 0 = not accepting volunteers
     num_volunteers INTEGER DEFAULT 0,
+    skills_needed     TEXT[],  -- optional; used by the AI role-match score. NULL/empty = open to anyone
+    languages_needed  TEXT[],  -- optional; used by the AI role-match score. NULL/empty = open to anyone
+    interest_tags     TEXT[],  -- optional, 0+ of the 7 beneficiary interest/activity tags (see frontend/src/constants/interests.js).
+                                -- Distinct from `category` above: this drives beneficiary-side event-feed sorting/filtering by
+                                -- interest match, not the operator's AI task-generation playbook. An event can be both e.g.
+                                -- category='skill_enhancement' (it's a workshop, for task drafting) and
+                                -- interest_tags={'computer_literacy'} (it's about computers, for beneficiary matching).
     signup_link    TEXT,
     form_id        INTEGER REFERENCES public.forms(id) ON DELETE SET NULL,
     created_at     TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
@@ -208,6 +221,62 @@ CREATE TABLE public.operator_calendar (
         ON UPDATE CASCADE ON DELETE CASCADE
 );
 
+-- ── BENEFICIARY COURSE LIBRARY ────────────────────────────────────────────
+CREATE TABLE public.courses (
+    course_id        INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    track            TEXT    NOT NULL,   -- computer_literacy | language_literacy | financial_literacy
+    order_in_track   INTEGER NOT NULL,   -- position within the track; sequential unlock
+    title            TEXT    NOT NULL,
+    description      TEXT,
+    youtube_video_id TEXT    NOT NULL,
+    created_at       TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    CONSTRAINT courses_track_order_unique UNIQUE (track, order_in_track)
+);
+
+-- Presence of a row = beneficiary completed that course. available/locked
+-- are derived at read-time from track order, not stored.
+CREATE TABLE public.beneficiary_course_progress (
+    beneficiary_id INTEGER NOT NULL,
+    course_id      INTEGER NOT NULL,
+    completed_at   TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    CONSTRAINT bcp_pkey PRIMARY KEY (beneficiary_id, course_id),
+    CONSTRAINT bcp_beneficiary_fkey
+        FOREIGN KEY (beneficiary_id) REFERENCES public.beneficiaries (beneficiary_id) ON DELETE CASCADE,
+    CONSTRAINT bcp_course_fkey
+        FOREIGN KEY (course_id) REFERENCES public.courses (course_id) ON DELETE CASCADE
+);
+CREATE INDEX idx_bcp_beneficiary_id ON public.beneficiary_course_progress (beneficiary_id);
+
+-- One cached AI note set per course, shared across all beneficiaries.
+CREATE TABLE public.course_notes (
+    course_id    INTEGER PRIMARY KEY,
+    content      JSONB,
+    status       TEXT NOT NULL DEFAULT 'failed',  -- ready | failed
+    generated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    CONSTRAINT course_notes_course_fkey
+        FOREIGN KEY (course_id) REFERENCES public.courses (course_id) ON DELETE CASCADE
+);
+
+CREATE TABLE public.course_quizzes (
+    course_id    INTEGER PRIMARY KEY,
+    content      JSONB,
+    status       TEXT NOT NULL DEFAULT 'failed',  -- ready | failed
+    generated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    CONSTRAINT course_quizzes_course_fkey
+        FOREIGN KEY (course_id) REFERENCES public.courses (course_id) ON DELETE CASCADE
+);
+
+CREATE TABLE public.course_notes_translations (
+    course_id    INTEGER NOT NULL,
+    lang         TEXT    NOT NULL,
+    content      JSONB,
+    status       TEXT NOT NULL DEFAULT 'failed',
+    generated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    CONSTRAINT cnt_pkey PRIMARY KEY (course_id, lang),
+    CONSTRAINT cnt_course_fkey
+        FOREIGN KEY (course_id) REFERENCES public.courses (course_id) ON DELETE CASCADE
+);
+
 -- ── COMMUNICATION CENTRE ──────────────────────────────────────────────────
 CREATE TABLE public.broadcast_log (
     broadcast_id INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
@@ -221,3 +290,25 @@ CREATE TABLE public.broadcast_log (
     CONSTRAINT broadcast_log_event_fkey
         FOREIGN KEY (event_id) REFERENCES public.events (event_id) ON DELETE SET NULL
 );
+
+-- ── OPERATOR LOGISTICS ────────────────────────────────────────────────────
+CREATE TABLE public.event_tasks (
+    task_id               INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    event_id              INTEGER NOT NULL,
+    title                 TEXT NOT NULL,
+    description           TEXT,  -- optional detail shown in the task modal
+    role                  TEXT,  -- optional short tag (e.g. "Photography"), distinct from title; used for AI matching
+    status                TEXT NOT NULL DEFAULT 'todo',  -- todo | in_progress | done
+    needs_help            BOOLEAN NOT NULL DEFAULT false,
+    sort_order            INTEGER NOT NULL DEFAULT 0,
+    assigned_volunteer_id INTEGER,
+    assigned_to_operator  BOOLEAN NOT NULL DEFAULT false,  -- mutually exclusive with assigned_volunteer_id; "the event's own operator is doing this"
+    created_at            TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    updated_at            TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    CONSTRAINT event_tasks_event_id_fkey
+        FOREIGN KEY (event_id) REFERENCES public.events (event_id) ON DELETE CASCADE,
+    CONSTRAINT event_tasks_assigned_volunteer_fkey
+        FOREIGN KEY (assigned_volunteer_id) REFERENCES public.volunteers (volunteer_id) ON DELETE SET NULL
+);
+CREATE INDEX idx_event_tasks_event_id ON public.event_tasks (event_id);
+CREATE INDEX idx_event_tasks_assigned_volunteer ON public.event_tasks (assigned_volunteer_id);

@@ -1,5 +1,4 @@
-import postgres from 'postgres';
-const sql = postgres(process.env.DATABASE_URL);
+import { sql } from './db.js';
 import { HttpError } from './HttpError.js';
 
 export const checkOperatorExists = async (operatorID) => {

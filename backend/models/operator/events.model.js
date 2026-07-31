@@ -1,5 +1,4 @@
-import postgres from 'postgres';
-const sql = postgres(process.env.DATABASE_URL);
+import { sql } from '../../helpers/db.js';
 import { HttpError } from "../../helpers/HttpError.js";
 import { uploadAndGetUrl } from "../../helpers/uploadFile.js";
 import { parse } from "json2csv";
@@ -38,6 +37,17 @@ export const getEventByOperatorID = async (operator_id, page, numPerPage) => {
   };
 };
 
+function parseJsonArray(value) {
+  if (value === undefined || value === null || value === "") return null;
+  if (Array.isArray(value)) return value;
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 export const insertEvent = async (event, file) => {
   const {
     operator_id,
@@ -45,15 +55,20 @@ export const insertEvent = async (event, file) => {
     subheader,
     description,
     location,
+    category,
     start_ts,
     end_ts,
     max_signups,
     signup_link,
+    max_volunteers,
+    skills_needed,
+    languages_needed,
+    interest_tags,
   } = event;
   const url = await uploadAndGetUrl(file);
   const response = await sql`
-        INSERT INTO events (operator_id, title, subheader, description, location, start_ts, end_ts, poster, max_signups, signup_link)
-        VALUES (${operator_id}, ${title}, ${subheader}, ${description}, ${location}, ${start_ts}, ${end_ts}, ${url}, ${max_signups}, ${signup_link})
+        INSERT INTO events (operator_id, title, subheader, description, location, category, start_ts, end_ts, poster, max_signups, signup_link, max_volunteers, skills_needed, languages_needed, interest_tags)
+        VALUES (${operator_id}, ${title}, ${subheader}, ${description}, ${location}, ${category || null}, ${start_ts}, ${end_ts}, ${url}, ${max_signups}, ${signup_link}, ${max_volunteers || 0}, ${parseJsonArray(skills_needed)}, ${parseJsonArray(languages_needed)}, ${parseJsonArray(interest_tags)})
         RETURNING event_id;`;
   return response;
 };
@@ -71,12 +86,18 @@ export const updateEvent = async (operatorID, event_id, eventData, file) => {
     "subheader",
     "description",
     "location",
+    "category",
     "start_ts",
     "end_ts",
     "max_signups",
     "signup_link",
     "form_id",
+    "max_volunteers",
+    "skills_needed",
+    "languages_needed",
+    "interest_tags",
   ];
+  const arrayFields = new Set(["skills_needed", "languages_needed", "interest_tags"]);
   const setClauses = [];
   const params = [];
   let i = 1;
@@ -89,7 +110,7 @@ export const updateEvent = async (operatorID, event_id, eventData, file) => {
   for (const field of allowUpdateFields) {
     if (eventData[field] !== undefined) {
       setClauses.push(`${field} = $${i}`);
-      params.push(eventData[field]);
+      params.push(arrayFields.has(field) ? parseJsonArray(eventData[field]) : eventData[field]);
       i++;
     }
   }
@@ -106,7 +127,7 @@ export const updateEvent = async (operatorID, event_id, eventData, file) => {
         WHERE event_id = $${i}
         RETURNING event_id;`;
 
-  const response = await sql.query(sqlText, params);
+  const response = await sql.unsafe(sqlText, params);
   return response;
 };
 
@@ -242,7 +263,7 @@ export const getEventsFiltered = async (operatorID, filters) => {
         FROM events
         ${whereClause};
     `;
-  const [{ total }] = await sql.query(countQuery, values);
+  const [{ total }] = await sql.unsafe(countQuery, values);
   const offset = (currentPage - 1) * currentNumPerPage;
 
   const finalQuery = `
@@ -255,7 +276,7 @@ export const getEventsFiltered = async (operatorID, filters) => {
   values.push(currentNumPerPage, offset);
 
   try {
-    const response = await sql.query(finalQuery, values);
+    const response = await sql.unsafe(finalQuery, values);
 
     return {
       data: response,

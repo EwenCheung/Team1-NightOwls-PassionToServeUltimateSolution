@@ -1,5 +1,4 @@
-import postgres from 'postgres';
-const sql = postgres(process.env.DATABASE_URL);
+import { sql } from '../../helpers/db.js';
 import { HttpError } from "../../helpers/HttpError.js";
 
 export const getEventCalendarByOperator = async (operatorID, year, month) => {
@@ -117,7 +116,7 @@ export const editCalendarEvent = async(calendar_event_id, operatorID, fields) =>
         RETURNING *;
     `
 
-    const response = await sql.query(query, values)
+    const response = await sql.unsafe(query, values)
 
     return response;
 }

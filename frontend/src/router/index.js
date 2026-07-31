@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
+import { isProfileComplete } from '@/composables/useProfileCompletion'
 import { apiClient } from '@/utils/api'
 
 import Login from '@/pages/Login.vue'
@@ -8,8 +9,9 @@ import Home from '@/pages/Beneficiary/Home.vue'
 import EventCalendar from '@/pages/Beneficiary/EventCalendar.vue'
 import Profile from '@/pages/Beneficiary/Profile.vue'
 import Announcement from '@/pages/Beneficiary/Announcement.vue'
-import AiTeacherCourseList from '@/pages/Beneficiary/AiTeacherCourseList.vue'
-import AiTeacher from '@/pages/Beneficiary/AiTeacher.vue'
+import Courses from '@/pages/Beneficiary/Courses.vue'
+import CourseDetail from '@/pages/Beneficiary/CourseDetail.vue'
+import MyNotes from '@/pages/Beneficiary/MyNotes.vue'
 import Dashboard from '@/pages/Operator/Dashboard.vue'
 import Operators from '@/pages/Operator/Operators.vue'
 import OperatorAnnouncement from '@/pages/Operator/Announcements.vue'
@@ -52,15 +54,21 @@ const router = createRouter({
       meta: { requiresAuth: true, role: 'beneficiary', requiresProfile: true },
     },
     {
-      path: '/aiteacher',
-      name: 'aiteacher',
-      component: AiTeacherCourseList,
+      path: '/courses',
+      name: 'courses',
+      component: Courses,
       meta: { requiresAuth: true, role: 'beneficiary' },
     },
     {
-      path: '/aiteacher/:courseId',
-      name: 'aiteacherplayer',
-      component: AiTeacher,
+      path: '/courses/:id',
+      name: 'coursedetail',
+      component: CourseDetail,
+      meta: { requiresAuth: true, role: 'beneficiary' },
+    },
+    {
+      path: '/notes',
+      name: 'mynotes',
+      component: MyNotes,
       meta: { requiresAuth: true, role: 'beneficiary' },
     },
     {
@@ -171,9 +179,8 @@ router.beforeEach(async (to) => {
   if (to.meta?.requiresProfile) {
     try {
       const userProfile = await apiClient.get('/auth/me')
-      const hasCompletedProfile = !!userProfile.telegram
 
-      if (!hasCompletedProfile) {
+      if (!isProfileComplete(userProfile)) {
         return { name: 'home', query: { isNew: 'True' } }
       }
     } catch (e) {

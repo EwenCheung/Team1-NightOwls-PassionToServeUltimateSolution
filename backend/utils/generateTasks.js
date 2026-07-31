@@ -1,0 +1,165 @@
+import fetch from "node-fetch";
+
+const OPENAI_URL = "https://api.openai.com/v1/chat/completions";
+const TIMEOUT_MS = 15000;
+const MAX_TASKS = 10;
+
+// Real Passion to Serve workflows, taken from the org's own "Event Use Cases /
+// Avenues for Automation" doc — Planning / Execution / Post-execution, with
+// the actual stakeholders and channels (WhatsApp/email/notice boards/social
+// media/giving.sg) they use today. This is what makes generated tasks match
+// how the NGO actually runs an event instead of a generic Trello checklist.
+const PLAYBOOKS = {
+  distribution: {
+    label: "Distribution of pre-loved items",
+    reference: `Planning:
+- Initiate team discussion on holding the event (WhatsApp)
+- Identify contacts of supporting organisations e.g. condo management, businesses (email + WhatsApp)
+- Establish collection venue and schedule with each supporting entity (email)
+- Coordinate collection schedule with the transport company (email + WhatsApp)
+- Arrange a warehouse to hold collected items (email + WhatsApp)
+- Notify migrant worker beneficiaries (WhatsApp, email, notice boards) and post updates (WhatsApp, Facebook, LinkedIn)
+- Open volunteer registration (giving.sg, email, WhatsApp)
+Execution:
+- Sort the collected items
+- Manage item distribution
+- Capture memories (photos)
+- Clean up the venue
+Post-execution:
+- Coordinate volunteer certificates (email) and acknowledgements (WhatsApp)
+- Post social media recap with captured memories (WhatsApp, Facebook, LinkedIn)`,
+  },
+  wellness: {
+    label: "Wellness (yoga / zumba / meditation)",
+    reference: `Planning:
+- Initiate team discussion on holding the event (WhatsApp)
+- Book the venue (email)
+- Notify migrant worker beneficiaries (WhatsApp, email, notice boards)
+- Engage a yoga/zumba/meditation teacher volunteer (email + WhatsApp)
+Execution:
+- Set up the audio system
+- Capture memories (photos)
+- Distribute food post-session
+Post-execution:
+- Send volunteer acknowledgements (WhatsApp, email)
+- Post social media recap with captured memories (WhatsApp, Facebook, LinkedIn)`,
+  },
+  skill_enhancement: {
+    label: "Skill Enhancement (computer / language / financial literacy)",
+    reference: `Planning:
+- Initiate team discussion on holding the event (WhatsApp)
+- Coordinate a venue with the right infrastructure — computer labs for computer literacy, classroom seating for language/financial literacy (email + WhatsApp)
+- Notify migrant worker beneficiaries (WhatsApp, email, notice boards) and post updates (WhatsApp, Facebook, LinkedIn)
+- Coordinate with the course administrator/instructor (email + WhatsApp)
+- Open volunteer registration (giving.sg, email, WhatsApp)
+Execution:
+- Set up infrastructure (computer labs / seating)
+- Capture memories (photos)
+- Wrap up the venue
+Post-execution:
+- Coordinate volunteer certificates (email) and acknowledgements (WhatsApp)
+- Post social media recap with captured memories (WhatsApp, Facebook, LinkedIn)`,
+  },
+};
+
+// Drafts a starter logistics task list for an event. Unlike matchBlurb.js
+// this is a direct user action (operator clicked "Generate"), not best-effort
+// background enrichment, so failures throw instead of returning null — the
+// caller needs to tell the operator it didn't work, not fail silently.
+export async function generateTasks({ title, description, category }) {
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) {
+    const err = new Error("AI task generation isn't configured (no OPENAI_API_KEY)");
+    err.status = 503;
+    throw err;
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
+
+  try {
+    const playbook = PLAYBOOKS[category];
+
+    const prompt = playbook
+      ? `Event: "${title}" (category: ${playbook.label})
+Description: ${description || "(none given)"}
+
+Passion to Serve runs "${playbook.label}" events with this real workflow — use it as the basis for the checklist, adapting task wording to this specific event's details, but keep it in Planning → Execution → Post-execution order and keep the concrete stakeholders/channels it mentions:
+
+${playbook.reference}
+
+Turn this into a checklist of up to ${MAX_TASKS} concrete tasks in that order. For each task give:
+- title: a short, specific action (e.g. "Coordinate collection schedule with transport company")
+- role: a 1-3 word category tag for who'd handle it (e.g. "Transport", "Warehouse", "Registration", "Social Media", "Venue") — reuse the same tag across tasks needing the same kind of person
+- description: one sentence of concrete detail, mentioning the channel (WhatsApp/email/notice board/social media/giving.sg) where the playbook specifies one
+
+Respond with ONLY a JSON array, no markdown, no commentary: [{"title": "...", "role": "...", "description": "..."}, ...]`
+      : `Event: "${title}"
+Description: ${description || "(none given)"}
+
+Draft a starter checklist of up to ${MAX_TASKS} concrete logistics tasks an event organiser would need to do to prepare and run this event. For each task give:
+- title: a short, specific action (e.g. "Book venue", "Confirm catering headcount")
+- role: a 1-3 word category tag for who'd handle it (e.g. "Logistics", "Catering", "Photography", "Registration") — reuse the same tag across tasks that need the same kind of person
+- description: one sentence of concrete detail, or an empty string if the title is already self-explanatory
+
+Respond with ONLY a JSON array, no markdown, no commentary: [{"title": "...", "role": "...", "description": "..."}, ...]`;
+
+    const res = await fetch(OPENAI_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: "gpt-4o-mini",
+        messages: [{ role: "user", content: prompt }],
+        max_tokens: 800,
+        temperature: 0.5,
+      }),
+      signal: controller.signal,
+    });
+
+    if (!res.ok) {
+      const err = new Error(`AI task generation failed (OpenAI returned ${res.status})`);
+      err.status = 502;
+      throw err;
+    }
+
+    const data = await res.json();
+    const text = data?.choices?.[0]?.message?.content?.trim() ?? "";
+    const jsonText = text.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
+
+    let parsed;
+    try {
+      parsed = JSON.parse(jsonText);
+    } catch {
+      const err = new Error("AI task generation returned an unexpected format");
+      err.status = 502;
+      throw err;
+    }
+
+    if (!Array.isArray(parsed)) {
+      const err = new Error("AI task generation returned an unexpected format");
+      err.status = 502;
+      throw err;
+    }
+
+    return parsed
+      .filter((t) => t && typeof t.title === "string" && t.title.trim())
+      .slice(0, MAX_TASKS)
+      .map((t) => ({
+        title: t.title.trim(),
+        role: typeof t.role === "string" && t.role.trim() ? t.role.trim() : null,
+        description: typeof t.description === "string" && t.description.trim() ? t.description.trim() : null,
+      }));
+  } catch (e) {
+    if (e.name === "AbortError") {
+      const err = new Error("AI task generation timed out");
+      err.status = 504;
+      throw err;
+    }
+    throw e;
+  } finally {
+    clearTimeout(timeout);
+  }
+}

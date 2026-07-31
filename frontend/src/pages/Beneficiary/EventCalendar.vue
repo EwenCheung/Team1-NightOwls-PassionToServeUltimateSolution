@@ -23,7 +23,7 @@
   </div>
 
   <main class="flex-1 flex flex-col px-2 pt-6 sm:px-6 lg:px-40 relative">
-    <FilterCard class="mb-6 w-full" v-model="filters" :showDates="false" />
+    <FilterCard class="mb-6 w-full" v-model="filters" :tags="ALL_INTEREST_TAGS" :showDates="false" :showFollowed="false" />
   </main>
 
   <Calendar
@@ -114,6 +114,7 @@ import Header from '@/components/Header/Header.vue';
 import FilterCard from '@/components/Card/FilterCard.vue';
 import Calendar from '@/components/Calendar/Calendar.vue';
 import LoadingScreen from '@/components/LoadingScreen.vue';
+import { ALL_INTEREST_TAGS } from '@/constants/interests';
 
 const { loading: loadingUser, error: authError, loadOnce } = useAuth();
 
@@ -175,7 +176,7 @@ function normaliseEvents(events){
       endDate: toDate(end),
       startTime: toTime(start),
       endTime: toTime(end),
-      color: e.cbd,
+      color: e.interest_tags?.[0],
       operator_id: e.operator_id
     };
   });

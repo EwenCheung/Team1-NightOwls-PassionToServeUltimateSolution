@@ -128,55 +128,30 @@
                 </section>
             </div>
 
-            <div v-if="beneficiaries.length > 0" class="overflow-x-auto lg:overflow-x-hidden mt-1 relative animate-fade-in">
-                <table class="min-w-full border border-gray-200 divide-y divide-gray-200">
-                    <thead class="bg-gray-50">
-                        <tr>
-                            <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Name</th>
-                            <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Telegram</th>
-                            <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Email</th>
-                            <th class="px-4 py-2 text-center text-sm font-medium text-gray-700">Present?</th>
-                            <th class="px-4 py-2 text-center text-sm font-medium text-gray-700">Response</th>
-                            <th class="px-4 py-2 text-center text-sm font-medium text-gray-700"></th>
-                        </tr>
-                    </thead>
-                    <tbody class="bg-white divide-y divide-gray-200">
-                        <tr v-for="b in beneficiaries" :key="b.id">
-                            <td class="px-4 py-2 text-sm text-gray-800">{{ b.name }}</td>
-                            <td class="px-4 py-2 text-sm text-gray-800">{{ b.telegram }}</td>
-                            <td class="px-4 py-2 text-sm text-gray-800">{{ b.email }}</td>
-                            <td class="px-4 py-2 text-sm text-gray-800 text-center align-middle">
-                                <input
-                                  type="checkbox"
-                                  v-model="b.present"
-                                  @change="markAttendance(b)"
-                                  :disabled="hasEventEnded"
-                                  :class="['h-4 w-4', hasEventEnded ? 'cursor-not-allowed opacity-50' : 'accent-purple-600 cursor-pointer']"
-                                />
-                            </td>
-                            <td class="px-4 py-2 text-sm text-gray-800 text-center">
-                                <RouterLink v-if="role === 'operator'" :to="{ name: 'operatorresponse', params: { eventId: store.selectedEvent?.event_id }, query: { studentId: b.id } }"
-                                    class="text-purple-600 hover:underline hover:text-purple-800 transition-colors">
-                                    View
-                                </RouterLink>
-                            </td>
-                            <td class="px-4 py-2 text-center">
-                                <button
-                                  @click="confirmUnregister(b)"
-                                  :disabled="hasEventEnded"
-                                  :class="['relative group', hasEventEnded ? 'text-gray-300 cursor-not-allowed' : 'text-gray-400 hover:text-red-500']"
-                                >✕
-                                    <span v-if="!hasEventEnded"
-                                      class="absolute bottom-full mb-1 left-1/2 -translate-x-[60%] bg-gray-700 text-white text-xs rounded px-2 py-1 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
-                                      Unregister</span>
-                                </button>
-                            </td>
-                        </tr>
-                        <tr v-if="!beneficiaries.length">
-                            <td colspan="6" class="px-4 py-2 text-center text-gray-500">No beneficiaries found</td>
-                        </tr>
-                    </tbody>
-                </table>
+            <div class="mt-1 animate-fade-in">
+                <div class="flex border-b border-gray-200 mb-4">
+                    <button v-for="tab in peopleTabs" :key="tab.key" @click="activeTab = tab.key"
+                        :class="['px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors',
+                          activeTab === tab.key ? 'border-purple-600 text-purple-600' : 'border-transparent text-gray-500 hover:text-gray-700']">
+                        {{ tab.label }}
+                    </button>
+                </div>
+
+                <BeneficiaryTable v-if="activeTab === 'beneficiaries'"
+                    :beneficiaries="beneficiaries"
+                    :has-event-ended="hasEventEnded"
+                    :event-id="store.selectedEvent?.event_id"
+                    @mark-attendance="markAttendance"
+                    @unregister="confirmUnregister"
+                />
+
+                <VolunteerTable v-else-if="activeTab === 'volunteers'"
+                    :event-id="store.selectedEvent?.event_id"
+                />
+
+                <KanbanBoard v-else-if="activeTab === 'logistics'"
+                    :event-id="store.selectedEvent?.event_id"
+                />
 
                 <ConfirmUnregisterModal
                     :visible="showConfirmModal"
@@ -217,6 +192,16 @@
   import ConfirmUnregisterModal from '@/components/Modal/ConfirmUnregisterModal.vue'
   import LoadingScreen from '@/components/LoadingScreen.vue'
   import NewEventForm from '@/components/Modal/NewEventForm.vue'
+  import BeneficiaryTable from '@/components/People/BeneficiaryTable.vue'
+  import VolunteerTable from '@/components/People/VolunteerTable.vue'
+  import KanbanBoard from '@/components/Kanban/KanbanBoard.vue'
+
+  const peopleTabs = [
+    { key: 'beneficiaries', label: 'Beneficiaries' },
+    { key: 'volunteers', label: 'Volunteers' },
+    { key: 'logistics', label: 'Logistics' },
+  ]
+  const activeTab = ref('beneficiaries')
 
   const { loading: loadingUser, error: authError, role, loadOnce } = useAuth();
   const { showSuccess, showError } = useToast();
