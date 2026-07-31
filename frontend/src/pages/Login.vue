@@ -175,37 +175,33 @@
             <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 md:py-12 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8">
                 <div>
                     <h3 class="text-purple-400 font-bold text-base sm:text-lg mb-3 sm:mb-4">About Passion To Serve</h3>
-                    <p class="text-xs sm:text-sm">Passion To Serve helps beneficiaries discover events and helps operators manage registrations and announcements efficiently.</p>
+                    <p class="text-sm">Passion To Serve is a volunteer-run nonprofit supporting migrant workers in Singapore through distribution of essential and pre-loved items, wellness sessions, and skill-enhancement programmes.</p>
+                    <p class="text-sm mt-2">This platform brings event coordination, volunteer matching, and self-paced learning into one place.</p>
                 </div>
                 <div>
-                    <h3 class="text-purple-400 font-bold text-base sm:text-lg mb-3 sm:mb-4">The Team</h3>
-                    <ul class="text-xs sm:text-sm">
-                        <li class="flex items-center gap-2"><img src="https://media.licdn.com/dms/image/v2/D4E03AQFIhBzSSI4JHA/profile-displayphoto-shrink_800_800/profile-displayphoto-shrink_800_800/0/1730995858403?e=1762992000&v=beta&t=wUDY7wpgCNNvDtfFpXBd4aHHSBXT29JiehavPwCpTpQ" class="rounded-full max-w-[18px] max-h-[18px]"><a href="https://www.linkedin.com/in/yiternglee/">Yi Terng</a></li>
-                        <li class="flex items-center gap-2"><img src="https://media.licdn.com/dms/image/v2/D5603AQFoXaAYpy-x6A/profile-displayphoto-shrink_400_400/profile-displayphoto-shrink_400_400/0/1726656918289?e=1762992000&v=beta&t=RKCGbd2QiomnnSvHjy094SIkD-gA3r7AXZy_x41Ehx4" class="rounded-full max-w-[18px] max-h-[18px]"><a href="https://www.linkedin.com/in/ernest-tantantantan/">Ernest</a></li>
-                        <li class="flex items-center gap-2"><img src="https://media.licdn.com/dms/image/v2/D5603AQGWYIQ9SqqYrA/profile-displayphoto-shrink_400_400/B56Zdkt9.AG0Ao-/0/1749741462161?e=1762992000&v=beta&t=iz5bb9BvpTfzspZcWex-0l5ewDDdcQ5sPnrOBc_o08s" class="rounded-full max-w-[18px] max-h-[18px]"><a href="https://www.linkedin.com/in/cassiatay/">Cassia</a></li>
-                        <li class="flex items-center gap-2"><img src="https://media.licdn.com/dms/image/v2/D5603AQFsDGxtvLWH9A/profile-displayphoto-shrink_400_400/B56ZR48vwWHwAg-/0/1737195978294?e=1762992000&v=beta&t=8vCMCJx8KNJZTtLt14QsMbtZtVJ4x8c96wvtCJnNCOY" class="rounded-full max-w-[18px] max-h-[18px]"><a href="https://www.linkedin.com/in/xav-ou/">Xavier</a></li>
-                        <li class="flex items-center gap-2"><img src="https://media.licdn.com/dms/image/v2/D5603AQFLqsk7j3WKiw/profile-displayphoto-shrink_400_400/profile-displayphoto-shrink_400_400/0/1720686414400?e=1762992000&v=beta&t=JiFQF8RVCnpRyeTJfvcKjUrazj-lUKbyneM04NpJt0A" class="rounded-full max-w-[18px] max-h-[18px]"><a href="https://www.linkedin.com/in/joanne-sin-shu-jing/">Joanne</a></li>
-                        <li class="flex items-center gap-2"><img src="https://media.licdn.com/dms/image/v2/D5603AQHft_OgHqpFcQ/profile-displayphoto-shrink_400_400/B56ZXMPz2wHQAs-/0/1742888454686?e=1762992000&v=beta&t=tw7DD2bw6vq9kdppZnR-NhXx4EcG9VvYnoR-xzNQ7m4" class="rounded-full max-w-[18px] max-h-[18px]"><a href="https://www.linkedin.com/in/michelle-tan-ting-yee/">Michelle</a></li>
+                    <h3 class="text-purple-400 font-bold text-base sm:text-lg mb-3 sm:mb-4">Who It's For</h3>
+                    <ul class="text-sm space-y-1.5">
+                        <li><span class="text-gray-100">Migrant workers</span> — join events and learn new skills at your own pace</li>
+                        <li><span class="text-gray-100">Volunteers</span> — find roles that match your skills and availability</li>
+                        <li><span class="text-gray-100">Organisers</span> — plan events and track everything in one place</li>
                     </ul>
                 </div>
                 <div>
-                    <h3 class="text-purple-400 font-bold text-base sm:text-lg mb-3 sm:mb-4">Contact</h3>
-                    <p class="text-xs sm:text-sm mb-1 sm:mb-2">Email: <a class="hover:text-purple-400 transition break-all">contact@example.com</a></p>
-                    <p class="text-xs sm:text-sm">Phone: <span class="hover:text-purple-400 transition">+65 1234 5678</span></p>
+                    <h3 class="text-purple-400 font-bold text-base sm:text-lg mb-3 sm:mb-4">Built By</h3>
+                    <ul class="text-sm space-y-1">
+                        <li>Yan Yee</li>
+                        <li>Bryan</li>
+                        <li>Michelle</li>
+                        <li>Ewen</li>
+                        <li>Ada</li>
+                    </ul>
                 </div>
                 <div>
-                    <h3 class="text-purple-400 font-bold text-base sm:text-lg mb-3 sm:mb-4">Follow Us</h3>
-                    <div class="flex space-x-3 sm:space-x-4">
-                        <a href="https://youtu.be/dQw4w9WgXcQ?si=cxwlxs0UuZlBJl1E" target="_blank" class="hover:text-purple-400 transition">
-                        <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M22.46 6c-.77.35-1.6.58-2.46.69a4.26 4.26 0 001.88-2.35 8.48 8.48 0 01-2.7 1.03 4.23 4.23 0 00-7.21 3.86A12 12 0 013 4.73a4.23 4.23 0 001.31 5.65 4.2 4.2 0 01-1.92-.53v.05a4.24 4.24 0 003.39 4.15 4.26 4.26 0 01-1.91.07 4.24 4.24 0 003.95 2.94 8.5 8.5 0 01-5.27 1.82A8.62 8.62 0 012 19.53a12 12 0 006.29 1.84c7.55 0 11.68-6.26 11.68-11.68 0-.18 0-.36-.01-.54A8.36 8.36 0 0024 4.56a8.2 8.2 0 01-2.36.65 4.13 4.13 0 001.82-2.27z"/></svg>
-                        </a>
-                        <a href="https://youtu.be/aAkMkVFwAoo?si=6_rt2xwl4S0hxQkI" target="_blank" class="hover:text-purple-400 transition">
-                        <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.04c-5.52 0-10 4.48-10 10 0 4.42 2.87 8.16 6.84 9.49.5.09.68-.22.68-.48 0-.24-.01-.87-.01-1.7-2.78.61-3.37-1.34-3.37-1.34-.45-1.14-1.11-1.45-1.11-1.45-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.26.1-2.64 0 0 .84-.27 2.75 1.03a9.52 9.52 0 012.5-.34c.85 0 1.7.11 2.5.34 1.9-1.3 2.74-1.03 2.74-1.03.55 1.38.2 2.39.1 2.64.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.7-4.57 4.95.36.31.68.92.68 1.86 0 1.34-.01 2.42-.01 2.74 0 .27.18.58.69.48A10.01 10.01 0 0022 12.04c0-5.52-4.48-10-10-10z"/></svg>
-                        </a>
-                    </div>
+                    <h3 class="text-purple-400 font-bold text-base sm:text-lg mb-3 sm:mb-4">Code to Give 2026</h3>
+                    <p class="text-sm">Built for the Morgan Stanley Code to Give hackathon, in partnership with Passion To Serve.</p>
                 </div>
             </div>
-            <div class="border-t border-gray-700 mt-2 sm:mt-4 py-3 sm:py-4 text-center text-xs sm:text-sm text-gray-500">© 2025 Passion To Serve. All rights reserved.</div>
+            <div class="border-t border-gray-700 mt-2 sm:mt-4 py-3 sm:py-4 text-center text-sm text-gray-500">© 2026 Passion To Serve. All rights reserved.</div>
         </footer>
     </div>
   </div>
@@ -730,19 +726,25 @@ const scrollToTop = () => {
   }
 }
 
-const tabs = ['General', 'Beneficiary', 'Operator']
+const tabs = ['General', 'Beneficiary', 'Volunteer', 'Operator']
 const activeTab = ref('General')
 
 const faqs = ref([
-        { type: 'General', question: "Why Passion To Serve?", answer: "Passion To Serve is a platform that consolidates beneficiary and operator events, helping beneficiaries never miss important activities while giving operators more visibility for their events.", open: false },
-        { type: 'General', question: "Is Passion To Serve available on mobile?", answer: "Yes, Passion To Serve is fully responsive and works on mobile browsers.", open: false },
-        { type: 'Beneficiary', question: "How do I log in as a beneficiary?", answer: "Click the 'Beneficiary Login' button and sign in using your credentials.", open: false },
-        { type: 'Beneficiary', question: "Can I favorite or bookmark events?", answer: "Yes. You can mark events as favorites to easily access them later.", open: false },
-        { type: 'Beneficiary', question: "Do I need to RSVP to attend an event?", answer: "RSVPing is recommended for events that require registration, but some events are open to all without RSVP.", open: false },
-        { type: 'Operator', question: "How do I log in as an operator?", answer: "Click the 'Operator Login' button and sign in with your operator account credentials.", open: false },
-        { type: 'Operator', question: "Can operators post their own events?", answer: "Yes, via Operator Login you can create and manage events for your organization.", open: false },
-        { type: 'Operator', question: "How do I track attendance?", answer: "Use the Take Attendance feature in the operator dashboard to mark beneficiaries as present or absent.", open: false },
-        { type: 'Operator', question: "Can I edit or cancel an event after posting?", answer: "Yes. Log in, go to your event, and choose 'Edit' or 'Cancel.' Updates will notify registered attendees.", open: false },
+        { type: 'General', question: "What is Passion To Serve?", answer: "Passion To Serve is a volunteer-run nonprofit in Singapore supporting migrant workers through distribution of essential and pre-loved items, wellness sessions such as yoga and zumba, and skill-enhancement programmes.", open: false },
+        { type: 'General', question: "What does this platform do?", answer: "It brings event coordination, volunteer matching and self-paced learning into one place, so organisers spend less time chasing information across WhatsApp, email and spreadsheets.", open: false },
+        { type: 'General', question: "Is it available in my language?", answer: "Yes. Use the language selector at the top of the page to switch between English, Tamil, Bengali, Mandarin, Bahasa Indonesia and Burmese. Course notes are generated in your chosen language too.", open: false },
+        { type: 'General', question: "Does it work on a phone?", answer: "Yes. The platform is designed mobile-first and can be added to your home screen like an app, with no download needed.", open: false },
+        { type: 'Beneficiary', question: "How do I sign in?", answer: "Tap 'Beneficiary Login'. If it's your first time, use the Register tab to create an account with your email address and a password. After that, sign in with the same details.", open: false },
+        { type: 'Beneficiary', question: "How do I join an event?", answer: "Browse events on the Home page or Calendar, open one you're interested in, and register. Registered events appear in My Calendar.", open: false },
+        { type: 'Beneficiary', question: "What are courses?", answer: "Short video lessons grouped into tracks such as computer literacy, English, financial literacy, digital safety and cooking. Finish one course to unlock the next in that track.", open: false },
+        { type: 'Beneficiary', question: "What are AI notes?", answer: "For each course you can generate detailed written notes from the video, with an overview, explained sections, key terms and a practice tip. They're saved so you can read them again anytime without rewatching.", open: false },
+        { type: 'Volunteer', question: "How do I sign in as a volunteer?", answer: "Tap 'Volunteer Login'. Use the Register tab the first time to create an account with your email address and a password, then sign in with the same details.", open: false },
+        { type: 'Volunteer', question: "How do I find opportunities?", answer: "Browse open volunteer roles and see how well each one matches your interests, skills, languages and availability.", open: false },
+        { type: 'Volunteer', question: "Can I get a certificate for my hours?", answer: "Yes. Your service hours are tracked as you complete shifts, and you can print a certificate once you reach the threshold.", open: false },
+        { type: 'Operator', question: "How do I log in as an operator?", answer: "Click 'Operator Login' and sign in with your email and password. Organiser accounts are created by your team.", open: false },
+        { type: 'Operator', question: "Can I post and manage events?", answer: "Yes. Create events, set volunteer and participant limits, and manage everything from the operator dashboard.", open: false },
+        { type: 'Operator', question: "How do I track attendance?", answer: "Use the attendance tools in the operator dashboard to mark participants present or absent on the day.", open: false },
+        { type: 'Operator', question: "Can I edit or cancel an event after posting?", answer: "Yes. Open the event and choose Edit or Cancel. You can post an announcement to let registered attendees know what changed.", open: false },
     ])
 const toggleFAQ = (index, type) => {
   const faq = faqs.value.filter(f => f.type === type)[index]

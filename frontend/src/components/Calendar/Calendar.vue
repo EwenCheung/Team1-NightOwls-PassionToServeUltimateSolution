@@ -2,20 +2,55 @@
   <div class="min-h-screen flex flex-col">
     <main class="flex-1 flex flex-col px-2 sm:px-6 lg:px-40 py-6 relative">
       <div class="bg-white rounded-3xl shadow-lg overflow-hidden flex-1">
-        <div class="bg-purple-500 p-2 sm:p-3 lg:p-6 text-white flex justify-between items-center">
-          <div class="flex items-center space-x-4">
-            <button @click="navigateMonth('prev')" class="p-2 hover:bg-white/20 rounded-full"><</button>
-            <h2 class="text-2xl font-bold">
-              {{ currentDate.toLocaleDateString('en-CA', { month: 'long', year: 'numeric' }) }}
+        <div class="bg-purple-600 p-3 sm:p-4 lg:p-6 text-white flex flex-wrap gap-3 justify-between items-center">
+          <div class="flex items-center gap-1 sm:gap-2">
+            <button
+              @click="navigateMonth('prev')"
+              class="inline-flex items-center justify-center w-12 h-12 hover:bg-white/20 rounded-full"
+              :aria-label="t('calendar.prevMonth')"
+            >
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+            <h2 class="text-xl sm:text-2xl font-bold whitespace-nowrap">
+              {{ monthLabel }}
             </h2>
-            <button @click="navigateMonth('next')" class="p-2 hover:bg-white/20 rounded-full">></button>
+            <button
+              @click="navigateMonth('next')"
+              class="inline-flex items-center justify-center w-12 h-12 hover:bg-white/20 rounded-full"
+              :aria-label="t('calendar.nextMonth')"
+            >
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
           </div>
 
-          <div class="flex items-center space-x-3">
+          <div class="flex items-center gap-2 sm:gap-3">
+            <!-- List / Month toggle. Defaults to list on small screens,
+                 where a 7-column grid leaves ~50px per day and truncates
+                 every event title to a few characters. -->
+            <div class="flex rounded-full bg-white/15 p-1">
+              <button
+                @click="viewMode = 'list'"
+                class="min-h-[40px] px-4 rounded-full text-sm font-medium transition"
+                :class="viewMode === 'list' ? 'bg-white text-purple-700' : 'text-white hover:bg-white/10'"
+              >
+                {{ t('calendar.listView') }}
+              </button>
+              <button
+                @click="viewMode = 'month'"
+                class="min-h-[40px] px-4 rounded-full text-sm font-medium transition"
+                :class="viewMode === 'month' ? 'bg-white text-purple-700' : 'text-white hover:bg-white/10'"
+              >
+                {{ t('calendar.monthView') }}
+              </button>
+            </div>
             <button
               v-if="canAddImport"
               @click="$emit('import-calendar')"
-              class="hidden md:block bg-white text-black hover:bg-pink-200 px-5 py-2 rounded-full font-medium transition"
+              class="hidden md:block bg-white text-black hover:bg-pink-200 px-5 min-h-[48px] rounded-full font-medium transition"
             >
               Import
             </button>
@@ -23,7 +58,7 @@
             <button
               v-if="canAddExport"
               @click="exportCalendar"
-              class="hidden md:block bg-white text-black hover:bg-pink-200 px-5 py-2 rounded-full font-medium transition"
+              class="hidden md:block bg-white text-black hover:bg-pink-200 px-5 min-h-[48px] rounded-full font-medium transition"
               :disabled="exporting"
             >
               <span v-if="exporting">Exporting…</span>
@@ -33,26 +68,77 @@
             <button
               v-if="canAddEvent"
               @click="$emit('add-event')"
-              class="hidden md:block bg-white text-black hover:bg-pink-200 px-5 py-2 rounded-full font-medium transition"
+              class="hidden md:block bg-white text-black hover:bg-pink-200 px-5 min-h-[48px] rounded-full font-medium transition"
             >
               + New Event
             </button>
           </div>
         </div>
 
-        <div class="grid grid-cols-7">
+        <!-- ══ Agenda / list view ══════════════════════════════════════ -->
+        <div v-if="viewMode === 'list'" class="p-4 sm:p-6">
+          <div v-if="groupedDays.length === 0" class="py-16 text-center">
+            <svg class="w-12 h-12 mx-auto text-gray-300 mb-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="3" y="5" width="18" height="16" rx="2" />
+              <path d="M3 10h18M8 3v4M16 3v4" stroke-linecap="round" />
+            </svg>
+            <p class="text-base text-gray-500">{{ t('calendar.noEventsMonth') }}</p>
+          </div>
+
+          <div v-else class="space-y-6">
+            <div v-for="group in groupedDays" :key="group.dateStr">
+              <div class="flex items-baseline gap-2 mb-2">
+                <h3 class="text-lg font-semibold" :class="group.isToday ? 'text-purple-700' : 'text-gray-900'">
+                  {{ group.dayLabel }}
+                </h3>
+                <span v-if="group.isToday" class="text-sm font-medium px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">
+                  {{ t('calendar.today') }}
+                </span>
+              </div>
+
+              <ul class="space-y-2">
+                <li v-for="event in group.events" :key="event.id + '-' + group.dateStr">
+                  <button
+                    @click="$emit('view-event', event)"
+                    class="w-full text-left rounded-xl border border-gray-200 hover:border-purple-300 hover:bg-purple-50/50 p-4 min-h-[48px] transition-colors flex gap-3"
+                  >
+                    <span class="w-1.5 rounded-full shrink-0" :class="barColor(event)"></span>
+                    <span class="flex-1 min-w-0">
+                      <span class="block text-base font-medium text-gray-900">{{ event.title }}</span>
+                      <span class="block text-sm text-gray-600 mt-0.5">
+                        {{ event.startDate !== event.endDate ? t('calendar.allDay') : event.startTime + (event.endTime ? ' – ' + event.endTime : '') }}
+                      </span>
+                      <span v-if="event.location" class="block text-sm text-gray-500 mt-0.5 truncate">
+                        {{ event.location }}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- ══ Month grid view ═════════════════════════════════════════ -->
+        <div v-else class="grid grid-cols-7">
           <div v-for="day in dayNames" :key="day" class="p-2 text-center font-semibold text-gray-600 text-sm border-b">
             {{ day }}
           </div>
 
-          <div v-for="i in firstDay" :key="'empty-' + i" class="p-2 md:h-[160px] lg:h-[180px] border border-gray-100"></div>
+          <div v-for="i in firstDay" :key="'empty-' + i" class="p-2 md:h-[160px] lg:h-[180px] border border-gray-100 bg-gray-50/50"></div>
 
           <div
             v-for="day in daysInMonth"
             :key="day"
             class="p-2 border border-gray-100 flex flex-col min-h-[120px] md:min-h-[160px] lg:min-h-[180px]"
+            :class="isToday(day) ? 'bg-purple-50 ring-2 ring-inset ring-purple-400' : ''"
           >
-            <div class="text-sm font-medium text-gray-800 mb-1">{{ day }}</div>
+            <div class="mb-1">
+              <span
+                class="inline-flex items-center justify-center text-sm font-semibold rounded-full w-7 h-7"
+                :class="isToday(day) ? 'bg-purple-600 text-white' : 'text-gray-800'"
+              >{{ day }}</span>
+            </div>
 
             <div class="flex-1 flex flex-col space-y-1 overflow-hidden">
               <div
@@ -61,38 +147,27 @@
                 class="cursor-pointer group animate-fade-in"
                 @click.stop="$emit('view-event', event)"
               >
-                <!-- desktop/tablet pill -->
                 <div
-                  class="hidden md:flex items-center text-[0.55rem] lg:text-xs px-1 rounded truncate hover:scale-105"
-                  :class="event.startDate !== event.endDate
-                    ? (colorMap[event.color] || 'bg-gray-200 text-gray-800 md:py-0.5 py-1.5')
-                    : 'bg-transparent text-gray-800 md:py-0.5'"
+                  class="flex items-center gap-1 text-xs px-1.5 py-1 rounded truncate hover:bg-purple-100"
+                  :class="event.startDate !== event.endDate ? barColorSoft(event) : 'text-gray-800'"
                 >
                   <span
                     v-if="event.startDate === event.endDate"
-                    class="w-2 h-2 rounded-full mr-1 flex-shrink-0"
-                    :class="colorMap[event.color]"
+                    class="w-2 h-2 rounded-full shrink-0"
+                    :class="barColor(event)"
                   ></span>
-                  <span class="truncate">{{ shouldShowStartTime(event, day) ? event.startTime + ' - ' : '' }}{{ event.title }}</span>
-                </div>
-
-                <!-- mobile tag -->
-                <div
-                  class="flex md:hidden text-[0.5rem] px-1 rounded truncate hover:scale-105"
-                  :class="colorMap[event.color] || 'bg-gray-200 text-gray-800'"
-                >
-                  <span class="truncate">{{ event.title }}</span>
+                  <span class="truncate">{{ shouldShowStartTime(event, day) ? event.startTime + ' ' : '' }}{{ event.title }}</span>
                 </div>
               </div>
             </div>
 
-            <div
+            <button
               v-if="getEventsForDate(new Date(currentDate.getFullYear(), currentDate.getMonth(), day)).length > eventLimit"
-              class="text-[0.6rem] lg:text-xs text-gray-500 mt-1 cursor-pointer"
+              class="text-xs text-purple-700 font-medium mt-1 text-left hover:underline"
               @click.stop="$emit('day-events', new Date(currentDate.getFullYear(), currentDate.getMonth(), day))"
             >
-              +{{ getEventsForDate(new Date(currentDate.getFullYear(), currentDate.getMonth(), day)).length - eventLimit }} more
-            </div>
+              {{ t('calendar.more', { count: getEventsForDate(new Date(currentDate.getFullYear(), currentDate.getMonth(), day)).length - eventLimit }) }}
+            </button>
           </div>
         </div>
       </div>
@@ -151,11 +226,14 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { apiClient } from '@/utils/api';
 import { useAuth } from '@/composables/useAuth';
 import { useToast } from '@/composables/useToast';
 import { useWindowSize } from '@vueuse/core';
+
+const { t } = useI18n();
 
 const props = defineProps({
   events: { type: Array, default: () => [] },
@@ -175,16 +253,83 @@ const daysInMonth = computed(() => new Date(props.currentDate.getFullYear(), pro
 const firstDay = computed(() => new Date(props.currentDate.getFullYear(), props.currentDate.getMonth(), 1).getDay());
 
 
-const colorMap = {
-  event: "bg-pink-300 md:py-0.5",
-  official_event: "bg-blue-300 md:py-0.5",
-  unofficial_event: "bg-purple-300 md:py-0.5",
-};
-
 const { width } = useWindowSize();
 
 const eventLimit = computed(() => {
   return width.value >= 768 ? 5 : 3;
+});
+
+// Default to the agenda list on phones — a 7-column grid gives each day
+// roughly 50px there, which truncates every event title. Desktop keeps
+// the month overview, which operators rely on for planning.
+const viewMode = ref(width.value < 768 ? 'list' : 'month');
+
+// Follow the breakpoint if the window is resized across it, but only
+// until the user makes their own choice.
+const userChoseView = ref(false);
+watch(viewMode, () => { userChoseView.value = true });
+watch(width, (w) => {
+  if (userChoseView.value) return;
+  viewMode.value = w < 768 ? 'list' : 'month';
+});
+
+const monthLabel = computed(() =>
+  props.currentDate.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+);
+
+const todayStr = new Date().toLocaleDateString('en-CA');
+
+function isToday(day) {
+  const d = new Date(props.currentDate.getFullYear(), props.currentDate.getMonth(), day);
+  return d.toLocaleDateString('en-CA') === todayStr;
+}
+
+// Stable colour per event so the same event keeps its colour across
+// views and reloads. The old implementation keyed off `event.color`,
+// which the beneficiary pages never set, so everything rendered grey.
+const PALETTE = [
+  'bg-purple-500', 'bg-blue-500', 'bg-emerald-500',
+  'bg-amber-500', 'bg-pink-500', 'bg-cyan-500',
+];
+const PALETTE_SOFT = [
+  'bg-purple-100 text-purple-900', 'bg-blue-100 text-blue-900', 'bg-emerald-100 text-emerald-900',
+  'bg-amber-100 text-amber-900', 'bg-pink-100 text-pink-900', 'bg-cyan-100 text-cyan-900',
+];
+
+function paletteIndex(event) {
+  const key = String(event.id ?? event.title ?? '');
+  let hash = 0;
+  for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+  return hash % PALETTE.length;
+}
+function barColor(event) {
+  return PALETTE[paletteIndex(event)];
+}
+function barColorSoft(event) {
+  return PALETTE_SOFT[paletteIndex(event)];
+}
+
+// Agenda view: every day in the current month that has at least one
+// event, each with its events, sorted chronologically.
+const groupedDays = computed(() => {
+  const year = props.currentDate.getFullYear();
+  const month = props.currentDate.getMonth();
+  const total = new Date(year, month + 1, 0).getDate();
+  const groups = [];
+
+  for (let day = 1; day <= total; day++) {
+    const date = new Date(year, month, day);
+    const events = getEventsForDate(date);
+    if (events.length === 0) continue;
+    const dateStr = date.toLocaleDateString('en-CA');
+    groups.push({
+      dateStr,
+      isToday: dateStr === todayStr,
+      dayLabel: date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }),
+      events,
+    });
+  }
+  return groups;
 });
 
 function navigateMonth(direction) {

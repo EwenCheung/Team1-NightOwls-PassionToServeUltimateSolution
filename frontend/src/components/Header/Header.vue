@@ -13,7 +13,7 @@
             <RouterLink
               :to="item.href"
               :class="[
-                'text-gray-400 hover:text-gray-900',
+                'inline-flex items-center min-h-[48px] px-1 text-gray-400 hover:text-gray-900',
                 $route.path.startsWith('/operatorevents') && item.href === '/operatorevents' ? '!text-black font-medium' : ''
               ]"
               active-class="!text-black font-medium"
@@ -25,9 +25,16 @@
         <!-- Right actions -->
         <div class="flex items-center gap-4">
 
-        <!-- Language switcher (beneficiaries only — operators/volunteers
-             are staff/volunteers who read English) -->
-        <div v-if="role === 'beneficiary'" class="relative">
+        <!-- Language switcher.
+             Shown to beneficiaries, and to anyone not yet logged in.
+             The logged-out case matters: a beneficiary who doesn't read
+             English has to get through the landing page and login before
+             they reach the app, so gating the language control behind
+             login puts it on the far side of the barrier it removes.
+             Operators and volunteers are staff/local volunteers, so once
+             they're signed in the switcher is hidden to keep their
+             header uncluttered. -->
+        <div v-if="role === 'beneficiary' || !role" class="relative">
           <select
             :value="locale"
             @change="onLocaleChange"
@@ -149,7 +156,7 @@
           <ul class="flex flex-col gap-3 font-medium">
             <li v-for="item in navItems" :key="item.href">
               <RouterLink
-                class="block px-2 py-2 hover:bg-black/5 rounded"
+                class="flex items-center min-h-[48px] px-3 text-base hover:bg-black/5 rounded"
                 :to="item.href"
                 :class="[
                   'text-gray-400 hover:text-gray-900',
@@ -166,7 +173,7 @@
             <li v-for="item in profileHref" :key="item.id || item.href">
               <RouterLink
                 v-if="item.href"
-                class="block px-2 py-2 hover:bg-black/5 rounded"
+                class="flex items-center min-h-[48px] px-3 text-base hover:bg-black/5 rounded"
                 :to="item.href"
                 :class="[
                   'text-gray-400 hover:text-gray-900',
@@ -179,7 +186,7 @@
 
               <button
                 v-else
-                class="w-full text-left px-2 py-2 hover:bg-black/5"
+                class="flex items-center w-full min-h-[48px] text-left px-3 text-base hover:bg-black/5 rounded"
                 @click="() => { open = false; handleAction(item) }"
               >
                 {{ item.text }}
@@ -213,12 +220,14 @@ const props = defineProps({
 });
 
 const navItems = computed(() => {
+  // Beneficiary nav is deliberately kept to 4 items. Courses/My Notes and
+  // Event Calendar/My Calendar are each grouped behind one entry, with a
+  // PageTabs strip on the pages themselves. Six top-level choices was a lot
+  // of cognitive load for users who may be reading in a second language.
   const base = [
     { name: t('nav.home'), href: '/home'},
     { name: t('nav.courses'), href: '/courses'},
-    { name: t('nav.myNotes'), href: '/notes'},
-    { name: t('nav.eventCalendar'), href: '/eventcalendar'},
-    { name: t('nav.myCalendar'), href: '/personalcalendar'},
+    { name: t('nav.calendar'), href: '/eventcalendar'},
     { name: t('nav.announcement'), href: '/announcement'},
   ];
 
