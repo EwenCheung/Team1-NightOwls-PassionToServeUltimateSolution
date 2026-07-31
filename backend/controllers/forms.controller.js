@@ -5,7 +5,7 @@ export async function postCreateForm(req, res) {
   try {
     const event_id = req.query.event_id;
     const form = await formsModel.createForm(req.body);
-    const form_id = form._id;
+    const form_id = form.id;
     const operatorID = req.session?.user?.operator_id;
     await updateEvent(operatorID, event_id, { form_id: form_id });
     res.json(form);

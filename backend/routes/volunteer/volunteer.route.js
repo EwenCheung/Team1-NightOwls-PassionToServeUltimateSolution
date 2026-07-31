@@ -1,0 +1,12 @@
+import { Router } from "express";
+export const router = Router();
+
+import { router as profileRoute }       from "./profile.route.js";
+import { router as opportunitiesRoute } from "./opportunities.route.js";
+import { router as shiftsRoute }        from "./shifts.route.js";
+import { router as certificatesRoute }  from "./certificates.route.js";
+
+router.use("/profile",       profileRoute);
+router.use("/opportunities", opportunitiesRoute);
+router.use("/shifts",        shiftsRoute);
+router.use("/certificates",  certificatesRoute);

@@ -1,111 +1,223 @@
+-- ============================================================
+-- Passion To Serve — canonical schema
+-- Fresh CREATE TABLE statements; run against a clean Neon instance.
+-- No migrations, no ALTERs.
+-- ============================================================
+
+-- ── ENUM ──────────────────────────────────────────────────────────────────
+CREATE TYPE announcement_type_enum AS ENUM ('cancelled', 'rescheduled', 'new_event', 'update');
+
+-- ── SESSION STORE (connect-pg-simple) ─────────────────────────────────────
+CREATE TABLE public.session (
+    sid    VARCHAR   PRIMARY KEY,
+    sess   JSON      NOT NULL,
+    expire TIMESTAMP NOT NULL
+);
+CREATE INDEX "IDX_session_expire" ON public.session (expire);
+
+-- ── CORE USER TABLES ──────────────────────────────────────────────────────
 CREATE TABLE public.operators (
     operator_id INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
-    name        TEXT NOT NULL,
-    cbd         TEXT,
+    email       TEXT UNIQUE NOT NULL,
+    name        TEXT,
     picture     TEXT,
     created_at  TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
-    updated_at  TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
-    email       TEXT UNIQUE
+    updated_at  TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
 );
 
 CREATE TABLE public.beneficiaries (
     beneficiary_id INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    phone          TEXT UNIQUE NOT NULL,   -- Supabase phone OTP identity
     name           TEXT,
-    email          TEXT UNIQUE NOT NULL,
+    email          TEXT,
     telegram       TEXT,
     picture        TEXT,
     created_at     TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
     updated_at     TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
 );
 
-CREATE TABLE public.events (
-    event_id        INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
-    operator_id     INTEGER NOT NULL,
-    title           VARCHAR(40) NOT NULL,
-    subheader       TEXT,
-    description     TEXT NOT NULL,
-    location        VARCHAR(40),
-    start_ts        TIMESTAMP WITH TIME ZONE NOT NULL,
-    end_ts          TIMESTAMP WITH TIME ZONE NOT NULL,
-    poster          TEXT,
-    max_signups     INTEGER,
-    num_signups     INTEGER DEFAULT 0,
-    created_at      TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
-    updated_at      TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
-    num_favourites  INTEGER DEFAULT 0,
-    signup_link     TEXT,
-    form_id         TEXT,
-    CONSTRAINT events_operator_id_fkey FOREIGN KEY (operator_id) REFERENCES public.operators (operator_id) ON DELETE CASCADE
+CREATE TABLE public.volunteers (
+    volunteer_id INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    phone        TEXT UNIQUE NOT NULL,   -- Supabase phone OTP identity
+    name         TEXT,
+    email        TEXT,
+    skills       TEXT[],
+    languages    TEXT[],
+    availability JSONB,
+    picture      TEXT,
+    created_at   TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    updated_at   TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
 );
 
+-- ── FORMS ─────────────────────────────────────────────────────────────────
+CREATE TABLE public.forms (
+    id         INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    title      TEXT    NOT NULL,
+    published  BOOLEAN NOT NULL DEFAULT true,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_forms_published ON public.forms (published);
+
+CREATE TABLE public.form_fields (
+    id         INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    form_id    INTEGER NOT NULL REFERENCES public.forms(id) ON DELETE CASCADE,
+    name       TEXT    NOT NULL,
+    label      TEXT    NOT NULL,
+    required   BOOLEAN NOT NULL DEFAULT false,
+    max_len    INTEGER NOT NULL DEFAULT 500,
+    sort_order INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX idx_form_fields_form_id ON public.form_fields (form_id);
+
+CREATE TABLE public.form_submissions (
+    id         INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    form_id    INTEGER NOT NULL REFERENCES public.forms(id) ON DELETE CASCADE,
+    answers    JSONB   NOT NULL DEFAULT '{}',
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_form_submissions_form_id ON public.form_submissions (form_id);
+
+-- ── EVENTS ────────────────────────────────────────────────────────────────
+CREATE TABLE public.events (
+    event_id       INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    operator_id    INTEGER     NOT NULL,
+    title          VARCHAR(40) NOT NULL,
+    subheader      TEXT,
+    description    TEXT        NOT NULL,
+    location       VARCHAR(40),
+    start_ts       TIMESTAMP WITH TIME ZONE NOT NULL,
+    end_ts         TIMESTAMP WITH TIME ZONE NOT NULL,
+    poster         TEXT,
+    max_signups    INTEGER,
+    num_signups    INTEGER DEFAULT 0,
+    num_favourites INTEGER DEFAULT 0,
+    max_volunteers INTEGER DEFAULT 0,  -- 0 = not accepting volunteers
+    num_volunteers INTEGER DEFAULT 0,
+    signup_link    TEXT,
+    form_id        INTEGER REFERENCES public.forms(id) ON DELETE SET NULL,
+    created_at     TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    updated_at     TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    CONSTRAINT events_operator_id_fkey
+        FOREIGN KEY (operator_id) REFERENCES public.operators (operator_id) ON DELETE CASCADE
+);
 CREATE INDEX idx_events_operator_id ON public.events (operator_id);
 
-CREATE TYPE announcement_type_enum AS ENUM ('cancelled', 'rescheduled', 'new_event', 'update');
-CREATE TABLE public.announcements (
-    announcement_id   INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
-    operator_id       INTEGER NOT NULL,
-    title             VARCHAR(30) NOT NULL,
-    description       VARCHAR(250) NOT NULL,
-    type              announcement_type_enum NOT NULL,
-    created_at        TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
-    updated_at        TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
-    event_id          INTEGER,
-    audience          TEXT,
-    CONSTRAINT announcements_operator_id_fkey FOREIGN KEY (operator_id) REFERENCES public.operators (operator_id) ON DELETE CASCADE,
-    CONSTRAINT announcements_event_id_fkey FOREIGN KEY (event_id) REFERENCES public.events (event_id) ON DELETE CASCADE
+-- ── BENEFICIARY ↔ EVENT RELATIONS ─────────────────────────────────────────
+CREATE TABLE public.registrations (
+    beneficiary_id     INTEGER NOT NULL,
+    event_id           INTEGER NOT NULL,
+    registered_at      TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    present            BOOLEAN   DEFAULT false,
+    attendance_updated TIMESTAMP,
+    response_id        INTEGER REFERENCES public.form_submissions(id) ON DELETE SET NULL,
+    CONSTRAINT registrations_pkey PRIMARY KEY (beneficiary_id, event_id),
+    CONSTRAINT registrations_beneficiary_id_fkey
+        FOREIGN KEY (beneficiary_id) REFERENCES public.beneficiaries (beneficiary_id) ON DELETE CASCADE,
+    CONSTRAINT registrations_event_id_fkey
+        FOREIGN KEY (event_id)       REFERENCES public.events (event_id)              ON DELETE CASCADE
 );
-CREATE INDEX idx_announcements_operator_id ON public.announcements (operator_id);
+CREATE INDEX idx_registrations_event_id ON public.registrations (event_id);
 
 CREATE TABLE public.favourites (
-    beneficiary_id INTEGER,
-    event_id       INTEGER,
+    beneficiary_id INTEGER NOT NULL,
+    event_id       INTEGER NOT NULL,
     favourited_at  TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
     CONSTRAINT favourites_pkey PRIMARY KEY (beneficiary_id, event_id),
-    CONSTRAINT favourites_event_id_fkey FOREIGN KEY (event_id) REFERENCES public.events (event_id) ON DELETE CASCADE,
-    CONSTRAINT favourites_beneficiary_id_fkey FOREIGN KEY (beneficiary_id) REFERENCES public.beneficiaries (beneficiary_id) ON DELETE CASCADE
+    CONSTRAINT favourites_beneficiary_id_fkey
+        FOREIGN KEY (beneficiary_id) REFERENCES public.beneficiaries (beneficiary_id) ON DELETE CASCADE,
+    CONSTRAINT favourites_event_id_fkey
+        FOREIGN KEY (event_id)       REFERENCES public.events (event_id)              ON DELETE CASCADE
 );
 CREATE INDEX idx_favourites_event_id ON public.favourites (event_id);
 
 CREATE TABLE public.follows (
-    beneficiary_id INTEGER,
-    operator_id    INTEGER,
+    beneficiary_id INTEGER NOT NULL,
+    operator_id    INTEGER NOT NULL,
     followed_at    TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
     CONSTRAINT follows_pkey PRIMARY KEY (beneficiary_id, operator_id),
-    CONSTRAINT follows_beneficiary_id_fkey FOREIGN KEY (beneficiary_id) REFERENCES public.beneficiaries (beneficiary_id) ON DELETE CASCADE,
-    CONSTRAINT follows_operator_id_fkey FOREIGN KEY (operator_id) REFERENCES public.operators (operator_id) ON DELETE CASCADE
+    CONSTRAINT follows_beneficiary_id_fkey
+        FOREIGN KEY (beneficiary_id) REFERENCES public.beneficiaries (beneficiary_id) ON DELETE CASCADE,
+    CONSTRAINT follows_operator_id_fkey
+        FOREIGN KEY (operator_id)    REFERENCES public.operators (operator_id)        ON DELETE CASCADE
 );
 CREATE INDEX idx_follows_operator_id ON public.follows (operator_id);
 
-CREATE TABLE public.registrations (
-    beneficiary_id     INTEGER,
-    event_id           INTEGER,
-    registered_at      TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
-    present            BOOLEAN DEFAULT false,
-    attendance_updated TIMESTAMP,
-    response_id        TEXT,
-    CONSTRAINT registrations_pkey PRIMARY KEY (beneficiary_id, event_id),
-    CONSTRAINT registrations_event_id_fkey FOREIGN KEY (event_id) REFERENCES public.events (event_id) ON DELETE CASCADE,
-    CONSTRAINT registrations_beneficiary_id_fkey FOREIGN KEY (beneficiary_id) REFERENCES public.beneficiaries (beneficiary_id) ON DELETE CASCADE
+-- ── VOLUNTEER ↔ EVENT RELATIONS ───────────────────────────────────────────
+CREATE TABLE public.volunteer_assignments (
+    assignment_id INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    volunteer_id  INTEGER NOT NULL,
+    event_id      INTEGER NOT NULL,
+    role          TEXT,
+    status        TEXT NOT NULL DEFAULT 'pending',  -- pending | confirmed | completed | cancelled
+    assigned_at   TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    updated_at    TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    CONSTRAINT va_volunteer_fkey
+        FOREIGN KEY (volunteer_id) REFERENCES public.volunteers (volunteer_id) ON DELETE CASCADE,
+    CONSTRAINT va_event_fkey
+        FOREIGN KEY (event_id)     REFERENCES public.events (event_id)        ON DELETE CASCADE,
+    CONSTRAINT va_unique UNIQUE (volunteer_id, event_id)
 );
-CREATE INDEX idx_registrations_event_id ON public.registrations (event_id);
+CREATE INDEX idx_va_event_id     ON public.volunteer_assignments (event_id);
+CREATE INDEX idx_va_volunteer_id ON public.volunteer_assignments (volunteer_id);
+
+-- ── CERTIFICATES ──────────────────────────────────────────────────────────
+CREATE TABLE public.certificates (
+    certificate_id  INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    volunteer_id    INTEGER NOT NULL,
+    event_id        INTEGER,         -- nullable: cert survives event deletion
+    hours           NUMERIC,
+    certificate_url TEXT,
+    issued_at       TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    CONSTRAINT certificates_volunteer_fkey
+        FOREIGN KEY (volunteer_id) REFERENCES public.volunteers (volunteer_id) ON DELETE CASCADE,
+    CONSTRAINT certificates_event_fkey
+        FOREIGN KEY (event_id)     REFERENCES public.events (event_id)        ON DELETE SET NULL
+);
+
+-- ── OPERATOR CONTENT ──────────────────────────────────────────────────────
+CREATE TABLE public.announcements (
+    announcement_id INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    operator_id     INTEGER      NOT NULL,
+    event_id        INTEGER,
+    title           VARCHAR(30)  NOT NULL,
+    description     VARCHAR(250) NOT NULL,
+    type            announcement_type_enum NOT NULL,
+    audience        TEXT,
+    created_at      TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    CONSTRAINT announcements_operator_id_fkey
+        FOREIGN KEY (operator_id) REFERENCES public.operators (operator_id) ON DELETE CASCADE,
+    CONSTRAINT announcements_event_id_fkey
+        FOREIGN KEY (event_id)    REFERENCES public.events (event_id)       ON DELETE CASCADE
+);
+CREATE INDEX idx_announcements_operator_id ON public.announcements (operator_id);
 
 CREATE TABLE public.operator_calendar (
     calendar_event_id INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
     operator_id       INTEGER NOT NULL,
-    title             TEXT NOT NULL,
+    title             TEXT    NOT NULL,
     location          TEXT,
     description       TEXT,
     start_ts          TIMESTAMP WITH TIME ZONE NOT NULL,
     end_ts            TIMESTAMP WITH TIME ZONE NOT NULL,
     created_at        TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
     updated_at        TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
-    CONSTRAINT fk_operator_id FOREIGN KEY (operator_id) REFERENCES public.operators (operator_id) ON UPDATE CASCADE ON DELETE CASCADE
+    CONSTRAINT fk_operator_id
+        FOREIGN KEY (operator_id) REFERENCES public.operators (operator_id)
+        ON UPDATE CASCADE ON DELETE CASCADE
 );
 
-CREATE TABLE public.session (
-    sid    VARCHAR PRIMARY KEY,
-    sess   JSON NOT NULL,
-    expire TIMESTAMP NOT NULL
+-- ── COMMUNICATION CENTRE ──────────────────────────────────────────────────
+CREATE TABLE public.broadcast_log (
+    broadcast_id INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    event_id     INTEGER,
+    segment      TEXT NOT NULL,          -- 'registered_beneficiaries' | 'volunteers' | 'followers'
+    content      TEXT NOT NULL,
+    status       TEXT NOT NULL DEFAULT 'pending',  -- pending | sent | failed
+    retry_count  INTEGER NOT NULL DEFAULT 0,
+    created_at   TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    updated_at   TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    CONSTRAINT broadcast_log_event_fkey
+        FOREIGN KEY (event_id) REFERENCES public.events (event_id) ON DELETE SET NULL
 );
-
-CREATE INDEX IDX_session_expire ON public.session (expire);

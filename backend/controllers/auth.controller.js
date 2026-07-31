@@ -1,106 +1,79 @@
 import * as authModel from "../models/auth.model.js";
 import * as beneficiaryModel from "../models/beneficiary.model.js";
 import * as operatorModel from "../models/operator.model.js";
-const { MICROSOFT_TENANT_ID = "common", BASE_URL } = process.env;
+import * as volunteerModel from "../models/volunteer.model.js";
 
-export const beneficiarylogin = (req, res) => {
-  const url = authModel.buildAuthUrl(req);
-  req.session.login_audience = "beneficiary";
-  req.session.save(() => {
-    res.redirect(url);
-  });
-};
-
-export const operatorlogin = (req, res) => {
-  const url = authModel.buildAuthUrl(req);
-  req.session.login_audience = "operator";
-  req.session.save(() => {
-    res.redirect(url);
-  });
-};
-
-export const callback = async (req, res) => {
+export const verify = async (req, res) => {
   try {
-    const { code, state, error, error_description } = req.query;
-    if (error)
-      return res
-        .status(400)
-        .send(`Login error: ${error} ${error_description || ""}`);
-    if (!code || !state || state !== req.session.oauth_state)
-      return res.status(400).send("Invalid state");
-    delete req.session.oauth_state;
+    const { supabaseToken, role } = req.body;
 
-    const audience = req.session.login_audience || "beneficiary";
-    delete req.session.login_audience;
+    if (!supabaseToken || !role) {
+      return res.status(400).json({ error: "supabaseToken and role are required" });
+    }
+    if (!["beneficiary", "operator", "volunteer"].includes(role)) {
+      return res.status(400).json({ error: "role must be beneficiary, operator, or volunteer" });
+    }
 
-    const tokens = await authModel.exchangeCodeForTokens(code);
-    const me = await authModel.fetchGraphMe(tokens.access_token);
-    const email = me.mail || me.userPrincipalName;
-    const name =
-      me.displayName ||
-      [me.givenName, me.surname].filter(Boolean).join(" ") ||
-      email;
-    if (!email)
-      return res
-        .status(400)
-        .send("Your Microsoft account has no email address.");
+    const supabaseUser = await authModel.verifySupabaseToken(supabaseToken);
 
-    let sessionUser,
-      isNew = false;
+    let sessionUser;
+    let isNew = false;
 
-    if (audience === "operator") {
-      const operator = await authModel.upsertOperatorFromMicrosoft({ email, name });
+    if (role === "operator") {
+      const email = supabaseUser.email;
+      if (!email) {
+        return res.status(400).json({ error: "Operator account has no email address" });
+      }
+      const name =
+        supabaseUser.user_metadata?.full_name ||
+        supabaseUser.user_metadata?.name ||
+        email;
+      const operator = await authModel.upsertOrGetOperator({ email, name });
+      isNew = !!operator.is_new;
       sessionUser = {
         type: "operator",
         operator_id: operator.operator_id,
         email: operator.email,
         name: operator.name,
       };
-      isNew = !!operator.is_new;
-    } else {
-      const beneficiary = await beneficiaryModel.upsertBeneficiaryFromMicrosoft({
-        email,
-        name,
-        picture: null,
-        telegram: null,
-      });
+    } else if (role === "beneficiary") {
+      const phone = supabaseUser.phone;
+      if (!phone) {
+        return res.status(400).json({ error: "Beneficiary account has no phone number" });
+      }
+      const beneficiary = await beneficiaryModel.upsertOrGetBeneficiary({ phone });
+      isNew = !!beneficiary.is_new;
       sessionUser = {
         type: "beneficiary",
         beneficiary_id: beneficiary.beneficiary_id,
-        email: beneficiary.email,
+        phone: beneficiary.phone,
         name: beneficiary.name,
       };
-      isNew = !!beneficiary.is_new;
-    }
-
-    req.session.tokens = {
-      access_token: tokens.access_token,
-      refresh_token: tokens.refresh_token,
-      id_token: tokens.id_token,
-      expires_at: Date.now() + (tokens.expires_in - 60) * 1000,
-    };
-    req.session.user = sessionUser;
-
-    if (audience === "operator") {
-      var base = `${BASE_URL}/operator`;
-    } else if (isNew) {
-      var base = `${BASE_URL}/home?isNew=True`;
     } else {
-      var base = `${BASE_URL}/home`;
+      const phone = supabaseUser.phone;
+      if (!phone) {
+        return res.status(400).json({ error: "Volunteer account has no phone number" });
+      }
+      const volunteer = await authModel.upsertOrGetVolunteer({ phone });
+      isNew = !!volunteer.is_new;
+      sessionUser = {
+        type: "volunteer",
+        volunteer_id: volunteer.volunteer_id,
+        phone: volunteer.phone,
+        name: volunteer.name,
+      };
     }
 
-    return res.redirect(base);
-  } catch (e) {
-    console.log(e);
-    return res.status(500).send("Auth callback failed");
-  }
-};
+    req.session.user = sessionUser;
+    await new Promise((resolve, reject) =>
+      req.session.save((err) => (err ? reject(err) : resolve()))
+    );
 
-export const session = (req, res) => {
-  if (!req.session.tokens?.access_token) {
-    return res.status(200).json({ authenticated: false });
+    return res.json({ ok: true, type: sessionUser.type, isNew });
+  } catch (e) {
+    console.error("Auth verify error:", e);
+    return res.status(401).json({ error: e.message || "Authentication failed" });
   }
-  res.status(200).json({ authenticated: true });
 };
 
 export const me = async (req, res) => {
@@ -111,7 +84,9 @@ export const me = async (req, res) => {
     }
 
     if (sessionUser.type === "beneficiary") {
-      const beneficiary = await beneficiaryModel.getBeneficiaryById(sessionUser.beneficiary_id);
+      const beneficiary = await beneficiaryModel.getBeneficiaryById(
+        sessionUser.beneficiary_id
+      );
       if (!beneficiary) {
         return res.status(401).json({ error: "User not found" });
       }
@@ -119,6 +94,7 @@ export const me = async (req, res) => {
         type: "beneficiary",
         beneficiary_id: beneficiary.beneficiary_id,
         name: beneficiary.name,
+        phone: beneficiary.phone,
         email: beneficiary.email,
         telegram: beneficiary.telegram,
         picture: beneficiary.picture,
@@ -139,18 +115,33 @@ export const me = async (req, res) => {
       });
     }
 
+    if (sessionUser.type === "volunteer") {
+      const volunteer = await volunteerModel.getVolunteerById(sessionUser.volunteer_id);
+      if (!volunteer) {
+        return res.status(401).json({ error: "User not found" });
+      }
+      return res.json({
+        type: "volunteer",
+        volunteer_id: volunteer.volunteer_id,
+        name: volunteer.name,
+        phone: volunteer.phone,
+        email: volunteer.email,
+        picture: volunteer.picture,
+        skills: volunteer.skills,
+        languages: volunteer.languages,
+        availability: volunteer.availability,
+      });
+    }
+
     return res.status(400).json({ error: "Unknown user type" });
   } catch (e) {
+    console.error("Auth me error:", e);
     return res.status(500).json({ error: "Failed to fetch user data" });
   }
 };
 
 export const logout = (req, res) => {
   req.session.destroy(() => {
-    const logoutUrl = new URL(
-      `https://login.microsoftonline.com/${MICROSOFT_TENANT_ID}/oauth2/v2.0/logout`
-    );
-    logoutUrl.searchParams.set("post_logout_redirect_uri", `${BASE_URL}/`);
-    res.redirect(logoutUrl.toString());
+    res.json({ ok: true });
   });
 };

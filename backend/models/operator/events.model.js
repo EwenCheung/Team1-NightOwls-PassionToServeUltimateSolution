@@ -1,9 +1,8 @@
-import { neon } from "@neondatabase/serverless";
-const sql = neon(`${process.env.DATABASE_URL}`);
+import postgres from 'postgres';
+const sql = postgres(process.env.DATABASE_URL);
 import { HttpError } from "../../helpers/HttpError.js";
 import { uploadAndGetUrl } from "../../helpers/uploadFile.js";
 import { parse } from "json2csv";
-import { Form, Submission } from "../forms.model.js";
 import fs from "fs";
 
 export const getEventByOperatorID = async (operator_id, page, numPerPage) => {
@@ -66,9 +65,6 @@ export const updateEvent = async (operatorID, event_id, eventData, file) => {
   }
   if (event[0].operator_id !== operatorID) {
     throw new HttpError(403, "Not your event");
-  }
-  if (eventData.form_id) {
-    eventData.form_id = eventData.form_id.toString();
   }
   const allowUpdateFields = [
     "title",
@@ -289,13 +285,15 @@ export const exportParticipant = async (operatorID, event_id) => {
 
   let formDoc = null;
   if (formId) {
-    formDoc = await Form.findById(formId).lean();
-    if (!formDoc) {
-      throw new HttpError(404, "Form not found for this event");
-    }
+    const [form] = await sql`SELECT * FROM forms WHERE id = ${formId}`;
+    if (!form) throw new HttpError(404, "Form not found for this event");
+    const fields = await sql`
+      SELECT name, label FROM form_fields WHERE form_id = ${formId} ORDER BY sort_order
+    `;
+    formDoc = { ...form, fields };
   }
 
-  const registrationsQuery = `
+  const registrations = await sql`
     SELECT
       beneficiaries.name,
       beneficiaries.email,
@@ -306,11 +304,9 @@ export const exportParticipant = async (operatorID, event_id) => {
     FROM beneficiaries
     JOIN registrations ON beneficiaries.beneficiary_id = registrations.beneficiary_id
     JOIN events ON registrations.event_id = events.event_id
-    WHERE events.event_id = $1
-    ORDER BY registrations.registered_at ASC;
+    WHERE events.event_id = ${event_id}
+    ORDER BY registrations.registered_at ASC
   `;
-
-  const registrations = await sql.query(registrationsQuery, [event_id]);
 
   if (!registrations || registrations.length === 0) {
     throw new HttpError(404, "No participants found for this event");
@@ -320,12 +316,11 @@ export const exportParticipant = async (operatorID, event_id) => {
 
   let responsesById = {};
   if (responseIds.length > 0) {
-    const responseDocs = await Submission.find({
-      _id: { $in: responseIds },
-    }).lean();
-
+    const responseDocs = await sql`
+      SELECT * FROM form_submissions WHERE id = ANY(${responseIds})
+    `;
     responsesById = responseDocs.reduce((acc, resp) => {
-      acc[String(resp._id)] = resp;
+      acc[String(resp.id)] = resp;
       return acc;
     }, {});
   }
@@ -360,7 +355,7 @@ export const exportParticipant = async (operatorID, event_id) => {
       response_id,
     } = row;
 
-    const respDoc = response_id ? responsesById[String(response_id)] : null;
+    const respDoc = response_id != null ? responsesById[String(response_id)] : null;
     const answers = respDoc?.answers || {};
 
     const dataRow = {

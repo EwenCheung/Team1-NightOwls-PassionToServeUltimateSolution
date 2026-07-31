@@ -1,5 +1,5 @@
-import { neon } from "@neondatabase/serverless";
-const sql = neon(process.env.DATABASE_URL);
+import postgres from 'postgres';
+const sql = postgres(process.env.DATABASE_URL);
 import { HttpError } from "../../helpers/HttpError.js";
 
 import { uploadAndGetUrl } from "../../helpers/uploadFile.js";
@@ -26,18 +26,14 @@ export const getProfile = async (operatorID) => {
   return response;
 };
 
-export const updateProfilePg = async (operator_id, file, cbd) => {
+export const updateProfilePg = async (operator_id, file) => {
   const setClauses = [];
   const params = [];
   let i = 1;
 
   if (file) {
     const url = await uploadAndGetUrl(file);
-
     setClauses.push(`picture = '${url}'`);
-  }
-  if (cbd) {
-    setClauses.push(`cbd = '${cbd}'`);
   }
 
   if (setClauses.length === 0) throw new HttpError(400, "No fields to update");

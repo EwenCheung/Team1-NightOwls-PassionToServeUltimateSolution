@@ -1,6 +1,6 @@
-import { neon } from "@neondatabase/serverless";
+import postgres from 'postgres';
 import { HttpError } from "../../helpers/HttpError.js";
-const sql = neon(`${process.env.DATABASE_URL}`);
+const sql = postgres(process.env.DATABASE_URL);
 
 export const getAllAnnouncements = async (page, numPerPage, beneficiaryID) => {
   const offset = numPerPage * (page - 1);
@@ -34,7 +34,7 @@ const [{ total }] = await sql /*sql*/`
       SELECT DISTINCT
         a.*,
         c.name,
-        c.cbd,
+
         c.picture,
         c.email,
         e.poster,
@@ -49,7 +49,7 @@ const [{ total }] = await sql /*sql*/`
       SELECT DISTINCT
         a.*,
         c.name,
-        c.cbd,
+
         c.picture,
         c.email,
         e.poster,
@@ -66,7 +66,7 @@ const [{ total }] = await sql /*sql*/`
       SELECT DISTINCT
         a.*,
         c.name,
-        c.cbd,
+
         c.picture,
         c.email,
         e.poster,
@@ -119,7 +119,6 @@ export const getFollowingAnnouncements = async (
     SELECT
       a.*,
       c.name,
-      c.cbd,
       c.picture,
       c.email,
       f.followed_at,
@@ -170,7 +169,6 @@ export const getRegisteredAnnouncements = async (
     SELECT
       a.*,
       c.name,
-      c.cbd,
       c.picture,
       c.email,
       r.registered_at,

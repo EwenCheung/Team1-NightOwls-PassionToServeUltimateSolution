@@ -2,7 +2,6 @@ import * as eventsModel from "../../models/beneficiary/events.model.js";
 
 const validateQuery = (query) => {
   let {
-    cbd,
     startDate,
     endDate,
     searchWord,
@@ -17,10 +16,6 @@ const validateQuery = (query) => {
   }
   if (isNaN(numPerPage) || numPerPage < 1 || numPerPage > 50) {
     numPerPage = 6;
-  }
-
-  if (cbd && !Array.isArray(cbd)) {
-    cbd = [cbd];
   }
 
   if (filterByFollows) {
@@ -47,7 +42,6 @@ const validateQuery = (query) => {
     }
   }
   return {
-    cbd,
     startDate,
     endDate,
     searchWord,
@@ -75,7 +69,6 @@ export const getEvents = async (req, res) => {
 export const getEventsFiltered = async (req, res) => {
   try {
     const {
-      cbd,
       startDate,
       endDate,
       searchWord,
@@ -85,7 +78,6 @@ export const getEventsFiltered = async (req, res) => {
     } = validateQuery(req.query);
     const beneficiaryID = req.session?.user?.beneficiary_id;
     let results = await eventsModel.getEventsFiltered(
-      cbd,
       startDate,
       endDate,
       beneficiaryID,

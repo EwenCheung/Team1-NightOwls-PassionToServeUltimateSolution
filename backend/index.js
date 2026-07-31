@@ -1,13 +1,12 @@
 import "dotenv/config";
 import express from "express";
-import { neon } from "@neondatabase/serverless";
 
 import { router as beneficiaryRoute } from "./routes/beneficiary/beneficiary.route.js";
-import { router as operatorRoute } from "./routes/operator/operator.route.js";
-import { router as formRoute } from "./routes/forms.route.js";
-import { router as authRoute } from "./routes/auth.route.js";
+import { router as operatorRoute }    from "./routes/operator/operator.route.js";
+import { router as volunteerRoute }   from "./routes/volunteer/volunteer.route.js";
+import { router as formRoute }        from "./routes/forms.route.js";
+import { router as authRoute }        from "./routes/auth.route.js";
 
-import { connectMongo } from "./helpers/mongoose.js";
 import { requireAuth } from "./helpers/requireAuth.js";
 import session from "express-session";
 import cors from "cors";
@@ -16,23 +15,21 @@ const PgSession = pgSimple(session);
 
 const PORT = process.env.PORT || 3000;
 const {
-  MICROSOFT_TENANT_ID = "common",
-  MICROSOFT_CLIENT_ID,
-  MICROSOFT_CLIENT_SECRET,
   BASE_URL,
-  REDIRECT_URI,
   SESSION_SECRET,
+  SUPABASE_URL,
+  SUPABASE_SERVICE_ROLE_KEY,
 } = process.env;
 
-if (
-  !MICROSOFT_CLIENT_ID ||
-  !MICROSOFT_CLIENT_SECRET ||
-  !BASE_URL ||
-  !REDIRECT_URI ||
-  !SESSION_SECRET
-) {
-  console.error("Missing required env vars. Check .env");
+if (!BASE_URL || !SESSION_SECRET || !SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+  console.error(
+    "Missing required env vars: BASE_URL, SESSION_SECRET, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY"
+  );
   process.exit(1);
+}
+
+if (process.env.AUTH_DISABLED === "true" && process.env.NODE_ENV === "production") {
+  throw new Error("AUTH_DISABLED=true cannot be used in production. Aborting.");
 }
 
 const app = express();
@@ -75,12 +72,11 @@ app.use((req, res, next) => {
   if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
 });
-await connectMongo();
-
-app.use("/auth", authRoute);
-app.use("/forms", requireAuth(), formRoute);
+app.use("/auth",       authRoute);
+app.use("/forms",      requireAuth(),            formRoute);
 app.use("/beneficiary", requireAuth("beneficiary"), beneficiaryRoute);
-app.use("/operator", requireAuth("operator"), operatorRoute);
+app.use("/operator",   requireAuth("operator"),  operatorRoute);
+app.use("/volunteer",  requireAuth("volunteer"), volunteerRoute);
 
 // Test Route
 app.get("/api/me", (req, res) => {

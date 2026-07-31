@@ -32,9 +32,8 @@ export const unfollowOperator = async (req, res) => {
 
 export const bulkFollow = async (req, res) => {
   try {
-    const { cbd } = req.body;
     const beneficiaryID = req.session?.user?.beneficiary_id;
-    const results = await followsModel.bulkFollow(beneficiaryID, cbd);
+    const results = await followsModel.bulkFollow(beneficiaryID);
     return res.status(200).json(results);
   } catch (e) {
     if (e.status) {

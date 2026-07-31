@@ -1,7 +1,7 @@
-import { neon } from "@neondatabase/serverless";
+import postgres from 'postgres';
 import { HttpError } from "../../helpers/HttpError.js";
 import { checkOperatorExists } from "../../helpers/checkOperator.js";
-const sql = neon(`${process.env.DATABASE_URL}`);
+const sql = postgres(process.env.DATABASE_URL);
 
 export const followOperator = async (beneficiaryID, operatorID) => {
   await checkOperatorExists(operatorID);
@@ -36,16 +36,7 @@ export const unfollowOperator = async (beneficiaryID, operatorID) => {
   return { success: true };
 };
 
-export const bulkFollow = async (beneficiaryID, cbd) => {
-  if (!cbd) return { success: true, inserted: 0 };
-  const inserted = await sql`
-    INSERT INTO follows (beneficiary_id, operator_id)
-    SELECT ${beneficiaryID}, c.operator_id
-    FROM operators c
-    WHERE c.cbd = ${cbd}`;
-
-  return {
-    success: true,
-    inserted: inserted.length,
-  };
+export const bulkFollow = async (_beneficiaryID, _cbd) => {
+  // CBD-based bulk-follow removed — operators no longer have a cbd column
+  return { success: true, inserted: 0 };
 };

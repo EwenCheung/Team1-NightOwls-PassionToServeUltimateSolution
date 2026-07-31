@@ -1,5 +1,5 @@
-import { neon } from "@neondatabase/serverless";
-const sql = neon(process.env.DATABASE_URL);
+import postgres from 'postgres';
+const sql = postgres(process.env.DATABASE_URL);
 import { uploadAndGetUrl } from "../../helpers/uploadFile.js";
 
 export const getProfilePg = async (beneficiary_id) => {
@@ -36,7 +36,6 @@ export const getRegistrationsByBeneficiary = async (beneficiaryID) => {
           c.operator_id as operator_id,
           c.name as operator_name,
           c.email as operator_email,
-          c.cbd as cbd,
           f.favourited_at AS favourited_at,
           fo.followed_at AS followed_at
         FROM registrations r
@@ -121,7 +120,6 @@ export const getFavouritesByBeneficiary = async (beneficiaryID) => {
           c.operator_id as operator_id,
           c.name as operator_name,
           c.email as operator_email,
-          c.cbd as cbd,
           fo.followed_at AS followed_at
         FROM favourites f
         JOIN beneficiaries s ON s.beneficiary_id = f.beneficiary_id

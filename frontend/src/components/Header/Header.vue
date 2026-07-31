@@ -179,7 +179,7 @@
 import { ref, onMounted, onBeforeUnmount, computed } from 'vue';
 import { useAuth } from '@/composables/useAuth';
 
-const { displayName, avatarUrl, role } = useAuth();
+const { displayName, avatarUrl, role, logout } = useAuth();
 
 const props = defineProps({
   showLogo:           { type: Boolean, default: true },
@@ -195,27 +195,28 @@ const navItems = computed(() => {
     { name: 'Announcement', href: '/announcement'},
   ];
 
-  if(role.value === 'operator'){
-    return base.map(n => {
-      if(n.name === 'Home'){
-        return { name:'Home', href:'/operator'}
-      }
-      if(n.name === 'Event Calendar'){
-        return { name:'My Events', href:'/operatorevents'}
-      }
-      if(n.name === 'My Calendar'){
-        return { name:'Event Calendar', href:'/operatorcalendar'}
-      }
-      if(n.name === 'Announcement'){
-        return { name: 'Announcement', href:'/operatorannouncement'}
-      }
-      return n;
-    });
+  if (role.value === 'operator') {
+    return [
+      { name: 'Home',         href: '/operator' },
+      { name: 'My Events',    href: '/operatorevents' },
+      { name: 'Event Calendar', href: '/operatorcalendar' },
+      { name: 'Announcement', href: '/operatorannouncement' },
+    ];
+  }
+  if (role.value === 'volunteer') {
+    return [
+      { name: 'Opportunities', href: '/volunteer/opportunities' },
+      { name: 'My Shifts',     href: '/volunteer/shifts' },
+      { name: 'Hours & Certs', href: '/volunteer/certificates' },
+      { name: 'My Profile',    href: '/volunteer/portal' },
+    ];
   }
   return base;
 })
 const homeHref = computed(() => {
-  return role.value === 'operator' ? '/operator' : '/home'
+  if (role.value === 'operator')  return '/operator'
+  if (role.value === 'volunteer') return '/volunteer/opportunities'
+  return '/home'
 })
 const profileHref = computed(() => {
   const base = [
@@ -226,6 +227,11 @@ const profileHref = computed(() => {
   if (role.value === 'operator') {
     return base.map(item =>
       item.id === 'profile' ? { ...item, href: '/operatordashboard' } : item
+    );
+  }
+  if (role.value === 'volunteer') {
+    return base.map(item =>
+      item.id === 'profile' ? { ...item, href: '/volunteer/portal' } : item
     );
   }
   return base;
@@ -241,10 +247,11 @@ const profileBtn  = ref(null);
 const profileMenu = ref(null);
 const api = import.meta.env.VITE_API_URL;
 
-
-function handleAction(item){
+async function handleAction(item) {
   if (item.onClick === 'logout') {
-    window.location.href = `${api}/auth/logout`;
+    await logout();
+    await fetch(`${api}/auth/logout`, { credentials: 'include' }).catch(() => {});
+    window.location.href = '/';
     return;
   }
   if (item.onClick) emit('action', item.onClick);

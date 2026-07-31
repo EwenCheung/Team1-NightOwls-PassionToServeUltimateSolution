@@ -40,10 +40,13 @@
               />
             </div>
             <div class="flex flex-col sm:flex-row gap-3 sm:gap-4 md:gap-6 mt-4 sm:mt-6 md:mt-8 opacity-0 translate-y-8 animate-fadeIn delay-2100 justify-center items-center first-section-buttons w-full max-w-md sm:max-w-none px-4 sm:px-0" style="pointer-events: auto;">
-              <button @click="loginBeneficiary" class="rounded-xl bg-purple-600 text-white hover:bg-purple-700 transition-colors w-full sm:w-40 md:w-44 lg:w-48 px-4 py-2.5 sm:py-3 font-medium text-sm sm:text-base floating">
+              <button @click="showBeneficiaryModal = true" class="rounded-xl bg-purple-600 text-white hover:bg-purple-700 transition-colors w-full sm:w-40 md:w-44 lg:w-48 px-4 py-2.5 sm:py-3 font-medium text-sm sm:text-base floating">
                 Beneficiary Login
               </button>
-              <button @click="loginOperator" class="rounded-xl bg-white text-purple-600 border border-purple-600 hover:bg-purple-50 transition-colors w-full sm:w-40 md:w-44 lg:w-48 px-4 py-2.5 sm:py-3 font-medium text-sm sm:text-base floating">
+              <button @click="showVolunteerModal = true" class="rounded-xl bg-purple-100 text-purple-700 border border-purple-300 hover:bg-purple-200 transition-colors w-full sm:w-40 md:w-44 lg:w-48 px-4 py-2.5 sm:py-3 font-medium text-sm sm:text-base floating">
+                Volunteer Login
+              </button>
+              <button @click="showOperatorModal = true" class="rounded-xl bg-white text-purple-600 border border-purple-600 hover:bg-purple-50 transition-colors w-full sm:w-40 md:w-44 lg:w-48 px-4 py-2.5 sm:py-3 font-medium text-sm sm:text-base floating">
                 Operator Login
               </button>
             </div>
@@ -108,9 +111,6 @@
           </div>
           <div class="text-2xl sm:text-3xl md:text-4xl 2xl:text-5xl font-medium reveal-element my-4 sm:my-6 md:my-8 pb-5 sm:pb-10 md:pb-20 text-center md:text-left px-2">
             and sign up for events in just a few clicks.
-          </div>
-          <div class="flex justify-center md:justify-end px-2 sm:px-6 md:px-10 mb-4 sm:mb-6 md:mb-10 reveal-element">
-            <img :src="Kayong" class="max-w-[200px]"><img :src="Kyong" class="max-w-[200px]">
           </div>
         </div>
       </section>
@@ -210,11 +210,189 @@
     </div>
   </div>
   </div>
+
+  <!-- Beneficiary Login Modal -->
+  <Teleport to="body">
+    <div v-if="showBeneficiaryModal" class="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 px-4" @click.self="closeBeneficiaryModal">
+      <div class="bg-white rounded-2xl shadow-xl p-6 w-full max-w-sm">
+        <h2 class="text-xl font-bold text-gray-900 mb-1">Beneficiary Login</h2>
+        <p class="text-sm text-gray-500 mb-5">Sign in with your phone number</p>
+
+        <!-- Step 1: phone input -->
+        <div v-if="benefStep === 1">
+          <label class="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
+          <input
+            v-model="benefPhone"
+            type="tel"
+            placeholder="+6591234567"
+            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+            @keydown.enter="sendOtp"
+          />
+          <p class="text-xs text-gray-400 mt-1">Use E.164 format, e.g. +6591234567</p>
+          <p v-if="benefError" class="text-red-500 text-sm mt-2">{{ benefError }}</p>
+          <div class="flex gap-3 mt-4">
+            <button @click="closeBeneficiaryModal" class="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Cancel</button>
+            <button @click="sendOtp" :disabled="benefLoading" class="flex-1 rounded-lg bg-purple-600 text-white px-4 py-2 text-sm font-medium hover:bg-purple-700 disabled:opacity-50">
+              {{ benefLoading ? 'Sending…' : 'Send OTP' }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 2: OTP input -->
+        <div v-if="benefStep === 2">
+          <p class="text-sm text-gray-600 mb-3">We sent a code to <strong>{{ benefPhone }}</strong></p>
+          <label class="block text-sm font-medium text-gray-700 mb-1">One-Time Password</label>
+          <input
+            v-model="benefOtp"
+            type="text"
+            inputmode="numeric"
+            maxlength="6"
+            placeholder="123456"
+            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+            @keydown.enter="verifyBeneficiaryOtp"
+          />
+          <p v-if="benefError" class="text-red-500 text-sm mt-2">{{ benefError }}</p>
+          <div class="flex gap-3 mt-4">
+            <button @click="benefStep = 1" class="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Back</button>
+            <button @click="verifyBeneficiaryOtp" :disabled="benefLoading" class="flex-1 rounded-lg bg-purple-600 text-white px-4 py-2 text-sm font-medium hover:bg-purple-700 disabled:opacity-50">
+              {{ benefLoading ? 'Verifying…' : 'Verify' }}
+            </button>
+          </div>
+          <button @click="sendOtp" class="mt-3 w-full text-xs text-purple-600 hover:underline">Resend OTP</button>
+        </div>
+      </div>
+    </div>
+  </Teleport>
+
+  <!-- Volunteer Login Modal -->
+  <Teleport to="body">
+    <div v-if="showVolunteerModal" class="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 px-4" @click.self="closeVolunteerModal">
+      <div class="bg-white rounded-2xl shadow-xl p-6 w-full max-w-sm">
+        <h2 class="text-xl font-bold text-gray-900 mb-1">Volunteer Login</h2>
+        <p class="text-sm text-gray-500 mb-5">Sign in with your phone number</p>
+
+        <div v-if="volStep === 1">
+          <label class="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
+          <input
+            v-model="volPhone"
+            type="tel"
+            placeholder="+6591234567"
+            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+            @keydown.enter="sendVolOtp"
+          />
+          <p class="text-xs text-gray-400 mt-1">Use E.164 format, e.g. +6591234567</p>
+          <p v-if="volError" class="text-red-500 text-sm mt-2">{{ volError }}</p>
+          <div class="flex gap-3 mt-4">
+            <button @click="closeVolunteerModal" class="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Cancel</button>
+            <button @click="sendVolOtp" :disabled="volLoading" class="flex-1 rounded-lg bg-purple-600 text-white px-4 py-2 text-sm font-medium hover:bg-purple-700 disabled:opacity-50">
+              {{ volLoading ? 'Sending…' : 'Send OTP' }}
+            </button>
+          </div>
+        </div>
+
+        <div v-if="volStep === 2">
+          <p class="text-sm text-gray-600 mb-3">We sent a code to <strong>{{ volPhone }}</strong></p>
+          <label class="block text-sm font-medium text-gray-700 mb-1">One-Time Password</label>
+          <input
+            v-model="volOtp"
+            type="text"
+            inputmode="numeric"
+            maxlength="6"
+            placeholder="123456"
+            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+            @keydown.enter="verifyVolOtp"
+          />
+          <p v-if="volError" class="text-red-500 text-sm mt-2">{{ volError }}</p>
+          <div class="flex gap-3 mt-4">
+            <button @click="volStep = 1" class="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Back</button>
+            <button @click="verifyVolOtp" :disabled="volLoading" class="flex-1 rounded-lg bg-purple-600 text-white px-4 py-2 text-sm font-medium hover:bg-purple-700 disabled:opacity-50">
+              {{ volLoading ? 'Verifying…' : 'Verify' }}
+            </button>
+          </div>
+          <button @click="sendVolOtp" class="mt-3 w-full text-xs text-purple-600 hover:underline">Resend OTP</button>
+        </div>
+      </div>
+    </div>
+  </Teleport>
+
+  <!-- Operator Login Modal -->
+  <Teleport to="body">
+    <div v-if="showOperatorModal" class="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 px-4" @click.self="closeOperatorModal">
+      <div class="bg-white rounded-2xl shadow-xl p-6 w-full max-w-sm">
+        <h2 class="text-xl font-bold text-gray-900 mb-4">Operator Login</h2>
+
+        <!-- Tabs -->
+        <div class="flex rounded-lg overflow-hidden border border-gray-200 mb-5">
+          <button
+            @click="operatorTab = 'signin'"
+            :class="['flex-1 py-2 text-sm font-medium transition', operatorTab === 'signin' ? 'bg-purple-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50']"
+          >Sign In</button>
+          <button
+            @click="operatorTab = 'register'"
+            :class="['flex-1 py-2 text-sm font-medium transition', operatorTab === 'register' ? 'bg-purple-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50']"
+          >Register</button>
+        </div>
+
+        <!-- Sign In tab -->
+        <div v-if="operatorTab === 'signin'">
+          <div class="mb-3">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+            <input v-model="opEmail" type="email" placeholder="you@example.com"
+              class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+              @keydown.enter="operatorSignIn" />
+          </div>
+          <div class="mb-1">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+            <input v-model="opPassword" type="password" placeholder="••••••••"
+              class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+              @keydown.enter="operatorSignIn" />
+          </div>
+          <p v-if="opError" class="text-red-500 text-sm mt-2">{{ opError }}</p>
+          <p v-if="opMessage" class="text-green-600 text-sm mt-2">{{ opMessage }}</p>
+          <div class="flex gap-3 mt-4">
+            <button @click="closeOperatorModal" class="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Cancel</button>
+            <button @click="operatorSignIn" :disabled="opLoading" class="flex-1 rounded-lg bg-purple-600 text-white px-4 py-2 text-sm font-medium hover:bg-purple-700 disabled:opacity-50">
+              {{ opLoading ? 'Signing in…' : 'Sign In' }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Register tab -->
+        <div v-if="operatorTab === 'register'">
+          <div class="mb-3">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+            <input v-model="opName" type="text" placeholder="Jane Doe"
+              class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
+          </div>
+          <div class="mb-3">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+            <input v-model="opEmail" type="email" placeholder="you@example.com"
+              class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
+          </div>
+          <div class="mb-1">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+            <input v-model="opPassword" type="password" placeholder="At least 6 characters"
+              class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+              @keydown.enter="operatorRegister" />
+          </div>
+          <p v-if="opError" class="text-red-500 text-sm mt-2">{{ opError }}</p>
+          <p v-if="opMessage" class="text-green-600 text-sm mt-2">{{ opMessage }}</p>
+          <div class="flex gap-3 mt-4">
+            <button @click="closeOperatorModal" class="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Cancel</button>
+            <button @click="operatorRegister" :disabled="opLoading" class="flex-1 rounded-lg bg-purple-600 text-white px-4 py-2 text-sm font-medium hover:bg-purple-700 disabled:opacity-50">
+              {{ opLoading ? 'Registering…' : 'Register' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </Teleport>
 </template>
 
 <script setup>
 import Header from "../components/Header/Header.vue"
 import { ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { useRouter } from 'vue-router'
 import gsap from "gsap"
 import ScrollTrigger from "gsap/ScrollTrigger"
 import ScrollSmoother from "gsap/ScrollSmoother"
@@ -229,10 +407,14 @@ import Date14 from "@/assets/Date14.png"
 import Date16 from "@/assets/Date16.png"
 import Date29 from "@/assets/Date29.png"
 import CalendarLogin from "@/assets/CalendarLogin.png"
-import Kayong from "@/assets/Kayong.png"
-import Kyong from "@/assets/Kyong.png"
+import { supabase } from '@/lib/supabase.js'
+import { useAuth } from '@/composables/useAuth'
+import { apiClient } from '@/utils/api'
 
 gsap.registerPlugin(ScrollTrigger, ScrollSmoother)
+
+const router = useRouter()
+const { refresh: refreshAuth } = useAuth()
 
 const frame2 = ref(null)
 const frame3 = ref(null)
@@ -241,10 +423,201 @@ const date1 = ref(null)
 const date14 = ref(null)
 const date16 = ref(null)
 const date29 = ref(null)
-const api = import.meta.env.VITE_API_URL;
 
-const loginBeneficiary = () => (window.location.href = `${api}/auth/login/beneficiary`);
-const loginOperator    = () => (window.location.href = `${api}/auth/login/operator`);
+// ── Beneficiary modal ──────────────────────────────────────────────────────
+const showBeneficiaryModal = ref(false)
+const benefStep   = ref(1)
+const benefPhone  = ref('')
+const benefOtp    = ref('')
+const benefError  = ref('')
+const benefLoading = ref(false)
+
+function closeBeneficiaryModal() {
+  showBeneficiaryModal.value = false
+  benefStep.value = 1
+  benefPhone.value = ''
+  benefOtp.value = ''
+  benefError.value = ''
+}
+
+async function sendOtp() {
+  benefError.value = ''
+  if (!benefPhone.value.trim()) {
+    benefError.value = 'Please enter your phone number.'
+    return
+  }
+  benefLoading.value = true
+  try {
+    const { error } = await supabase.auth.signInWithOtp({ phone: benefPhone.value.trim() })
+    if (error) throw error
+    benefStep.value = 2
+  } catch (e) {
+    benefError.value = e.message || 'Failed to send OTP. Check the phone number format.'
+  } finally {
+    benefLoading.value = false
+  }
+}
+
+async function verifyBeneficiaryOtp() {
+  benefError.value = ''
+  if (!benefOtp.value.trim()) {
+    benefError.value = 'Please enter the OTP.'
+    return
+  }
+  benefLoading.value = true
+  try {
+    const { data, error } = await supabase.auth.verifyOtp({
+      phone: benefPhone.value.trim(),
+      token: benefOtp.value.trim(),
+      type: 'sms',
+    })
+    if (error) throw error
+    const token = data.session?.access_token
+    if (!token) throw new Error('No session returned after OTP verification.')
+    await apiClient.post('/auth/verify', { supabaseToken: token, role: 'beneficiary' })
+    await refreshAuth()
+    closeBeneficiaryModal()
+    router.push('/home')
+  } catch (e) {
+    benefError.value = e.message || 'OTP verification failed. Please try again.'
+  } finally {
+    benefLoading.value = false
+  }
+}
+
+// ── Volunteer modal (same OTP flow, role: 'volunteer') ────────────────────
+const showVolunteerModal = ref(false)
+const volStep    = ref(1)
+const volPhone   = ref('')
+const volOtp     = ref('')
+const volError   = ref('')
+const volLoading = ref(false)
+
+function closeVolunteerModal() {
+  showVolunteerModal.value = false
+  volStep.value = 1
+  volPhone.value = ''
+  volOtp.value = ''
+  volError.value = ''
+}
+
+async function sendVolOtp() {
+  volError.value = ''
+  if (!volPhone.value.trim()) { volError.value = 'Please enter your phone number.'; return }
+  volLoading.value = true
+  try {
+    const { error } = await supabase.auth.signInWithOtp({ phone: volPhone.value.trim() })
+    if (error) throw error
+    volStep.value = 2
+  } catch (e) {
+    volError.value = e.message || 'Failed to send OTP. Check the phone number format.'
+  } finally {
+    volLoading.value = false
+  }
+}
+
+async function verifyVolOtp() {
+  volError.value = ''
+  if (!volOtp.value.trim()) { volError.value = 'Please enter the OTP.'; return }
+  volLoading.value = true
+  try {
+    const { data, error } = await supabase.auth.verifyOtp({
+      phone: volPhone.value.trim(),
+      token: volOtp.value.trim(),
+      type: 'sms',
+    })
+    if (error) throw error
+    const token = data.session?.access_token
+    if (!token) throw new Error('No session returned after OTP verification.')
+    await apiClient.post('/auth/verify', { supabaseToken: token, role: 'volunteer' })
+    await refreshAuth()
+    closeVolunteerModal()
+    router.push('/volunteer/opportunities')
+  } catch (e) {
+    volError.value = e.message || 'OTP verification failed. Please try again.'
+  } finally {
+    volLoading.value = false
+  }
+}
+
+// ── Operator modal ─────────────────────────────────────────────────────────
+const showOperatorModal = ref(false)
+const operatorTab = ref('signin')
+const opEmail    = ref('')
+const opPassword = ref('')
+const opName     = ref('')
+const opError    = ref('')
+const opMessage  = ref('')
+const opLoading  = ref(false)
+
+function closeOperatorModal() {
+  showOperatorModal.value = false
+  operatorTab.value = 'signin'
+  opEmail.value = ''
+  opPassword.value = ''
+  opName.value = ''
+  opError.value = ''
+  opMessage.value = ''
+}
+
+async function operatorSignIn() {
+  opError.value = ''
+  opMessage.value = ''
+  if (!opEmail.value || !opPassword.value) {
+    opError.value = 'Email and password are required.'
+    return
+  }
+  opLoading.value = true
+  try {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: opEmail.value.trim(),
+      password: opPassword.value,
+    })
+    if (error) throw error
+    const token = data.session?.access_token
+    if (!token) throw new Error('No session returned.')
+    await apiClient.post('/auth/verify', { supabaseToken: token, role: 'operator' })
+    await refreshAuth()
+    closeOperatorModal()
+    router.push('/operator')
+  } catch (e) {
+    opError.value = e.message || 'Sign in failed. Check your credentials.'
+  } finally {
+    opLoading.value = false
+  }
+}
+
+async function operatorRegister() {
+  opError.value = ''
+  opMessage.value = ''
+  if (!opName.value || !opEmail.value || !opPassword.value) {
+    opError.value = 'All fields are required.'
+    return
+  }
+  opLoading.value = true
+  try {
+    const { data, error } = await supabase.auth.signUp({
+      email: opEmail.value.trim(),
+      password: opPassword.value,
+      options: { data: { full_name: opName.value.trim() } },
+    })
+    if (error) throw error
+    if (data.session) {
+      const token = data.session.access_token
+      await apiClient.post('/auth/verify', { supabaseToken: token, role: 'operator' })
+      await refreshAuth()
+      closeOperatorModal()
+      router.push('/operator')
+    } else {
+      opMessage.value = 'Account created! Check your email to confirm, then sign in.'
+      operatorTab.value = 'signin'
+    }
+  } catch (e) {
+    opError.value = e.message || 'Registration failed. Please try again.'
+  } finally {
+    opLoading.value = false
+  }
+}
 
 const isScrollingToTop = ref(false)
 

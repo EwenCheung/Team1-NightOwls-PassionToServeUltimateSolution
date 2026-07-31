@@ -1,5 +1,5 @@
-import { neon } from "@neondatabase/serverless";
-const sql = neon(`${process.env.DATABASE_URL}`);
+import postgres from 'postgres';
+const sql = postgres(process.env.DATABASE_URL);
 import { HttpError } from "../../helpers/HttpError.js";
 
 export const postAnnouncement = async (
@@ -122,7 +122,7 @@ export const getOperatorAnnouncements = async (page, numPerPage, operatorID) => 
     SELECT
       a.*,
       c.name,
-      c.cbd,
+
       c.picture,
       c.email,
       e.poster,

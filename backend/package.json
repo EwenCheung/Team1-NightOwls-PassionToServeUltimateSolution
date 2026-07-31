@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.907.0",
-    "@neondatabase/serverless": "^1.0.1",
+    "@supabase/supabase-js": "^2.49.4",
     "connect-pg-simple": "^10.0.0",
     "cors": "^2.8.5",
     "dotenv": "^17.2.2",
@@ -20,12 +20,12 @@
     "json2csv": "^6.0.0-alpha.2",
     "luxon": "^3.7.2",
     "mongodb": "^6.20.0",
-    "mongoose": "^8.19.2",
     "multer": "^2.0.2",
     "node-fetch": "^3.3.2",
     "node-ical": "^0.20.1",
     "nodemon": "^3.1.10",
     "pg": "^8.16.3",
+    "postgres": "^3.4.9",
     "uuid": "^11.1.0"
   }
 }

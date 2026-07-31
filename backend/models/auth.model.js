@@ -1,87 +1,42 @@
-import crypto from "node:crypto";
-import { v4 as uuid } from "uuid";
-import "dotenv/config";
-const sql = neon(process.env.DATABASE_URL);
-import { neon } from "@neondatabase/serverless";
+import { createClient } from '@supabase/supabase-js';
+import postgres from 'postgres';
 
-const {
-  MICROSOFT_TENANT_ID = "common",
-  MICROSOFT_CLIENT_ID,
-  MICROSOFT_CLIENT_SECRET,
-  REDIRECT_URI,
-} = process.env;
+const sql = postgres(process.env.DATABASE_URL);
 
-export const b64url = (buf) =>
-  buf
-    .toString("base64")
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/g, "");
+const supabase = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_SERVICE_ROLE_KEY
+);
 
-export function buildAuthUrl(req) {
-  // CSRF + replay protection
-  const state = uuid();
-  const nonce = b64url(crypto.randomBytes(16));
-
-  // Store in session to validate later
-  req.session.oauth_state = state;
-  req.session.oauth_nonce = nonce;
-
-  const params = new URLSearchParams({
-    client_id: MICROSOFT_CLIENT_ID,
-    response_type: "code",
-    redirect_uri: REDIRECT_URI,
-    response_mode: "query",
-    scope: "openid profile email offline_access User.Read",
-    state,
-    nonce,
-  });
-
-  return `https://login.microsoftonline.com/${MICROSOFT_TENANT_ID}/oauth2/v2.0/authorize?${params.toString()}`;
-}
-
-export async function exchangeCodeForTokens(code) {
-  const params = new URLSearchParams({
-    client_id: MICROSOFT_CLIENT_ID,
-    client_secret: MICROSOFT_CLIENT_SECRET,
-    grant_type: "authorization_code",
-    code,
-    redirect_uri: REDIRECT_URI,
-  });
-
-  const resp = await fetch(
-    `https://login.microsoftonline.com/${MICROSOFT_TENANT_ID}/oauth2/v2.0/token`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: params.toString(),
-    }
-  );
-
-  if (!resp.ok) {
-    const err = await resp.text();
-    throw new Error(`Token exchange failed: ${resp.status} ${err}`);
+export async function verifySupabaseToken(token) {
+  const { data, error } = await supabase.auth.getUser(token);
+  if (error || !data?.user) {
+    throw new Error(error?.message || 'Invalid or expired token');
   }
-  return resp.json();
+  return data.user; // { id, email, phone, user_metadata, ... }
 }
 
-export async function fetchGraphMe(accessToken) {
-  const resp = await fetch("https://graph.microsoft.com/v1.0/me", {
-    headers: { Authorization: `Bearer ${accessToken}` },
-  });
-  if (!resp.ok) throw new Error(`Graph /me failed: ${resp.status}`);
-  return resp.json();
-}
-
-export async function upsertOperatorFromMicrosoft({ email, name }) {
-  const cbd = "";
-  const rows = await sql/*sql*/ `
-    INSERT INTO operators (name, email, cbd, created_at, updated_at)
-    VALUES (${name}, ${email}, ${cbd},NOW(), NOW())
+export async function upsertOrGetOperator({ email, name }) {
+  const rows = await sql`
+    INSERT INTO operators (email, name, created_at, updated_at)
+    VALUES (${email}, ${name}, NOW(), NOW())
     ON CONFLICT (email) DO UPDATE
-      SET name = EXCLUDED.name,
+      SET name       = COALESCE(EXCLUDED.name, operators.name),
           updated_at = NOW()
-    RETURNING operator_id, name, email, picture, created_at, updated_at, (xmax = 0) AS is_new;
+    RETURNING operator_id, email, name, picture, created_at, updated_at,
+              (xmax = 0) AS is_new;
+  `;
+  return rows[0];
+}
+
+export async function upsertOrGetVolunteer({ phone }) {
+  const rows = await sql`
+    INSERT INTO volunteers (phone, created_at, updated_at)
+    VALUES (${phone}, NOW(), NOW())
+    ON CONFLICT (phone) DO UPDATE
+      SET updated_at = NOW()
+    RETURNING volunteer_id, phone, name, email, skills, languages, availability,
+              picture, created_at, updated_at, (xmax = 0) AS is_new;
   `;
   return rows[0];
 }

@@ -2,7 +2,15 @@ import { ref, computed } from 'vue'
 import { apiClient } from '@/utils/api'
 import defaultAvatar from '@/assets/profile_picture.png'
 
-const user = ref(null);
+const AUTH_DISABLED = import.meta.env.VITE_AUTH_DISABLED === 'true'
+const DEV_ROLE = import.meta.env.VITE_AUTH_ROLE || 'beneficiary'
+const DEV_USERS = {
+  beneficiary: { type: 'beneficiary', role: 'beneficiary', beneficiary_id: 0, phone: '+6500000000', name: 'Dev Beneficiary' },
+  operator:    { type: 'operator',    role: 'operator',    operator_id: 0,    email: 'dev@example.com', name: 'Dev Operator' },
+  volunteer:   { type: 'volunteer',   role: 'volunteer',   volunteer_id: 0,   phone: '+6500000001', name: 'Dev Volunteer' },
+}
+
+const user = ref(AUTH_DISABLED ? (DEV_USERS[DEV_ROLE] ?? DEV_USERS.beneficiary) : null);
 const loading = ref(false);
 const error = ref(null);
 let loadPromise = null;
@@ -62,7 +70,9 @@ function clearCache() {
   }
 }
 
-function logout() {
+async function logout() {
+  const { supabase } = await import('@/lib/supabase.js');
+  await supabase.auth.signOut().catch(() => {});
   user.value = null;
   error.value = null;
   clearCache();
@@ -77,6 +87,7 @@ function updateAvatar(newPictureUrl) {
 }
 
 async function loadOnce() {
+  if (AUTH_DISABLED) return user.value;
   if (user.value || loading.value) return loadPromise;
 
   const cachedUser = loadFromCache();
@@ -103,6 +114,7 @@ async function loadOnce() {
 }
 
 async function refresh() {
+  if (AUTH_DISABLED) return user.value;
   loading.value = true;
   error.value = null;
 

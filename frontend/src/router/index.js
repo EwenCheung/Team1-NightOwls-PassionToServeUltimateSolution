@@ -3,11 +3,11 @@ import { useAuth } from '@/composables/useAuth'
 import { apiClient } from '@/utils/api'
 
 import Login from '@/pages/Login.vue'
-import PersonalCalendar from '@/pages/PersonalCalendar.vue'
-import Home from '@/pages/Home.vue'
-import EventCalendar from '@/pages/EventCalendar.vue'
-import Profile from '@/pages/Profile.vue'
-import Announcement from '@/pages/Announcement.vue'
+import PersonalCalendar from '@/pages/Beneficiary/PersonalCalendar.vue'
+import Home from '@/pages/Beneficiary/Home.vue'
+import EventCalendar from '@/pages/Beneficiary/EventCalendar.vue'
+import Profile from '@/pages/Beneficiary/Profile.vue'
+import Announcement from '@/pages/Beneficiary/Announcement.vue'
 import Dashboard from '@/pages/Operator/Dashboard.vue'
 import Operators from '@/pages/Operator/Operators.vue'
 import OperatorAnnouncement from '@/pages/Operator/Announcements.vue'
@@ -15,6 +15,10 @@ import OperatorAttendance from '@/pages/Operator/AttendanceTaking.vue'
 import OperatorEvents from '@/pages/Operator/Events.vue'
 import ViewResponse from '@/pages/Operator/ViewResponse.vue'
 import OperatorCalendar from '@/pages/Operator/Calendar.vue'
+import VolunteerPortal from '@/pages/Volunteer/Portal.vue'
+import VolunteerOpportunities from '@/pages/Volunteer/OpportunityBrowser.vue'
+import VolunteerShifts from '@/pages/Volunteer/MyShifts.vue'
+import VolunteerCertificates from '@/pages/Volunteer/HoursCertificates.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -82,16 +86,43 @@ const router = createRouter({
       component: ViewResponse,
       meta: { requiresAuth: true, role: 'operator' },
     },
+    {
+      path: '/volunteer',
+      redirect: { name: 'volunteeropportunities' },
+    },
+    {
+      path: '/volunteer/portal',
+      name: 'volunteerportal',
+      component: VolunteerPortal,
+      meta: { requiresAuth: true, role: 'volunteer' },
+    },
+    {
+      path: '/volunteer/opportunities',
+      name: 'volunteeropportunities',
+      component: VolunteerOpportunities,
+      meta: { requiresAuth: true, role: 'volunteer' },
+    },
+    {
+      path: '/volunteer/shifts',
+      name: 'volunteershifts',
+      component: VolunteerShifts,
+      meta: { requiresAuth: true, role: 'volunteer' },
+    },
+    {
+      path: '/volunteer/certificates',
+      name: 'volunteercertificates',
+      component: VolunteerCertificates,
+      meta: { requiresAuth: true, role: 'volunteer' },
+    },
   ],
 })
 
 const roleLanding = (role) => {
   switch (role) {
-    case 'operator':
-      return { name: 'operatordashboard' }
+    case 'operator':    return { name: 'operatordashboard' }
+    case 'volunteer':   return { name: 'volunteeropportunities' }
     case 'beneficiary':
-    default:
-      return { name: 'home' }
+    default:            return { name: 'home' }
   }
 }
 router.beforeEach(async (to) => {

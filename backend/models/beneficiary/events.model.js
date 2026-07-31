@@ -1,5 +1,5 @@
-import { neon } from "@neondatabase/serverless";
-const sql = neon(`${process.env.DATABASE_URL}`);
+import postgres from 'postgres';
+const sql = postgres(process.env.DATABASE_URL);
 import { HttpError } from "../../helpers/HttpError.js";
 
 export const getEvents = async (page, numPerPage, beneficiaryID) => {
@@ -30,7 +30,7 @@ export const getEvents = async (page, numPerPage, beneficiaryID) => {
       e.num_favourites,
       e.form_id,
       c.name,
-      c.cbd,
+
       c.picture,
       c.email,
       fl.beneficiary_id AS followed_beneficiary_id,
@@ -60,7 +60,6 @@ export const getEvents = async (page, numPerPage, beneficiaryID) => {
 };
 
 export const getEventsFiltered = async (
-  cbd,
   startDate,
   endDate,
   beneficiaryID,
@@ -72,16 +71,6 @@ export const getEventsFiltered = async (
   const whereClauses = [`e.end_ts >= CURRENT_DATE`];
   const params = [];
   let i = 1;
-
-  if (cbd && cbd.length > 0) {
-    const cbdClauses = [];
-    for (let j = 0; j < cbd.length; j++) {
-      cbdClauses.push(`c.cbd = $${i}`);
-      params.push(cbd[j]);
-      i++;
-    }
-    whereClauses.push(`(${cbdClauses.join(" OR ")})`);
-  }
 
   if (startDate && endDate) {
     whereClauses.push(`
@@ -151,7 +140,7 @@ export const getEventsFiltered = async (
       e.num_favourites,
       e.form_id,
       c.name,
-      c.cbd,
+
       c.picture,
       c.email,
       fl.beneficiary_id AS followed_beneficiary_id,
@@ -321,7 +310,7 @@ export const getEventCalendarByMonth = async (year, month) => {
       COALESCE(e.subheader, e.description) AS description,
       e.start_ts,
       e.end_ts,
-      c.cbd,
+
       c.operator_id
     FROM events e
     JOIN operators c ON c.operator_id = e.operator_id

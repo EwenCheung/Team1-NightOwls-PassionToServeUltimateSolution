@@ -1,35 +1,32 @@
 import crypto from "crypto";
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import { createClient } from "@supabase/supabase-js";
 
-if (!process.env.AWS_REGION) {
-  throw new Error("Missing required environment variable: AWS_REGION");
-}
-if (!process.env.S3_BUCKET) {
-  throw new Error("Missing required environment variable: S3_BUCKET");
-}
-const s3 = new S3Client({ region: process.env.AWS_REGION });
+const supabase = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_SERVICE_ROLE_KEY
+);
+const BUCKET = process.env.SUPABASE_STORAGE_BUCKET || "uploads";
 
 export async function uploadAndGetUrl(file) {
   const { buffer, originalname, mimetype } = file;
-  const ext =
-    originalname && originalname.includes(".")
-      ? "." + originalname.split(".").pop()
-      : "";
-  const key = `public/${Date.now()}-${crypto
-    .randomBytes(8)
-    .toString("hex")}${ext}`;
+  const ext = originalname?.includes(".")
+    ? "." + originalname.split(".").pop()
+    : "";
+  const key = `${Date.now()}-${crypto.randomBytes(8).toString("hex")}${ext}`;
 
-  await s3.send(
-    new PutObjectCommand({
-      Bucket: process.env.S3_BUCKET,
-      Key: key,
-      Body: buffer,
-      ContentType: mimetype,
-      CacheControl: "public, max-age=31536000, immutable",
-    })
-  );
+  const { error } = await supabase.storage
+    .from(BUCKET)
+    .upload(key, buffer, {
+      contentType: mimetype,
+      cacheControl: "31536000",
+      upsert: false,
+    });
 
-  const base = `https://${process.env.S3_BUCKET}.s3.${process.env.AWS_REGION}.amazonaws.com`;
-  const safeKey = key.split("/").map(encodeURIComponent).join("/");
-  return `${base}/${safeKey}`; // perma URL
+  if (error) throw new Error(`Upload failed: ${error.message}`);
+
+  const { data: { publicUrl } } = supabase.storage
+    .from(BUCKET)
+    .getPublicUrl(key);
+
+  return publicUrl;
 }

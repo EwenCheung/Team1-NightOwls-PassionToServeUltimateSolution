@@ -1,1 +1,12 @@
 .DS_Store
+
+# Local env files — copy from .env.example and fill in your own values
+.env
+.env.local
+backend/.env
+backend/node_modules/
+frontend/.env
+# Never ignore the example files — they should stay committed
+!.env.example
+!backend/.env.example
+!frontend/.env.example
