@@ -5,8 +5,10 @@ import { router as announcementsRoute } from "./announcements.route.js";
 import { router as eventsRoute } from "./events.route.js";
 import { router as profPgRoute } from "./profPg.route.js";
 import { router as followsRoute } from "./follows.route.js";
+import { router as aiTeacherRoute } from "./ai-teacher.route.js";
 
 router.use("/announcements", announcementsRoute)
 router.use("/events", eventsRoute)
 router.use("/profPg", profPgRoute)
 router.use("/follows", followsRoute)
+router.use("/ai-teacher", aiTeacherRoute)
