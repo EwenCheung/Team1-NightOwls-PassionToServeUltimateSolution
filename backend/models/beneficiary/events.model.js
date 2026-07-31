@@ -227,7 +227,7 @@ export const signUpEvent = async (beneficiaryID, eventID, response_id) => {
 
   const response = await sql`
         INSERT INTO registrations (beneficiary_id, event_id, response_id)
-        VALUES (${beneficiaryID}, ${eventID}, ${response_id})
+        VALUES (${beneficiaryID}, ${eventID}, ${response_id ?? null})
         RETURNING *`;
 
   await sql`
