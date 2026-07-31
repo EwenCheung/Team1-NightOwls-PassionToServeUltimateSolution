@@ -19,7 +19,8 @@ export async function upsertOrGetBeneficiary({ email, name }) {
 export async function getBeneficiaryById(id) {
   const [row] = await sql`
     SELECT beneficiary_id, name, phone, email, picture, telegram,
-           created_at, updated_at
+           interests, activity_tags, learning_goal, starting_knowledge,
+           profile_completed, created_at, updated_at
     FROM   beneficiaries
     WHERE  beneficiary_id = ${id}
     LIMIT  1
