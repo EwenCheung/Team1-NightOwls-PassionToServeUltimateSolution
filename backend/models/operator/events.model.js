@@ -37,6 +37,17 @@ export const getEventByOperatorID = async (operator_id, page, numPerPage) => {
   };
 };
 
+function parseJsonArray(value) {
+  if (value === undefined || value === null || value === "") return null;
+  if (Array.isArray(value)) return value;
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 export const insertEvent = async (event, file) => {
   const {
     operator_id,
@@ -44,15 +55,19 @@ export const insertEvent = async (event, file) => {
     subheader,
     description,
     location,
+    category,
     start_ts,
     end_ts,
     max_signups,
     signup_link,
+    max_volunteers,
+    skills_needed,
+    languages_needed,
   } = event;
   const url = await uploadAndGetUrl(file);
   const response = await sql`
-        INSERT INTO events (operator_id, title, subheader, description, location, start_ts, end_ts, poster, max_signups, signup_link)
-        VALUES (${operator_id}, ${title}, ${subheader}, ${description}, ${location}, ${start_ts}, ${end_ts}, ${url}, ${max_signups}, ${signup_link})
+        INSERT INTO events (operator_id, title, subheader, description, location, category, start_ts, end_ts, poster, max_signups, signup_link, max_volunteers, skills_needed, languages_needed)
+        VALUES (${operator_id}, ${title}, ${subheader}, ${description}, ${location}, ${category || null}, ${start_ts}, ${end_ts}, ${url}, ${max_signups}, ${signup_link}, ${max_volunteers || 0}, ${parseJsonArray(skills_needed)}, ${parseJsonArray(languages_needed)})
         RETURNING event_id;`;
   return response;
 };
@@ -70,12 +85,17 @@ export const updateEvent = async (operatorID, event_id, eventData, file) => {
     "subheader",
     "description",
     "location",
+    "category",
     "start_ts",
     "end_ts",
     "max_signups",
     "signup_link",
     "form_id",
+    "max_volunteers",
+    "skills_needed",
+    "languages_needed",
   ];
+  const arrayFields = new Set(["skills_needed", "languages_needed"]);
   const setClauses = [];
   const params = [];
   let i = 1;
@@ -88,7 +108,7 @@ export const updateEvent = async (operatorID, event_id, eventData, file) => {
   for (const field of allowUpdateFields) {
     if (eventData[field] !== undefined) {
       setClauses.push(`${field} = $${i}`);
-      params.push(eventData[field]);
+      params.push(arrayFields.has(field) ? parseJsonArray(eventData[field]) : eventData[field]);
       i++;
     }
   }

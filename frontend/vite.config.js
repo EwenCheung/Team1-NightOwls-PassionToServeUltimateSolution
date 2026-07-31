@@ -33,6 +33,12 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: '/index.html',
+        // Default 2 MiB limit; the app has grown past it as more features
+        // land in one bundle (course library + Kanban/AI matching together
+        // tip it over). Raises the precache limit rather than failing the
+        // build — code-splitting to actually shrink the bundle is separate,
+        // unrelated work.
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         runtimeCaching: [
           {
             urlPattern: ({ url }) =>

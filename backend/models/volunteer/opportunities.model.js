@@ -1,7 +1,8 @@
 import { sql } from '../../helpers/db.js';
+import { computeMatchBreakdown } from "../../utils/matching.js";
 
 export const listOpportunities = async (volunteer_id) => {
-  return sql`
+  const events = await sql`
     SELECT
       e.*,
       o.name  AS operator_name,
@@ -17,12 +18,34 @@ export const listOpportunities = async (volunteer_id) => {
       AND e.end_ts > NOW()
     ORDER BY e.start_ts ASC;
   `;
+
+  const [volunteer] = await sql`
+    SELECT skills, languages, availability FROM volunteers
+    WHERE volunteer_id = ${volunteer_id}
+  `;
+  if (!volunteer) return events.map((e) => ({ ...e, match_score: null }));
+
+  return events.map((event) => {
+    const breakdown = computeMatchBreakdown(volunteer, event);
+    return { ...event, match_score: breakdown.score, match_breakdown: breakdown };
+  });
 };
 
 export const signUp = async (volunteer_id, event_id) => {
+  const [event] = await sql`
+    SELECT max_volunteers, num_volunteers FROM events
+    WHERE event_id = ${event_id};
+  `;
+  if (!event) return null;
+  if (event.num_volunteers >= event.max_volunteers) {
+    const err = new Error("This event's volunteer slots are full");
+    err.status = 409;
+    throw err;
+  }
+
   const [assignment] = await sql`
     INSERT INTO volunteer_assignments (volunteer_id, event_id, status, assigned_at, updated_at)
-    VALUES (${volunteer_id}, ${event_id}, 'pending', NOW(), NOW())
+    VALUES (${volunteer_id}, ${event_id}, 'confirmed', NOW(), NOW())
     ON CONFLICT (volunteer_id, event_id) DO NOTHING
     RETURNING *;
   `;

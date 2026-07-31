@@ -86,6 +86,7 @@ CREATE TABLE public.events (
     subheader      TEXT,
     description    TEXT        NOT NULL,
     location       VARCHAR(40),
+    category       TEXT,  -- optional; 'distribution' | 'wellness' | 'skill_enhancement' | null. Drives the AI task-generation playbook.
     start_ts       TIMESTAMP WITH TIME ZONE NOT NULL,
     end_ts         TIMESTAMP WITH TIME ZONE NOT NULL,
     poster         TEXT,
@@ -94,6 +95,8 @@ CREATE TABLE public.events (
     num_favourites INTEGER DEFAULT 0,
     max_volunteers INTEGER DEFAULT 0,  -- 0 = not accepting volunteers
     num_volunteers INTEGER DEFAULT 0,
+    skills_needed     TEXT[],  -- optional; used by the AI role-match score. NULL/empty = open to anyone
+    languages_needed  TEXT[],  -- optional; used by the AI role-match score. NULL/empty = open to anyone
     signup_link    TEXT,
     form_id        INTEGER REFERENCES public.forms(id) ON DELETE SET NULL,
     created_at     TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
@@ -277,3 +280,25 @@ CREATE TABLE public.broadcast_log (
     CONSTRAINT broadcast_log_event_fkey
         FOREIGN KEY (event_id) REFERENCES public.events (event_id) ON DELETE SET NULL
 );
+
+-- ── OPERATOR LOGISTICS ────────────────────────────────────────────────────
+CREATE TABLE public.event_tasks (
+    task_id               INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    event_id              INTEGER NOT NULL,
+    title                 TEXT NOT NULL,
+    description           TEXT,  -- optional detail shown in the task modal
+    role                  TEXT,  -- optional short tag (e.g. "Photography"), distinct from title; used for AI matching
+    status                TEXT NOT NULL DEFAULT 'todo',  -- todo | in_progress | done
+    needs_help            BOOLEAN NOT NULL DEFAULT false,
+    sort_order            INTEGER NOT NULL DEFAULT 0,
+    assigned_volunteer_id INTEGER,
+    assigned_to_operator  BOOLEAN NOT NULL DEFAULT false,  -- mutually exclusive with assigned_volunteer_id; "the event's own operator is doing this"
+    created_at            TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    updated_at            TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    CONSTRAINT event_tasks_event_id_fkey
+        FOREIGN KEY (event_id) REFERENCES public.events (event_id) ON DELETE CASCADE,
+    CONSTRAINT event_tasks_assigned_volunteer_fkey
+        FOREIGN KEY (assigned_volunteer_id) REFERENCES public.volunteers (volunteer_id) ON DELETE SET NULL
+);
+CREATE INDEX idx_event_tasks_event_id ON public.event_tasks (event_id);
+CREATE INDEX idx_event_tasks_assigned_volunteer ON public.event_tasks (assigned_volunteer_id);
