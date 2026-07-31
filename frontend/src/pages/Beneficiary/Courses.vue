@@ -55,11 +55,11 @@
           </div>
           <p class="text-base text-gray-600 mb-4">{{ trackDescription(track.track) }}</p>
 
-          <div class="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(260px,1fr))]">
+          <div class="grid gap-4 auto-rows-fr [grid-template-columns:repeat(auto-fill,minmax(260px,1fr))]">
             <div
               v-for="course in track.courses"
               :key="course.course_id"
-              class="rounded-xl border bg-white p-4 flex flex-col justify-between"
+              class="rounded-xl border bg-white p-4 h-full flex flex-col justify-between"
               :class="course.status === 'locked' ? 'opacity-60' : 'hover:shadow-md transition-shadow'"
             >
               <div>

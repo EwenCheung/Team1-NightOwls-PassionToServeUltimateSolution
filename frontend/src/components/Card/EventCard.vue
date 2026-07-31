@@ -1,5 +1,5 @@
 <template>
-  <div class="group/card relative cursor-pointer"
+  <div class="group/card relative cursor-pointer h-full"
       @click="student ? view() : goToEvent()">
 
       <!-- Registered badge -->
@@ -41,11 +41,11 @@
           </svg>
         </button>
       </div>
-      <CardContainer>
-        <CardBody>
+      <CardContainer class="h-full" container-class="h-full">
+        <CardBody class="h-full flex flex-col">
         
             <!-- Poster -->
-            <CardItem class="h-40 w-full bg-gray-100 relative overflow-hidden" :translate-z="30">
+            <CardItem class="h-40 w-full shrink-0 bg-gray-100 relative overflow-hidden" :translate-z="30">
               <img
                 v-if="displayPoster && !posterLoadError"
                 :src="displayPoster"
@@ -73,13 +73,13 @@
             </CardItem>
         
             <!-- Content -->
-            <div class="p-4" style="transform-style: preserve-3d;">
+            <div class="p-4 flex-1 flex flex-col" style="transform-style: preserve-3d;">
               <CardItem :translate-z="50"
-                class="text-lg font-semibold text-gray-900 break-words">
+                class="text-lg font-semibold text-gray-900 break-words line-clamp-2 min-h-[3.5rem]">
                 {{ title }}
               </CardItem>
               <CardItem :translate-z="50"
-                class="mt-0.5 text-sm text-gray-500 break-words">
+                class="mt-0.5 text-sm text-gray-500 break-words line-clamp-1 min-h-[1.25rem]">
                 {{ subheader }}
               </CardItem>
     
@@ -104,13 +104,13 @@
                   <svg width="16" height="16" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path d="M7 7.00002C7.32083 7.00002 7.59548 6.88578 7.82395 6.65731C8.05243 6.42884 8.16666 6.15419 8.16666 5.83335C8.16666 5.51252 8.05243 5.23787 7.82395 5.0094C7.59548 4.78092 7.32083 4.66669 7 4.66669C6.67916 4.66669 6.40451 4.78092 6.17604 5.0094C5.94756 5.23787 5.83333 5.51252 5.83333 5.83335C5.83333 6.15419 5.94756 6.42884 6.17604 6.65731C6.40451 6.88578 6.67916 7.00002 7 7.00002ZM7 11.2875C8.18611 10.1986 9.06597 9.2094 9.63958 8.31981C10.2132 7.43023 10.5 6.6403 10.5 5.95002C10.5 4.8903 10.1621 4.02259 9.48645 3.3469C8.81076 2.6712 7.98194 2.33335 7 2.33335C6.01805 2.33335 5.18923 2.6712 4.51354 3.3469C3.83784 4.02259 3.49999 4.8903 3.49999 5.95002C3.49999 6.6403 3.7868 7.43023 4.36041 8.31981C4.93402 9.2094 5.81388 10.1986 7 11.2875ZM7 12.8334C5.43472 11.5014 4.26562 10.2643 3.4927 9.12189C2.71979 7.97953 2.33333 6.92224 2.33333 5.95002C2.33333 4.49169 2.80243 3.32988 3.74062 2.4646C4.67881 1.59933 5.76527 1.16669 7 1.16669C8.23472 1.16669 9.32118 1.59933 10.2594 2.4646C11.1976 3.32988 11.6667 4.49169 11.6667 5.95002C11.6667 6.92224 11.2802 7.97953 10.5073 9.12189C9.73437 10.2643 8.56527 11.5014 7 12.8334Z" fill="#79747E"/>
                   </svg>
-                  <span>{{ where }}</span>
+                  <span class="line-clamp-1">{{ where }}</span>
                 </li>
               </CardItem>
         
               <!-- Tags + CTA -->
               <CardItem :translate-z="30"
-                class="mt-1 flex items-center justify-between"
+                class="mt-auto pt-2 flex items-center justify-between"
                 >
                 <template v-if="student">
                   <div>
