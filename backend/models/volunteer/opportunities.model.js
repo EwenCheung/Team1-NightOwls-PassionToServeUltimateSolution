@@ -21,9 +21,20 @@ export const listOpportunities = async (volunteer_id) => {
 };
 
 export const signUp = async (volunteer_id, event_id) => {
+  const [event] = await sql`
+    SELECT max_volunteers, num_volunteers FROM events
+    WHERE event_id = ${event_id};
+  `;
+  if (!event) return null;
+  if (event.num_volunteers >= event.max_volunteers) {
+    const err = new Error("This event's volunteer slots are full");
+    err.status = 409;
+    throw err;
+  }
+
   const [assignment] = await sql`
     INSERT INTO volunteer_assignments (volunteer_id, event_id, status, assigned_at, updated_at)
-    VALUES (${volunteer_id}, ${event_id}, 'pending', NOW(), NOW())
+    VALUES (${volunteer_id}, ${event_id}, 'confirmed', NOW(), NOW())
     ON CONFLICT (volunteer_id, event_id) DO NOTHING
     RETURNING *;
   `;

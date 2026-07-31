@@ -27,9 +27,9 @@ CREATE TABLE public.operators (
 
 CREATE TABLE public.beneficiaries (
     beneficiary_id INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
-    phone          TEXT UNIQUE NOT NULL,   -- Supabase phone OTP identity
+    email          TEXT UNIQUE NOT NULL,   -- Supabase email auth identity
+    phone          TEXT,
     name           TEXT,
-    email          TEXT,
     telegram       TEXT,
     picture        TEXT,
     created_at     TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
@@ -38,9 +38,9 @@ CREATE TABLE public.beneficiaries (
 
 CREATE TABLE public.volunteers (
     volunteer_id INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
-    phone        TEXT UNIQUE NOT NULL,   -- Supabase phone OTP identity
+    email        TEXT UNIQUE NOT NULL,   -- Supabase email auth identity
+    phone        TEXT,
     name         TEXT,
-    email        TEXT,
     skills       TEXT[],
     languages    TEXT[],
     availability JSONB,
@@ -221,3 +221,18 @@ CREATE TABLE public.broadcast_log (
     CONSTRAINT broadcast_log_event_fkey
         FOREIGN KEY (event_id) REFERENCES public.events (event_id) ON DELETE SET NULL
 );
+
+-- ── OPERATOR LOGISTICS ────────────────────────────────────────────────────
+CREATE TABLE public.event_tasks (
+    task_id     INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    event_id    INTEGER NOT NULL,
+    title       TEXT NOT NULL,
+    status      TEXT NOT NULL DEFAULT 'todo',  -- todo | in_progress | done
+    needs_help  BOOLEAN NOT NULL DEFAULT false,
+    sort_order  INTEGER NOT NULL DEFAULT 0,
+    created_at  TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    updated_at  TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    CONSTRAINT event_tasks_event_id_fkey
+        FOREIGN KEY (event_id) REFERENCES public.events (event_id) ON DELETE CASCADE
+);
+CREATE INDEX idx_event_tasks_event_id ON public.event_tasks (event_id);

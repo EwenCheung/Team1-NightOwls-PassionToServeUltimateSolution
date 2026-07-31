@@ -1,7 +1,38 @@
 import postgres from 'postgres';
 const sql = postgres(process.env.DATABASE_URL);
+import { HttpError } from "../../helpers/HttpError.js";
 
-export const listForEvent = async (event_id) => {
+async function assertOwnsEvent(event_id, operatorID) {
+  const event = await sql`
+    SELECT operator_id FROM events
+    WHERE event_id = ${event_id}
+  `;
+
+  if (!event[0]) {
+    throw new HttpError(404, "No such event");
+  }
+
+  if (event[0].operator_id !== operatorID) {
+    throw new HttpError(403, "Not your event");
+  }
+}
+
+async function getAssignmentEventID(assignment_id) {
+  const assignment = await sql`
+    SELECT event_id FROM volunteer_assignments
+    WHERE assignment_id = ${assignment_id}
+  `;
+
+  if (!assignment[0]) {
+    throw new HttpError(404, "Assignment not found");
+  }
+
+  return assignment[0].event_id;
+}
+
+export const listForEvent = async (event_id, operatorID) => {
+  await assertOwnsEvent(event_id, operatorID);
+
   return sql`
     SELECT
       va.assignment_id,
@@ -22,7 +53,10 @@ export const listForEvent = async (event_id) => {
   `;
 };
 
-export const updateAssignment = async (assignment_id, { role, status }) => {
+export const updateAssignment = async (assignment_id, operatorID, { role, status }) => {
+  const event_id = await getAssignmentEventID(assignment_id);
+  await assertOwnsEvent(event_id, operatorID);
+
   const setClauses = [];
   const params = [];
 
@@ -34,7 +68,7 @@ export const updateAssignment = async (assignment_id, { role, status }) => {
     setClauses.push(`status = $${params.length + 1}`);
     params.push(status);
   }
-  if (setClauses.length === 0) throw new Error("No fields to update");
+  if (setClauses.length === 0) throw new HttpError(400, "No fields to update");
 
   setClauses.push("updated_at = NOW()");
   params.push(assignment_id);
@@ -49,7 +83,10 @@ export const updateAssignment = async (assignment_id, { role, status }) => {
   return result?.rows ? result.rows[0] : Array.isArray(result) ? result[0] : null;
 };
 
-export const deleteAssignment = async (assignment_id) => {
+export const deleteAssignment = async (assignment_id, operatorID) => {
+  const event_id = await getAssignmentEventID(assignment_id);
+  await assertOwnsEvent(event_id, operatorID);
+
   const [deleted] = await sql`
     DELETE FROM volunteer_assignments
     WHERE assignment_id = ${assignment_id}
