@@ -25,6 +25,23 @@
         <!-- Right actions -->
         <div class="flex items-center gap-4">
 
+        <!-- Language switcher (beneficiaries only — operators/volunteers
+             are staff/volunteers who read English) -->
+        <div v-if="role === 'beneficiary'" class="relative">
+          <select
+            :value="locale"
+            @change="onLocaleChange"
+            class="appearance-none text-sm border border-gray-300 rounded-md pl-8 pr-6 py-1.5 text-gray-700 bg-white hover:border-gray-400 cursor-pointer"
+            :aria-label="$t('nav.language')"
+          >
+            <option v-for="(name, code) in SUPPORTED_LANGUAGES" :key="code" :value="code">{{ name }}</option>
+          </select>
+          <svg class="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M2 12h20M12 2a15 15 0 010 20M12 2a15 15 0 000 20" />
+          </svg>
+        </div>
+
         <!-- Profile: show on MD+, but LG will show username inline -->
         <div v-if="showProfile" class="relative hidden md:block" ref="profileWrap">
           <button
@@ -177,9 +194,17 @@
 
 <script setup>
 import { ref, onMounted, onBeforeUnmount, computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useAuth } from '@/composables/useAuth';
+import { setLocale } from '@/i18n';
+import { SUPPORTED_LANGUAGES } from '@/data/languages';
 
 const { displayName, avatarUrl, role, logout } = useAuth();
+const { t, locale } = useI18n();
+
+function onLocaleChange(e) {
+  setLocale(e.target.value);
+}
 
 const props = defineProps({
   showLogo:           { type: Boolean, default: true },
@@ -189,10 +214,12 @@ const props = defineProps({
 
 const navItems = computed(() => {
   const base = [
-    { name: 'Home', href: '/home'},
-    { name: 'Event Calendar', href: '/eventcalendar'},
-    { name: 'My Calendar', href: '/personalcalendar'},
-    { name: 'Announcement', href: '/announcement'},
+    { name: t('nav.home'), href: '/home'},
+    { name: t('nav.courses'), href: '/courses'},
+    { name: t('nav.myNotes'), href: '/notes'},
+    { name: t('nav.eventCalendar'), href: '/eventcalendar'},
+    { name: t('nav.myCalendar'), href: '/personalcalendar'},
+    { name: t('nav.announcement'), href: '/announcement'},
   ];
 
   if (role.value === 'operator') {
@@ -220,8 +247,8 @@ const homeHref = computed(() => {
 })
 const profileHref = computed(() => {
   const base = [
-    { id: 'profile', text: 'My Profile', href: '/profile' },
-    { id: 'logout',  text: 'Log Out',    onClick: 'logout' },
+    { id: 'profile', text: t('nav.myProfile'), href: '/profile' },
+    { id: 'logout',  text: t('nav.logOut'),    onClick: 'logout' },
   ];
 
   if (role.value === 'operator') {

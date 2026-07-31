@@ -1,11 +1,14 @@
 import { createClient } from '@supabase/supabase-js';
 import postgres from 'postgres';
+import WebSocket from 'ws';
 
 const sql = postgres(process.env.DATABASE_URL);
 
+// See helpers/uploadFile.js for why the `ws` transport is needed on Node <22.
 const supabase = createClient(
   process.env.SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY
+  process.env.SUPABASE_SERVICE_ROLE_KEY,
+  { realtime: { transport: WebSocket } }
 );
 
 export async function verifySupabaseToken(token) {
