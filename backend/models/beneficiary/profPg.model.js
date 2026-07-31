@@ -85,7 +85,7 @@ export const updateProfilePg = async (beneficiary_id, file, profileData = {}) =>
     RETURNING *;
   `;
 
-  const result = await sql.query(sqlText, params);
+  const result = await sql.unsafe(sqlText, params);
   const row = result?.rows
     ? result.rows[0]
     : Array.isArray(result)

@@ -106,7 +106,7 @@ export const updateEvent = async (operatorID, event_id, eventData, file) => {
         WHERE event_id = $${i}
         RETURNING event_id;`;
 
-  const response = await sql.query(sqlText, params);
+  const response = await sql.unsafe(sqlText, params);
   return response;
 };
 
@@ -242,7 +242,7 @@ export const getEventsFiltered = async (operatorID, filters) => {
         FROM events
         ${whereClause};
     `;
-  const [{ total }] = await sql.query(countQuery, values);
+  const [{ total }] = await sql.unsafe(countQuery, values);
   const offset = (currentPage - 1) * currentNumPerPage;
 
   const finalQuery = `
@@ -255,7 +255,7 @@ export const getEventsFiltered = async (operatorID, filters) => {
   values.push(currentNumPerPage, offset);
 
   try {
-    const response = await sql.query(finalQuery, values);
+    const response = await sql.unsafe(finalQuery, values);
 
     return {
       data: response,

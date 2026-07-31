@@ -117,7 +117,7 @@ export const editCalendarEvent = async(calendar_event_id, operatorID, fields) =>
         RETURNING *;
     `
 
-    const response = await sql.query(query, values)
+    const response = await sql.unsafe(query, values)
 
     return response;
 }
