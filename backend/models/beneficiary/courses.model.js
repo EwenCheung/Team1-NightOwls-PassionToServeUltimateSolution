@@ -1,7 +1,6 @@
 import postgres from "postgres";
 import { HttpError } from "../../helpers/HttpError.js";
 
-const sql = postgres(process.env.DATABASE_URL);
 
 // Returns every course grouped by track, each annotated with this
 // beneficiary's status: 'locked' | 'available' | 'completed'.
