@@ -106,6 +106,11 @@ export const me = async (req, res) => {
         email: beneficiary.email,
         telegram: beneficiary.telegram,
         picture: beneficiary.picture,
+        interests: beneficiary.interests,
+        activity_tags: beneficiary.activity_tags,
+        learning_goal: beneficiary.learning_goal,
+        starting_knowledge: beneficiary.starting_knowledge,
+        profile_completed: beneficiary.profile_completed,
       });
     }
 

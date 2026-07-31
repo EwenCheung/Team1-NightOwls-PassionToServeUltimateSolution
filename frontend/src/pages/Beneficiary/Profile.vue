@@ -89,37 +89,46 @@
               <!-- quick stats -->
               <dl class="mt-5 grid grid-cols-3 gap-3 text-center">
               <!-- Signed up -->
-              <button
-                type="button"
+              <div
+                role="button"
+                tabindex="0"
                 class="flex flex-col items-center justify-center cursor-pointer"
                 @click="openPopup('events')"
+                @keydown.enter="openPopup('events')"
+                @keydown.space.prevent="openPopup('events')"
                 aria-label="Open My Events"
               >
                 <dt class="text-xs text-neutral-500 whitespace-nowrap">Signed up</dt>
                 <dd class="text-lg font-semibold">{{ counts.events }}</dd>
-              </button>
-    
+              </div>
+
               <!-- Favourites -->
-              <button
-                type="button"
+              <div
+                role="button"
+                tabindex="0"
                 class="flex flex-col items-center justify-center cursor-pointer"
                 @click="openPopup('faves')"
+                @keydown.enter="openPopup('faves')"
+                @keydown.space.prevent="openPopup('faves')"
                 aria-label="Open Favourites"
               >
                 <dt class="text-xs text-neutral-500 whitespace-nowrap">Favourites</dt>
                 <dd class="text-lg font-semibold">{{ counts.favourites }}</dd>
-              </button>
-    
+              </div>
+
               <!-- Following -->
-              <button
-                type="button"
+              <div
+                role="button"
+                tabindex="0"
                 class="flex flex-col items-center justify-center cursor-pointer"
                 @click="openPopup('follows')"
+                @keydown.enter="openPopup('follows')"
+                @keydown.space.prevent="openPopup('follows')"
                 aria-label="Open Following"
               >
                 <dt class="text-xs text-neutral-500 whitespace-nowrap">Following</dt>
                 <dd class="text-lg font-semibold">{{ counts.following }}</dd>
-              </button>
+              </div>
             </dl>
     
     

@@ -158,6 +158,7 @@ import { useRoute } from 'vue-router'
 import { apiClient } from '@/utils/api'
 import { useAuth } from '@/composables/useAuth'
 import { useModalScrollLock } from '@/composables/useModalScrollLock'
+import { isProfileComplete } from '@/composables/useProfileCompletion'
 
 import Header from '@/components/Header/Header.vue'
 import EventCard from '@/components/Card/EventCard.vue'
@@ -246,8 +247,7 @@ let filterTimer = null;
 
 async function checkCredentials(){
     const userProfile = await apiClient.get('/auth/me');
-    const hasCompletedProfile = !!userProfile.telegram;
-    showOnboarding.value = !hasCompletedProfile;
+    showOnboarding.value = !isProfileComplete(userProfile);
 }
 
 async function loadEvents({ silent = false } = {}) {
