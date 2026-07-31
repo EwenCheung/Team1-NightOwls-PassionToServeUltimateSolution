@@ -333,6 +333,7 @@ export const getEventCalendarByMonth = async (year, month) => {
       COALESCE(e.subheader, e.description) AS description,
       e.start_ts,
       e.end_ts,
+      e.category,
 
       c.operator_id
     FROM events e
