@@ -1,4 +1,9 @@
+from pathlib import Path
+
+from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
+
+load_dotenv(Path(__file__).parent / ".env")
 
 from ai_teacher_service.schemas import (
     ChatRequest,
