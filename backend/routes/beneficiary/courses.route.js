@@ -9,6 +9,7 @@ router.get("/", coursesController.getCourses);
 router.get("/notes", coursesController.getAllNotes);
 router.get("/:id", coursesController.getCourseById);
 router.post("/:id/complete", coursesController.completeCourse);
+router.get("/:id/transcript", coursesController.getTranscript);
 router.get("/:id/notes", coursesController.getNotes);
 router.post("/:id/notes/generate", coursesController.generateNotes);
 router.get("/:id/quiz", coursesController.getQuiz);
