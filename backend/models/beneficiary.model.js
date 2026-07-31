@@ -1,12 +1,13 @@
 import postgres from 'postgres';
 const sql = postgres(process.env.DATABASE_URL);
 
-export async function upsertOrGetBeneficiary({ phone }) {
+export async function upsertOrGetBeneficiary({ email, name }) {
   const rows = await sql`
-    INSERT INTO beneficiaries (phone, created_at, updated_at)
-    VALUES (${phone}, NOW(), NOW())
-    ON CONFLICT (phone) DO UPDATE
-      SET updated_at = NOW()
+    INSERT INTO beneficiaries (email, name, created_at, updated_at)
+    VALUES (${email}, ${name}, NOW(), NOW())
+    ON CONFLICT (email) DO UPDATE
+      SET name       = COALESCE(EXCLUDED.name, beneficiaries.name),
+          updated_at = NOW()
     RETURNING
       beneficiary_id, name, phone, email, picture, telegram,
       created_at, updated_at,
