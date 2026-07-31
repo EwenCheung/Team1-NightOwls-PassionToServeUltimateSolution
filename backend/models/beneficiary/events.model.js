@@ -21,6 +21,8 @@ export const getEvents = async (page, numPerPage, beneficiaryID) => {
       e.start_ts,
       e.end_ts,
       e.poster,
+      e.category,
+      e.interest_tags,
       e.signup_link,
       e.max_signups,
       e.num_signups,
@@ -39,11 +41,17 @@ export const getEvents = async (page, numPerPage, beneficiaryID) => {
       r.present
     FROM events e
     JOIN operators c ON e.operator_id = c.operator_id
+    LEFT JOIN beneficiaries b ON b.beneficiary_id = ${beneficiaryID}
     LEFT JOIN follows fl ON e.operator_id = fl.operator_id AND fl.beneficiary_id = ${beneficiaryID}
     LEFT JOIN favourites fv ON fv.event_id = e.event_id AND fv.beneficiary_id = ${beneficiaryID}
     LEFT JOIN registrations r ON r.event_id = e.event_id AND r.beneficiary_id = ${beneficiaryID}
     WHERE e.end_ts >= CURRENT_DATE
-    ORDER BY e.end_ts
+    ORDER BY
+      CASE WHEN e.interest_tags IS NOT NULL AND (
+        e.interest_tags && COALESCE(b.interests, ARRAY[]::text[])
+        OR e.interest_tags && COALESCE(b.activity_tags, ARRAY[]::text[])
+      ) THEN 0 ELSE 1 END,
+      e.end_ts
     LIMIT ${numPerPage}
     OFFSET ${offset};
   `;
@@ -65,7 +73,8 @@ export const getEventsFiltered = async (
   filterByFollows,
   searchWord,
   page = 1,
-  numPerPage = 6
+  numPerPage = 6,
+  interestTags
 ) => {
   const whereClauses = [`e.end_ts >= CURRENT_DATE`];
   const params = [];
@@ -96,6 +105,12 @@ export const getEventsFiltered = async (
     i += 1;
   }
 
+  if (Array.isArray(interestTags) && interestTags.length > 0) {
+    whereClauses.push(`e.interest_tags && $${i}`);
+    params.push(sql.array(interestTags));
+    i += 1;
+  }
+
   let orderClause = `e.end_ts`;
   if (searchWord) {
     const like = `%${searchWord}%`;
@@ -115,10 +130,11 @@ export const getEventsFiltered = async (
     WHERE ${whereClauses.join(" AND ")}
   `;
   const [{ total }] = await sql.unsafe(totalSql, params);
-  const paramsWithJoins = [...params, beneficiaryID, beneficiaryID, beneficiaryID];
+  const paramsWithJoins = [...params, beneficiaryID, beneficiaryID, beneficiaryID, beneficiaryID];
   const pFl = i;
   const pFv = i + 1;
   const pR = i + 2;
+  const pB = i + 3;
 
   const dataSql = `
     SELECT
@@ -131,6 +147,8 @@ export const getEventsFiltered = async (
       e.start_ts,
       e.end_ts,
       e.poster,
+      e.category,
+      e.interest_tags,
       e.signup_link,
       e.max_signups,
       e.num_signups,
@@ -155,8 +173,15 @@ export const getEventsFiltered = async (
       ON fv.event_id = e.event_id AND fv.beneficiary_id = $${pFv}
     LEFT JOIN registrations r
       ON r.event_id = e.event_id AND r.beneficiary_id = $${pR}
+    LEFT JOIN beneficiaries b
+      ON b.beneficiary_id = $${pB}
     WHERE ${whereClauses.join(" AND ")}
-    ORDER BY ${orderClause}
+    ORDER BY
+      CASE WHEN e.interest_tags IS NOT NULL AND (
+        e.interest_tags && COALESCE(b.interests, ARRAY[]::text[])
+        OR e.interest_tags && COALESCE(b.activity_tags, ARRAY[]::text[])
+      ) THEN 0 ELSE 1 END,
+      ${orderClause}
     LIMIT ${numPerPage}
     OFFSET ${offset};
   `;
@@ -309,6 +334,8 @@ export const getEventCalendarByMonth = async (year, month) => {
       COALESCE(e.subheader, e.description) AS description,
       e.start_ts,
       e.end_ts,
+      e.category,
+      e.interest_tags,
 
       c.operator_id
     FROM events e

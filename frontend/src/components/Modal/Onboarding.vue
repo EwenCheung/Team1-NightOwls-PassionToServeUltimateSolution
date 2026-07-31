@@ -3,7 +3,7 @@
     <div class="fixed inset-0 z-[71] flex justify-center items-center py-7 overflow-y-auto">
       <div class="max-w-sm w-full rounded overflow-hidden shadow-lg relative bg-white">
         <transition name="fade" mode="out-in">
-          <div :key="pageNum" :class="pageNum === 2 || pageNum === 3 ? 'min-h-[480px]' : ''">
+          <div :key="pageNum" :class="pageNum >= 2 && pageNum <= 4 ? 'min-h-[480px]' : ''">
             <div v-if="pageNum === 1" class="px-8 py-6">
               <div class="font-bold text-3xl mb-4 text-center text-purple-600">Welcome!</div>
               <p class="text-gray-600 text-sm mb-6 mt-6">
@@ -22,38 +22,116 @@
 
               <form class="space-y-4">
                 <div>
-                  <label for="tele_handle" class="block text-sm font-medium text-gray-700 mb-1">
-                    Telegram Handle
+                  <label class="block text-sm font-medium text-gray-700 mb-1">Name</label>
+                  <div class="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-600">
+                    {{ displayName }}
+                  </div>
+                </div>
+
+                <div>
+                  <label for="phone" class="block text-sm font-medium text-gray-700 mb-1">
+                    Phone Number
                   </label>
                   <input
-                    type="text"
-                    v-model="form.telegram"
-                    id="tele_handle"
-                    placeholder="@tele_handle (include the @)"
-                    :class="['w-full rounded-lg border hover:border-purple-400 px-3 py-2 focus:ring-2 focus:ring-purple-600 focus:outline-none text-sm', errors.telegram ? 'border-red-500' : 'border-gray-300']"
+                    type="tel"
+                    v-model="form.phone"
+                    id="phone"
+                    placeholder="+65 1234 5678"
+                    :class="['w-full rounded-lg border hover:border-purple-400 px-3 py-2 focus:ring-2 focus:ring-purple-600 focus:outline-none text-sm', errors.phone ? 'border-red-500' : 'border-gray-300']"
                   />
-                  <p v-if="errors.telegram" class="text-red-600 text-xs mt-1">{{ errors.telegram }}</p>
+                  <p v-if="errors.phone" class="text-red-600 text-xs mt-1">{{ errors.phone }}</p>
+                </div>
+
+                <div>
+                  <label for="picture" class="block text-sm font-medium text-gray-700 mb-1">
+                    Profile Photo <span class="text-gray-400 font-normal">(optional)</span>
+                  </label>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    id="picture"
+                    @change="onPictureChange"
+                    class="w-full text-sm text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-purple-100 file:text-purple-700 hover:file:bg-purple-200"
+                  />
                 </div>
               </form>
             </div>
 
             <div v-else-if="pageNum === 3" class="px-8 py-6 flex flex-col justify-center">
               <div class="font-bold text-3xl mb-4 text-center text-purple-600">Almost there!</div>
-              <p class="text-gray-600 text-center text-sm mb-8">
-                Choose categories that you are interested in!
+              <p class="text-gray-600 text-center text-sm mb-2">
+                Choose what you're interested in!
               </p>
-              <div class="flex flex-wrap gap-3 justify-center">
-                <CBD
-                  v-for="cbd in cbds"
-                  :key="cbd"
-                  :label="cbd"
-                  :active="selectedCBDs.includes(cbd)"
-                  @click="toggleCBD(cbd)"
-                />
+              <p v-if="errors.interests" class="text-red-600 text-xs text-center mb-4">{{ errors.interests }}</p>
+
+              <div class="mb-6">
+                <p class="text-xs font-semibold text-gray-500 uppercase mb-2">Courses</p>
+                <div class="flex flex-wrap gap-3">
+                  <CBD
+                    v-for="track in courseTracks"
+                    :key="track.value"
+                    :label="track.label"
+                    :active="selectedInterests.includes(track.value)"
+                    @click="toggleSelection(selectedInterests, track.value)"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <p class="text-xs font-semibold text-gray-500 uppercase mb-2">Activities</p>
+                <div class="flex flex-wrap gap-3">
+                  <CBD
+                    v-for="tag in activityTags"
+                    :key="tag.value"
+                    :label="tag.label"
+                    :active="selectedActivityTags.includes(tag.value)"
+                    @click="toggleSelection(selectedActivityTags, tag.value)"
+                  />
+                </div>
               </div>
             </div>
 
             <div v-else-if="pageNum === 4" class="px-8 py-6">
+              <div class="font-bold text-3xl mb-4 text-center text-purple-600">Your goals</div>
+
+              <div class="mb-5">
+                <label for="learning_goal" class="block text-sm font-medium text-gray-700 mb-1">
+                  What do you want to learn?
+                </label>
+                <textarea
+                  v-model="form.learning_goal"
+                  id="learning_goal"
+                  rows="3"
+                  placeholder="e.g. I want to learn basic computer skills to apply for jobs online"
+                  :class="['w-full rounded-lg border hover:border-purple-400 px-3 py-2 focus:ring-2 focus:ring-purple-600 focus:outline-none text-sm resize-none', errors.learning_goal ? 'border-red-500' : 'border-gray-300']"
+                />
+                <p v-if="errors.learning_goal" class="text-red-600 text-xs mt-1">{{ errors.learning_goal }}</p>
+              </div>
+
+              <div v-if="selectedInterests.length">
+                <p class="block text-sm font-medium text-gray-700 mb-1">
+                  What do you already know? <span class="text-gray-400 font-normal">(optional)</span>
+                </p>
+                <div class="space-y-3">
+                  <div v-for="track in interestedTracks" :key="track.value">
+                    <p class="text-xs text-gray-600 mb-1">{{ track.label }}</p>
+                    <div class="flex flex-wrap gap-2">
+                      <button
+                        v-for="level in skillLevels"
+                        :key="level.value"
+                        type="button"
+                        @click="setKnowledgeLevel(track.value, level.value)"
+                        :class="['text-xs rounded-full border px-3 py-1', form.starting_knowledge[track.value] === level.value ? 'bg-purple-500 text-white border-purple-500' : 'border-gray-300 text-gray-600 hover:border-purple-400']"
+                      >
+                        {{ level.label }}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div v-else-if="pageNum === 5" class="px-8 py-6">
               <div class="font-bold text-3xl mb-4 text-center text-purple-600">You're all set!</div>
               <p class="text-gray-600 text-center text-sm mb-4">
                 Welcome aboard! Start exploring events and make the most of your experience.
@@ -74,7 +152,7 @@
           </button>
         </div>
 
-        <div v-else-if="pageNum === 4" class="flex justify-center px-5 mt-2">
+        <div v-else-if="pageNum === maxPage" class="flex justify-center px-5 mt-2">
           <button
             @click="nextPage"
             :disabled="loading"
@@ -117,50 +195,83 @@
 
 
 <script setup>
-import { reactive, ref } from 'vue';
+import { reactive, ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { apiClient } from '@/utils/api';
 import { useAuth } from '@/composables/useAuth';
+import { COURSE_TRACKS, ACTIVITY_TAGS } from '@/constants/interests';
 import CBD from '../Button/CBD.vue';
 
 const emit = defineEmits(['close']);
 
 const router = useRouter();
 
-const { loading: loadingUser, error: authError, displayName, avatarUrl, loadOnce } = useAuth();
+const { loading: loadingUser, error: authError, displayName, loadOnce } = useAuth();
 const loading = ref(false);
 const pageNum = ref(1);
-const maxPage = 4;
+const maxPage = 5;
 const pagesNotInSlider = 2;
 
+const courseTracks = COURSE_TRACKS;
+const activityTags = ACTIVITY_TAGS;
+
+const skillLevels = [
+  { value: 'beginner', label: 'Beginner' },
+  { value: 'some_experience', label: 'Some experience' },
+  { value: 'confident', label: 'Confident' },
+];
+
 const form = reactive({
-  telegram: '',
-})
+  phone: '',
+  learning_goal: '',
+  starting_knowledge: {},
+});
 
 const errors = reactive({
-  telegram: '',
-})
+  phone: '',
+  interests: '',
+  learning_goal: '',
+});
 
 const generalError = ref('');
+const pictureFile = ref(null);
 
-const selectedCBDs = ref([]);
-const cbds = [];
+const selectedInterests = ref([]);
+const selectedActivityTags = ref([]);
 
-function toggleCBD(cbd) {
-  const index = selectedCBDs.value.indexOf(cbd);
+const interestedTracks = computed(() =>
+  courseTracks.filter((track) => selectedInterests.value.includes(track.value))
+);
+
+function toggleSelection(list, value) {
+  const index = list.indexOf(value);
   if (index > -1) {
-    selectedCBDs.value.splice(index, 1);
+    list.splice(index, 1);
   } else {
-    selectedCBDs.value.push(cbd);
+    list.push(value);
   }
 }
 
+function setKnowledgeLevel(track, level) {
+  form.starting_knowledge[track] = form.starting_knowledge[track] === level ? undefined : level;
+}
+
+function onPictureChange(e) {
+  pictureFile.value = e.target.files?.[0] || null;
+}
+
 async function nextPage(){
-  if (pageNum.value === 2 && !validateForm()) {
+  if (pageNum.value === 2 && !validatePage2()) {
+    return;
+  }
+  if (pageNum.value === 3 && !validatePage3()) {
+    return;
+  }
+  if (pageNum.value === 4 && !validatePage4()) {
     return;
   }
 
-  if (pageNum.value === 4) {
+  if (pageNum.value === maxPage) {
     const success = await submitDetails();
     if (success) {
       router.push('/home');
@@ -181,49 +292,49 @@ function navigateToPage(targetPage) {
     return;
   }
 
-  if (targetPage > 2 && pageNum.value === 2) {
-    if (!validateForm()) {
-      return;
-    }
-    pageNum.value = targetPage;
-    return;
-  }
+  if (pageNum.value === 2 && !validatePage2()) return;
+  if (pageNum.value === 3 && targetPage > 3 && !validatePage3()) return;
+  if (pageNum.value === 4 && targetPage > 4 && !validatePage4()) return;
 
-  if (targetPage <= 2) {
-    pageNum.value = targetPage;
-    return;
-  }
   pageNum.value = targetPage;
 }
 
-function validateForm(){
-  errors.telegram = '';
+function validatePage2(){
+  errors.phone = '';
 
-  let isValid = true;
-
-  if (!form.telegram || !form.telegram.startsWith('@') || form.telegram.length < 6) {
-    errors.telegram = 'Must start with @ and be at least 5 characters';
-    isValid = false;
-  } else {
-    const handle = form.telegram.slice(1);
-    const isValidHandle = handle.split('').every(char => {
-      return (char >= 'a' && char <= 'z') ||
-             (char >= 'A' && char <= 'Z') ||
-             (char >= '0' && char <= '9') ||
-             char === '_';
-    });
-
-    if (!isValidHandle) {
-      errors.telegram = 'Only letters, numbers, and underscores allowed';
-      isValid = false;
-    }
+  const digits = form.phone.replace(/[^\d]/g, '');
+  if (!form.phone || digits.length < 8) {
+    errors.phone = 'Enter a valid phone number';
+    return false;
   }
 
-  return isValid;
+  return true;
+}
+
+function validatePage3(){
+  errors.interests = '';
+
+  if (selectedInterests.value.length === 0 && selectedActivityTags.value.length === 0) {
+    errors.interests = 'Pick at least one course or activity';
+    return false;
+  }
+
+  return true;
+}
+
+function validatePage4(){
+  errors.learning_goal = '';
+
+  if (!form.learning_goal || !form.learning_goal.trim()) {
+    errors.learning_goal = 'Let us know what you want to learn';
+    return false;
+  }
+
+  return true;
 }
 
 async function submitDetails() {
-  if (!validateForm()) {
+  if (!validatePage2() || !validatePage3() || !validatePage4()) {
     return false;
   }
 
@@ -231,10 +342,15 @@ async function submitDetails() {
   generalError.value = '';
 
   try {
-    const body = {
-      telegram: form.telegram,
-      interests: selectedCBDs.value,
-    };
+    const body = new FormData();
+    body.append('phone', form.phone);
+    body.append('interests', JSON.stringify(selectedInterests.value));
+    body.append('activity_tags', JSON.stringify(selectedActivityTags.value));
+    body.append('learning_goal', form.learning_goal);
+    body.append('starting_knowledge', JSON.stringify(form.starting_knowledge));
+    if (pictureFile.value) {
+      body.append('file', pictureFile.value);
+    }
 
     const res = await apiClient.patch('/beneficiary/profPg/', body);
 
@@ -270,7 +386,8 @@ async function submitDetails() {
 }
 
 input:focus,
-select:focus {
+select:focus,
+textarea:focus {
   transform: scale(1.01);
   transition: 0.15s ease;
 }

@@ -56,7 +56,7 @@ There is no Partner/Sponsor role in current scope — dropped, it wasn't a pain 
 - **Auth / DB:** Supabase
 - **Hosting:** Netlify
 
-Practical note for whoever wires up Supabase Auth: Operators are NGO staff and can plausibly use a normal login; Volunteers and Beneficiaries are the general public and migrant workers, who won't have institutional accounts — a low-friction method (email magic link / OTP) fits them better than a heavier OAuth flow.
+Practical note for whoever wires up Supabase Auth: Operators are NGO staff and can plausibly use a normal login. Volunteers and Beneficiaries are the general public and migrant workers who won't have institutional accounts — all three roles use Supabase email + password. Phone/SMS OTP (e.g. Twilio) was considered for lower-friction beneficiary/volunteer signup but is not used, since Twilio requires a paid account.
 
 ## Team / ownership
 

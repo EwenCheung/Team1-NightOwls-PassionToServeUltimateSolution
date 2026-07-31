@@ -26,14 +26,19 @@ CREATE TABLE public.operators (
 );
 
 CREATE TABLE public.beneficiaries (
-    beneficiary_id INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
-    email          TEXT UNIQUE NOT NULL,   -- Supabase email auth identity
-    phone          TEXT,
-    name           TEXT,
-    telegram       TEXT,
-    picture        TEXT,
-    created_at     TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
-    updated_at     TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
+    beneficiary_id     INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    email              TEXT UNIQUE NOT NULL,   -- Supabase email auth identity
+    phone              TEXT,
+    name               TEXT,
+    telegram           TEXT,
+    picture            TEXT,
+    interests          TEXT[],  -- course tracks; matches courses.track: computer_literacy | language_literacy | financial_literacy
+    activity_tags      TEXT[],  -- general activity interests: sports_fitness | health_wellness | social_activities | arts_creativity
+    learning_goal      TEXT,
+    starting_knowledge JSONB,   -- optional self-assessment per interest track, e.g. { computer_literacy: "beginner" | "some_experience" | "confident" }
+    profile_completed  BOOLEAN NOT NULL DEFAULT false,
+    created_at         TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    updated_at         TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
 );
 
 CREATE TABLE public.volunteers (
@@ -97,6 +102,11 @@ CREATE TABLE public.events (
     num_volunteers INTEGER DEFAULT 0,
     skills_needed     TEXT[],  -- optional; used by the AI role-match score. NULL/empty = open to anyone
     languages_needed  TEXT[],  -- optional; used by the AI role-match score. NULL/empty = open to anyone
+    interest_tags     TEXT[],  -- optional, 0+ of the 7 beneficiary interest/activity tags (see frontend/src/constants/interests.js).
+                                -- Distinct from `category` above: this drives beneficiary-side event-feed sorting/filtering by
+                                -- interest match, not the operator's AI task-generation playbook. An event can be both e.g.
+                                -- category='skill_enhancement' (it's a workshop, for task drafting) and
+                                -- interest_tags={'computer_literacy'} (it's about computers, for beneficiary matching).
     signup_link    TEXT,
     form_id        INTEGER REFERENCES public.forms(id) ON DELETE SET NULL,
     created_at     TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),

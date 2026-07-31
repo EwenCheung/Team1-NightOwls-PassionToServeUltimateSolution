@@ -27,7 +27,7 @@
     </RouterLink>
 
     <!-- Filter -->
-    <FilterCard class="mt-8 mb-6" v-model="filters"/>
+    <FilterCard class="mt-8 mb-6" v-model="filters" :tags="ALL_INTEREST_TAGS" :showFollowed="false"/>
 
     <span v-if="hasFilters && events.length > 0">
       <p class="mb-5 font-light text-sm"> Showing {{ events.length }} out of {{ totalEvents }} results — Page {{ currentPage }} of {{totalPages}} </p> 
@@ -158,6 +158,8 @@ import { useRoute } from 'vue-router'
 import { apiClient } from '@/utils/api'
 import { useAuth } from '@/composables/useAuth'
 import { useModalScrollLock } from '@/composables/useModalScrollLock'
+import { isProfileComplete } from '@/composables/useProfileCompletion'
+import { ALL_INTEREST_TAGS } from '@/constants/interests'
 
 import Header from '@/components/Header/Header.vue'
 import EventCard from '@/components/Card/EventCard.vue'
@@ -246,8 +248,7 @@ let filterTimer = null;
 
 async function checkCredentials(){
     const userProfile = await apiClient.get('/auth/me');
-    const hasCompletedProfile = !!userProfile.telegram;
-    showOnboarding.value = !hasCompletedProfile;
+    showOnboarding.value = !isProfileComplete(userProfile);
 }
 
 async function loadEvents({ silent = false } = {}) {
@@ -268,7 +269,7 @@ async function loadEvents({ silent = false } = {}) {
       if (filters.value.followedOnly) baseQuery.set('filterByFollows', 'true');
       if (Array.isArray(filters.value.tags)) {
         filters.value.tags.forEach(tag => {
-          baseQuery.append('cbd', tag);
+          baseQuery.append('interestTags', tag);
         });
       }
       url = `/beneficiary/events/filtered?${baseQuery}`;
@@ -322,6 +323,8 @@ function normalizeEventFromBackend(row) {
     description: row.description,
     where: row.location,
     tag: row.cbd ?? row.tag,
+    category: row.category,
+    interestTags: row.interest_tags,
     organizer: row.name,
     start: row.start_ts,
     end: row.end_ts,

@@ -119,6 +119,22 @@
                         </div>
                     </div>
 
+                    <div class="border border-gray-400 rounded-lg p-4 w-full max-w-md mx-auto group hover:border-purple-400 focus-within:border-purple-400 focus-within:outline-none focus-within:ring-1 focus-within:ring-purple-400 transition-shadow duration-200">
+                        <label class="block font-semibold mb-1">Interest Tags <span class="text-xs font-normal text-gray-400">(optional — sorts this event higher for beneficiaries with matching interests)</span></label>
+                        <div class="flex flex-wrap gap-2">
+                            <button
+                                v-for="opt in INTEREST_TAG_OPTIONS"
+                                :key="opt.value"
+                                type="button"
+                                @click="toggleInterestTag(opt.value)"
+                                class="text-xs font-medium px-2.5 py-1 rounded-full border transition-colors"
+                                :class="form.interest_tags.includes(opt.value)
+                                    ? 'bg-purple-600 text-white border-purple-600'
+                                    : 'bg-white text-gray-600 border-gray-300 hover:border-purple-400'"
+                            >{{ opt.label }}</button>
+                        </div>
+                    </div>
+
                     <div ref="posterField" class="border border-gray-400 rounded-lg p-4 w-full max-w-md mx-auto group hover:border-purple-400 focus-within:border-purple-400 focus-within:outline-none focus-within:ring-1 focus-within:ring-purple-400 transition-shadow duration-200">
                         <label class="block font-semibold mb-1">Poster <span v-if="isNew" class="text-red-400">*</span></label>
                         <span class="block text-sm text-gray-500 mb-2">PNG up to 3MB.</span>
@@ -288,6 +304,7 @@ import { apiClient } from '@/utils/api';
 import CBD from '../Button/CBD.vue';
 import ConfirmUnregisterModal from './ConfirmUnregisterModal.vue';
 import InteractiveHoverButton from '../ui/interactive-hover-button/InteractiveHoverButton.vue';
+import { ALL_INTEREST_TAGS } from '@/constants/interests';
 
 const { loading: loadingUser, error: authError, displayName } = useAuth();
 const { showSuccess, showError } = useToast();
@@ -349,7 +366,8 @@ const form = reactive({
     numSignups: 0,
     max_volunteers: 0,
     skills_needed: [],
-    languages_needed: []
+    languages_needed: [],
+    interest_tags: []
 })
 
 const skillNeededInput = ref('')
@@ -371,6 +389,13 @@ function onCategoryClickOutside(e) {
 }
 onMounted(() => document.addEventListener('mousedown', onCategoryClickOutside))
 onBeforeUnmount(() => document.removeEventListener('mousedown', onCategoryClickOutside))
+
+const INTEREST_TAG_OPTIONS = ALL_INTEREST_TAGS
+function toggleInterestTag(value) {
+    const i = form.interest_tags.indexOf(value)
+    if (i === -1) form.interest_tags.push(value)
+    else form.interest_tags.splice(i, 1)
+}
 
 function addNeededTag(field) {
   const input = field === 'skills_needed' ? skillNeededInput : langNeededInput
@@ -423,6 +448,7 @@ watch(
         max_volunteers: newData.max_volunteers || 0,
         skills_needed: newData.skills_needed || [],
         languages_needed: newData.languages_needed || [],
+        interest_tags: newData.interest_tags || [],
       });
     }
   },
@@ -492,6 +518,7 @@ function clearForm() {
     form.max_volunteers = 0
     form.skills_needed = []
     form.languages_needed = []
+    form.interest_tags = []
     // Remove event_id if it exists (important when switching from edit to create mode)
     delete form.event_id
     Object.keys(errors).forEach((key) => (errors[key] = ''));
@@ -624,6 +651,7 @@ console.log('errors object:', errors);
     payload.append('max_volunteers', form.max_volunteers || 0);
     payload.append('skills_needed', JSON.stringify(form.skills_needed || []));
     payload.append('languages_needed', JSON.stringify(form.languages_needed || []));
+    payload.append('interest_tags', JSON.stringify(form.interest_tags || []));
 
     if (form.poster instanceof File) {
       payload.append('file', form.poster);
@@ -693,6 +721,7 @@ console.log('errors object:', errors);
             max_volunteers: raw?.max_volunteers || 0,
             skills_needed: raw?.skills_needed || [],
             languages_needed: raw?.languages_needed || [],
+            interest_tags: raw?.interest_tags || [],
           };
 
           console.log('NewEventForm: Setting normalized event:', normalizedEvent);
