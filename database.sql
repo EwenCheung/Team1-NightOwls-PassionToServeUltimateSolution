@@ -27,9 +27,9 @@ CREATE TABLE public.operators (
 
 CREATE TABLE public.beneficiaries (
     beneficiary_id INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
-    phone          TEXT UNIQUE NOT NULL,   -- Supabase phone OTP identity
+    email          TEXT UNIQUE NOT NULL,   -- Supabase email auth identity
+    phone          TEXT,
     name           TEXT,
-    email          TEXT,
     telegram       TEXT,
     picture        TEXT,
     created_at     TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
@@ -38,9 +38,9 @@ CREATE TABLE public.beneficiaries (
 
 CREATE TABLE public.volunteers (
     volunteer_id INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
-    phone        TEXT UNIQUE NOT NULL,   -- Supabase phone OTP identity
+    email        TEXT UNIQUE NOT NULL,   -- Supabase email auth identity
+    phone        TEXT,
     name         TEXT,
-    email        TEXT,
     skills       TEXT[],
     languages    TEXT[],
     availability JSONB,
