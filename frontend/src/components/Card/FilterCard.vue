@@ -256,7 +256,7 @@
 
         </div>
       </label>
-      <div class="flex justify-end sm:col-span-2 lg:col-span-1">
+      <div class="flex justify-end sm:col-span-2 lg:col-span-1 lg:col-start-3">
         <button
           type="button"
           class="text-sm text-gray-700 px-3 py-1 rounded hover:bg-gray-100 border"

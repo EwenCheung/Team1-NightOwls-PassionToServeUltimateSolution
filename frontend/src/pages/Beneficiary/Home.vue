@@ -58,6 +58,7 @@
         :description="ev.description"
         :where="ev.where"
         :tag="ev.tag"
+        :interest-tags="ev.interestTags"
         :organizer="ev.organizer"
         :poster="ev.poster"
         :start="ev.start"         
@@ -173,15 +174,41 @@ import CbdEffects from '@/components/Animations/CbdEffects.vue'
 const showConfetti = ref(false)
 const confettiCbd = ref(null)
 
-const { loading: loadingUser, error: authError, displayName, avatarUrl, loadOnce } = useAuth()
+const { loading: loadingUser, error: authError, displayName, avatarUrl, loadOnce, refresh } = useAuth()
 const route = useRoute()
 
 const showOnboarding = ref(false)
 const continueLearning = ref(null)
 
-onMounted(async () => {
+// Right after login, the session cookie set by /auth/verify can lose a
+// narrow race against this component's own /auth/me call — the browser
+// hasn't necessarily finished committing the Set-Cookie before the next
+// fetch() fires, even though /auth/verify was awaited. That shows up as
+// a transient 401 here, not a real "not logged in" state (confirmed via
+// DevTools: the very next /auth/me call succeeds with correct data).
+//
+// loadOnce() shares one module-level in-flight promise across every
+// caller (including the router guard's own loadOnce() call that runs
+// just before this component mounts) — so a retry that calls loadOnce()
+// again can just be handed back that same already-rejected promise
+// instead of firing a fresh request. refresh() has no such de-dupe, so
+// it's used for the retry attempt specifically.
+async function loadOnceWithRetry() {
   try {
     await loadOnce();
+  } catch (e) {
+    if (e?.code === 401) {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await refresh();
+    } else {
+      throw e;
+    }
+  }
+}
+
+onMounted(async () => {
+  try {
+    await loadOnceWithRetry();
     const isNewUser = route.query.isNew === 'True'
 
     if (isNewUser) {
