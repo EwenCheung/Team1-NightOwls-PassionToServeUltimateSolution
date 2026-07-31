@@ -89,24 +89,11 @@ Before building any non-trivial feature, create `docs/feature/<feature-slug>/` w
 
 When someone asks for planning or discussion on a feature (not just "build X"), do the planning in that feature's `PLAN.md`/`SPEC.md` first — don't jump straight to code.
 
-## Testing
+## Git & PR workflow
 
-A clean build and a passing lint don't prove a feature works — they prove it compiles. Before calling any UI-facing change done, drive it with Playwright: navigate to the real page, interact with it the way a beneficiary/operator/volunteer would, and check the actual result (and the console for errors), not just that the request didn't 500.
+Four stages, in order: commit → merge → test → hand back. Testing is not optional polish tacked on at the end — a merge or PR is not *done* until it's been driven through Playwright, whether that merge came from a teammate's PR or was the result of your own feature work.
 
-When there's more than one independent thing to verify — e.g. after merging several PRs that touch different roles, or testing a feature that spans operator/beneficiary/volunteer surfaces — delegate the testing to parallel subagents instead of walking through each area serially. Give each subagent one clearly scoped area to test (one role, one page, one feature), the checklist of what to verify, and enough context to judge pass/fail on its own. Running them in parallel is the actual time-saver: several subagents each drive their own Playwright browser tab at the same time, instead of one agent testing five things back to back.
-
-Two things make this work reliably:
-
-- **Role-gated pages need their own stack per subagent, not just a tab.** This app's dev-auth-bypass (`AUTH_DISABLED=true`, `VITE_AUTH_ROLE=...`) fixes a role for the whole life of one running frontend process — one Vite dev server can't serve "logged in as operator" and "logged in as volunteer" at once. To test multiple roles in parallel, start a separate backend+frontend port pair per role (they can all point at the same database) and give each subagent its own pair.
-- **The Playwright browser session is shared across concurrent tool calls.** If two subagents drive the same browser without coordinating, they'll steal each other's active tab mid-test. Have each subagent's first action be opening its own tab (`browser_tabs`, action `new`, with its own URL) and keep using that same tab for everything after — never switching to another tab.
-
-## Conventions
-
-- New Vue components use `<script setup>` (Composition API).
-- AI-generated content (tasks, recommendations, drafted messages) must be visibly labeled as AI-generated in the UI and never auto-executes anything irreversible (send, publish, cancel, delete) without explicit human confirmation.
-- Use Supabase Row Level Security for role-based data access once the migration lands, rather than re-implementing access checks in application code.
-
-### Git commits and PRs
+### Commit messages
 
 **DO NOT** add yourself as a contributor.
 
@@ -134,3 +121,20 @@ Two different kinds of conflict show up when merging, and they need different ha
 The goal of a merge is integration, not overwriting — preserve what each side was actually trying to build. When something in a branch is stale or superseded by what it's merging into (e.g. it duplicates work another already-merged branch did better), that's fine to drop, but say so explicitly in the merge commit rather than silently discarding it.
 
 Write the merge commit/PR with the same Overview/Why/Thinking/Details structure as any other commit. For a merge specifically, "Thinking" is where you record: what each side was building, what conflicts (mechanical or idea) came up, how each was resolved, and why.
+
+### Testing a merge or PR
+
+Once a merge or PR lands — whether that's several teammates' branches combined into `main`, or your own feature merged in — run it through Playwright before calling it done. A clean build and a passing lint don't prove the result works, they prove it compiles; a merge is exactly where two independently-working pieces most often break each other in a way neither side's own tests would catch. Navigate to the real page, interact with it the way a beneficiary/operator/volunteer would, and check the actual result (and the console for errors), not just that the request didn't 500. Fix whatever the testing pass finds before handing back — a merge that "builds" but hasn't been driven through the actual UI isn't finished.
+
+When there's more than one independent thing to verify — e.g. a merge that touched several roles, or a feature that spans operator/beneficiary/volunteer surfaces — delegate the testing to parallel subagents instead of walking through each area serially. Give each subagent one clearly scoped area to test (one role, one page, one feature), the checklist of what to verify, and enough context to judge pass/fail on its own. Running them in parallel is the actual time-saver: several subagents each drive their own Playwright browser tab at the same time, instead of one agent testing five things back to back.
+
+Two things make this work reliably:
+
+- **Role-gated pages need their own stack per subagent, not just a tab.** This app's dev-auth-bypass (`AUTH_DISABLED=true`, `VITE_AUTH_ROLE=...`) fixes a role for the whole life of one running frontend process — one Vite dev server can't serve "logged in as operator" and "logged in as volunteer" at once. To test multiple roles in parallel, start a separate backend+frontend port pair per role (they can all point at the same database) and give each subagent its own pair.
+- **The Playwright browser session is shared across concurrent tool calls.** If two subagents drive the same browser without coordinating, they'll steal each other's active tab mid-test. Have each subagent's first action be opening its own tab (`browser_tabs`, action `new`, with its own URL) and keep using that same tab for everything after — never switching to another tab.
+
+## Conventions
+
+- New Vue components use `<script setup>` (Composition API).
+- AI-generated content (tasks, recommendations, drafted messages) must be visibly labeled as AI-generated in the UI and never auto-executes anything irreversible (send, publish, cancel, delete) without explicit human confirmation.
+- Use Supabase Row Level Security for role-based data access once the migration lands, rather than re-implementing access checks in application code.
