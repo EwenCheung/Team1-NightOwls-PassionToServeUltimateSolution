@@ -21,11 +21,8 @@
         :class="tab==='all' && 'font-medium text-gray-900'"
         @click="tab='all'">All</button>
       <span class="text-gray-300">|</span>
-      <button
-        class="hover:text-gray-900"
-        :class="tab==='following' && 'font-medium text-gray-900'"
-        @click="tab='following'">Following</button>
-      <span class="text-gray-300">|</span>
+      <!-- "Following" tab removed alongside the follow button — with a single
+           organisation posting events it would always match the All tab. -->
       <button
         class="hover:text-gray-900"
         :class="tab==='mine' && 'font-medium text-gray-900'"

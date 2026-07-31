@@ -19,7 +19,6 @@
       <h1 class="text-3xl font-bold text-gray-900 mt-1">{{ course.title }}</h1>
       <p class="text-base text-gray-600 mt-1.5 mb-5">{{ course.description }}</p>
 
-      <div class="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto] gap-6 items-start">
       <div>
       <!-- Video -->
       <div class="aspect-video w-full rounded-xl overflow-hidden bg-black">
@@ -45,21 +44,79 @@
       </div>
       <p v-if="completeError" class="text-base text-red-600 mt-2">{{ completeError }}</p>
 
+      <!-- Panel tabs. Stacking Notes + Cards + My Notes + Quiz vertically
+           made this page roughly six screens tall on a phone, burying the
+           quiz below a full set of teaching notes. -->
+      <div class="mt-8 flex gap-1 border-b border-gray-200 overflow-x-auto" role="tablist">
+        <button
+          v-for="tab in panelTabs"
+          :key="tab.key"
+          @click="activePanel = tab.key"
+          role="tab"
+          :aria-selected="activePanel === tab.key"
+          class="inline-flex items-center gap-1.5 min-h-[48px] px-4 text-base font-medium border-b-2 -mb-px whitespace-nowrap transition-colors"
+          :class="activePanel === tab.key
+            ? 'border-purple-600 text-purple-700'
+            : 'border-transparent text-gray-500 hover:text-gray-800 hover:border-gray-300'"
+        >
+          {{ tab.label }}
+          <span v-if="tab.badge" class="text-xs px-1.5 py-0.5 rounded-full bg-purple-100 text-purple-700">{{ tab.badge }}</span>
+          <span v-if="tab.dot" class="w-2 h-2 rounded-full bg-purple-500 animate-pulse"></span>
+        </button>
+      </div>
+
       <!-- AI Notes panel -->
-      <div class="mt-8 rounded-xl border bg-white p-5">
+      <div v-show="activePanel === 'notes'" class="mt-4 rounded-xl border bg-white p-5">
         <div class="flex items-center justify-between mb-3 gap-3">
           <h2 class="text-lg font-semibold text-gray-900">{{ t('courseDetail.notes') }}</h2>
           <div class="flex items-center gap-2">
             <span v-if="notesState === 'ready'" class="text-sm font-medium px-2.5 py-1 rounded-full bg-purple-100 text-purple-700">
               {{ t('courseDetail.aiGenerated') }}
             </span>
-            <select
-              v-model="selectedLang"
-              @change="onLangChange"
-              class="min-h-[48px] text-base border border-gray-300 rounded-md px-3 text-gray-700"
-            >
-              <option v-for="(name, code) in SUPPORTED_LANGUAGES" :key="code" :value="code">{{ name }}</option>
-            </select>
+            <!-- Custom language picker: a native <select> renders as an OS
+                 dropdown that ignores our styling and looks out of place. -->
+            <div class="relative" ref="langMenuEl">
+              <button
+                type="button"
+                @click="langMenuOpen = !langMenuOpen"
+                class="inline-flex items-center gap-2 min-h-[44px] pl-3 pr-2.5 rounded-full border border-gray-200 bg-white text-base text-gray-700 hover:border-purple-300 hover:bg-purple-50 transition-colors"
+                :aria-expanded="langMenuOpen"
+                aria-haspopup="listbox"
+              >
+                <svg class="w-4 h-4 text-gray-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M3 12h18M12 3a15 15 0 010 18M12 3a15 15 0 000 18" />
+                </svg>
+                <span class="font-medium">{{ SUPPORTED_LANGUAGES[selectedLang] }}</span>
+                <svg class="w-4 h-4 text-gray-400 shrink-0 transition-transform" :class="langMenuOpen && 'rotate-180'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+
+              <div
+                v-if="langMenuOpen"
+                class="absolute right-0 mt-2 w-52 rounded-xl border border-gray-200 bg-white shadow-lg overflow-hidden z-20 py-1"
+                role="listbox"
+              >
+                <button
+                  v-for="(name, code) in SUPPORTED_LANGUAGES"
+                  :key="code"
+                  type="button"
+                  role="option"
+                  :aria-selected="selectedLang === code"
+                  @click="pickLang(code)"
+                  class="w-full flex items-center justify-between gap-2 min-h-[44px] px-3.5 text-left text-base transition-colors"
+                  :class="selectedLang === code
+                    ? 'bg-purple-50 text-purple-700 font-medium'
+                    : 'text-gray-700 hover:bg-gray-50'"
+                >
+                  <span>{{ name }}</span>
+                  <svg v-if="selectedLang === code" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M20 6L9 17l-5-5" />
+                  </svg>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -101,16 +158,31 @@
               <li
                 v-for="(point, pi) in sectionPoints(section)"
                 :key="pi"
-                class="flex items-start gap-2 group"
+                class="flex items-start gap-2"
               >
-                <span class="mt-2 w-1.5 h-1.5 rounded-full bg-purple-400 shrink-0"></span>
-                <span class="flex-1">{{ point }}</span>
+                <span class="mt-2.5 w-1.5 h-1.5 rounded-full bg-purple-400 shrink-0"></span>
+                <span class="flex-1 py-1">{{ point }}</span>
+                <!-- Always rendered, never hover-gated: this is a phone-first
+                     audience and touch devices have no hover state. The
+                     button box is 40px for tapping, but the icon is small
+                     and low-contrast so it stays out of the way while
+                     reading. -->
                 <button
                   @click="addToMyNotes(point)"
-                  class="shrink-0 opacity-0 group-hover:opacity-100 focus:opacity-100 text-sm text-purple-600 hover:text-purple-800 px-2"
+                  class="shrink-0 -mr-1 w-10 h-10 grid place-items-center rounded-lg transition-colors"
+                  :class="isSaved(point)
+                    ? 'text-green-600'
+                    : 'text-gray-300 hover:text-purple-600 hover:bg-purple-50 active:bg-purple-100'"
                   :title="t('courseDetail.saveToMyNotes')"
                   :aria-label="t('courseDetail.saveToMyNotes')"
-                >+</button>
+                >
+                  <svg v-if="isSaved(point)" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M6 2h12a2 2 0 012 2v18l-8-4-8 4V4a2 2 0 012-2z" />
+                  </svg>
+                  <svg v-else class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 2h12a2 2 0 012 2v18l-8-4-8 4V4a2 2 0 012-2z" />
+                  </svg>
+                </button>
               </li>
             </ul>
           </div>
@@ -118,17 +190,27 @@
           <div v-if="notesContent.keyTerms?.length" class="rounded-lg bg-gray-50 border border-gray-200 p-4">
             <p class="text-sm font-medium text-gray-500 uppercase tracking-wide mb-2">{{ t('courseDetail.keyTerms') }}</p>
             <dl class="space-y-2">
-              <div v-for="(kt, i) in notesContent.keyTerms" :key="i" class="flex items-start gap-2 group">
-                <span class="flex-1">
+              <div v-for="(kt, i) in notesContent.keyTerms" :key="i" class="flex items-start gap-2">
+                <span class="flex-1 py-1">
                   <dt class="inline font-semibold text-gray-900">{{ kt.term }}:</dt>
                   <dd class="inline text-gray-600"> {{ kt.definition }}</dd>
                 </span>
                 <button
                   @click="addToMyNotes(`${kt.term}: ${kt.definition}`)"
-                  class="shrink-0 opacity-0 group-hover:opacity-100 focus:opacity-100 text-sm text-purple-600 hover:text-purple-800 px-2"
+                  class="shrink-0 -mr-1 w-10 h-10 grid place-items-center rounded-lg transition-colors"
+                  :class="isSaved(`${kt.term}: ${kt.definition}`)
+                    ? 'text-green-600'
+                    : 'text-gray-300 hover:text-purple-600 hover:bg-purple-50 active:bg-purple-100'"
                   :title="t('courseDetail.saveToMyNotes')"
                   :aria-label="t('courseDetail.saveToMyNotes')"
-                >+</button>
+                >
+                  <svg v-if="isSaved(`${kt.term}: ${kt.definition}`)" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M6 2h12a2 2 0 012 2v18l-8-4-8 4V4a2 2 0 012-2z" />
+                  </svg>
+                  <svg v-else class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 2h12a2 2 0 012 2v18l-8-4-8 4V4a2 2 0 012-2z" />
+                  </svg>
+                </button>
               </div>
             </dl>
           </div>
@@ -154,7 +236,7 @@
 
       <!-- Flashcards — built from the key terms the AI notes already
            produce, so this costs no extra AI calls. -->
-      <div v-if="flashcards.length" class="mt-6 rounded-xl border bg-white p-5">
+      <div v-if="activePanel === 'cards' && flashcards.length" class="mt-4 rounded-xl border bg-white p-5">
         <h2 class="text-lg font-semibold text-gray-900 mb-1">{{ t('courseDetail.flashcards') }}</h2>
         <p class="text-base text-gray-500 mb-4">{{ t('courseDetail.flashcardsIntro') }}</p>
 
@@ -193,7 +275,7 @@
       </div>
 
       <!-- My own notes -->
-      <div class="mt-6 rounded-xl border bg-white p-5">
+      <div v-show="activePanel === 'mynotes'" class="mt-4 rounded-xl border bg-white p-5">
         <div class="flex items-center justify-between mb-3">
           <h2 class="text-lg font-semibold text-gray-900">{{ t('courseDetail.myNote') }}</h2>
           <span v-if="noteSaveState === 'saving'" class="text-sm text-gray-400">{{ t('courseDetail.saving') }}</span>
@@ -218,7 +300,7 @@
       </div>
 
       <!-- Quiz panel -->
-      <div class="mt-6 rounded-xl border bg-white p-5">
+      <div v-show="activePanel === 'quiz'" class="mt-4 rounded-xl border bg-white p-5">
         <h2 class="text-lg font-semibold text-gray-900 mb-3">{{ t('courseDetail.quickCheck') }}</h2>
 
         <div v-if="course.status !== 'completed'" class="text-base text-gray-400">
@@ -269,9 +351,12 @@
           </div>
         </div>
       </div>
-      </div>
 
-      <AiTeacherChat :chat="aiTeacher" />
+      <!-- AI Teacher panel — one of the course tabs, so it sits in the same
+           place as Notes/Cards/Quiz rather than claiming its own column. -->
+      <div v-show="activePanel === 'teacher'" class="mt-4">
+        <AiTeacherChat :chat="aiTeacher" />
+      </div>
       </div>
     </template>
   </section>
@@ -318,6 +403,30 @@ const noteSaveState = ref('') // '' | saving | saved | failed
 const noteSaveError = ref('')
 let noteSaveTimer = null
 
+// A line counts as saved if it's already present in the personal notes, so
+// the bookmark stays filled across reloads rather than only flashing after
+// a tap. Derived from myNote (which is loaded from the DB), not from
+// transient click state.
+const savedLines = computed(() => {
+  const set = new Set()
+  for (const raw of (myNote.value || '').split('\n')) {
+    const line = raw.trim()
+    if (line.startsWith('•')) set.add(line.slice(1).trim())
+  }
+  return set
+})
+
+function isSaved(text) {
+  return savedLines.value.has(text)
+}
+
+// ── Panel tabs ─────────────────────────────────────────────────────────
+// NOTE: panelTabs reads `flashcards`, which is declared further down, so
+// the computed and its watcher must live *after* that declaration —
+// watch() reads its source immediately and would otherwise hit the
+// temporal dead zone. See below the flashcard section.
+const activePanel = ref('notes') // notes | cards | mynotes | quiz
+
 // ── Flashcards, derived from the AI key terms (no extra AI calls) ──────
 const cardIndex = ref(0)
 const cardFlipped = ref(false)
@@ -336,6 +445,37 @@ function prevCard() {
   }
 }
 
+// The AI teacher sets chat.expanded itself when it has something unprompted
+// to say (e.g. on video pause). Rather than yanking the learner off whatever
+// they're reading, that surfaces as a dot on the tab. Declared before
+// panelTabs, which reads it.
+const teacherUnread = ref(false)
+
+// Declared here (not with `activePanel` above) because it depends on
+// `flashcards`, and watch() evaluates its source during setup.
+const panelTabs = computed(() => {
+  const tabs = [{ key: 'notes', label: t('courseDetail.tabNotes') }]
+  // Cards only exist once notes have been generated (they're built from
+  // the key terms), so don't offer an empty tab.
+  if (flashcards.value.length) {
+    tabs.push({ key: 'cards', label: t('courseDetail.tabCards'), badge: flashcards.value.length })
+  }
+  tabs.push({ key: 'mynotes', label: t('courseDetail.tabMyNotes') })
+  tabs.push({ key: 'quiz', label: t('courseDetail.tabQuiz') })
+  tabs.push({ key: 'teacher', label: t('aiTeacher.title'), dot: teacherUnread.value })
+  return tabs
+})
+
+watch(activePanel, (panel) => {
+  if (panel === 'teacher') teacherUnread.value = false
+})
+
+// If the active tab disappears (e.g. notes cleared, so Cards goes away),
+// fall back to Notes rather than showing a blank panel.
+watch(panelTabs, (tabs) => {
+  if (!tabs.some((tb) => tb.key === activePanel.value)) activePanel.value = 'notes'
+})
+
 // Sections may arrive as { points: [...] } (current shape) or as a prose
 // `content` string (older cached notes). Normalise so both render.
 function sectionPoints(section) {
@@ -349,9 +489,18 @@ function sectionPoints(section) {
 // Tap-to-save: appends a line from the AI notes into the learner's own
 // notes. Typing freely on a phone in a second language is a real barrier,
 // so this gives them a way to build notes with one tap.
+// Toggles a line in/out of the personal notes. Tapping a filled bookmark
+// removes that line again, so the control is reversible rather than a
+// one-way action the learner has to undo by hand in the text box.
 function addToMyNotes(text) {
   const line = `• ${text}`
-  myNote.value = myNote.value.trim() ? `${myNote.value.trim()}\n${line}` : line
+  const lines = (myNote.value || '').split('\n')
+
+  if (isSaved(text)) {
+    myNote.value = lines.filter((l) => l.trim() !== line).join('\n').trim()
+  } else {
+    myNote.value = myNote.value.trim() ? `${myNote.value.trim()}\n${line}` : line
+  }
   queueNoteSave()
 }
 
@@ -387,6 +536,13 @@ async function saveMyNote() {
 // one language control on the page, not two.
 const aiTeacher = useAiTeacherChat(locale)
 
+// Must come after `aiTeacher` exists: watch() runs its getter immediately
+// to capture the initial value, so referencing it earlier hits the
+// temporal dead zone and kills the whole component.
+watch(() => aiTeacher.expanded, (isExpanded) => {
+  if (isExpanded && activePanel.value !== 'teacher') teacherUnread.value = true
+})
+
 // ── Data loading — watches the route param so navigating between two
 // course detail pages (e.g. via the My Notes or Home widget links)
 // reloads everything instead of showing stale data from the previous
@@ -411,6 +567,7 @@ watch(
     noteSaveState.value = ''
     cardIndex.value = 0
     cardFlipped.value = false
+    activePanel.value = 'notes'
     aiTeacher.reset()
 
     try {
@@ -461,9 +618,34 @@ async function fetchMyNote() {
   }
 }
 
-function onLangChange() {
-  fetchNotes(selectedLang.value)
+// ── Language picker ────────────────────────────────────────────────────
+const langMenuOpen = ref(false)
+const langMenuEl = ref(null)
+
+function pickLang(code) {
+  langMenuOpen.value = false
+  if (code === selectedLang.value) return
+  selectedLang.value = code
+  fetchNotes(code)
 }
+
+// Listener is attached only while the menu is open, so there's no
+// document-level handler running for the life of the page.
+function onDocClickForLang(e) {
+  if (langMenuEl.value && !langMenuEl.value.contains(e.target)) langMenuOpen.value = false
+}
+function onEscForLang(e) {
+  if (e.key === 'Escape') langMenuOpen.value = false
+}
+watch(langMenuOpen, (open) => {
+  if (open) {
+    document.addEventListener('click', onDocClickForLang, true)
+    document.addEventListener('keydown', onEscForLang)
+  } else {
+    document.removeEventListener('click', onDocClickForLang, true)
+    document.removeEventListener('keydown', onEscForLang)
+  }
+})
 
 // If the user switches the whole app's language from the header, follow it
 // here too rather than leaving notes stranded in the previous language.
@@ -697,6 +879,11 @@ async function setupPlayer(videoId, courseId) {
 }
 
 onBeforeUnmount(() => {
+  // Belt and braces: the watcher removes these when the menu closes, but
+  // navigating away with the menu still open would otherwise leak them.
+  document.removeEventListener('click', onDocClickForLang, true)
+  document.removeEventListener('keydown', onEscForLang)
+
   teardownPlayer(route.params.id)
   // Flush any pending note save so navigating away doesn't lose the last
   // few keystrokes sitting in the debounce window.

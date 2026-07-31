@@ -23,7 +23,7 @@
       <p class="mb-5 font-light text-sm"> Showing {{ events.length }} out of {{ totalEvents }} results — Page {{ currentPage }} of {{totalPages}} </p>
     </span>
 
-    <div v-if="showLoading" class="grid gap-6 [grid-template-columns:repeat(auto-fill,minmax(280px,1fr))]">
+    <div v-if="showLoading" class="grid gap-6 auto-rows-fr [grid-template-columns:repeat(auto-fill,minmax(280px,1fr))]">
       <LoadingScreen/>
     </div>
     <div v-else>
@@ -31,7 +31,7 @@
         tag="div"
         name="fade"
         appear
-        class="grid gap-6 [grid-template-columns:repeat(auto-fill,minmax(280px,1fr))]"
+        class="grid gap-6 auto-rows-fr [grid-template-columns:repeat(auto-fill,minmax(280px,1fr))]"
       >
         <EventCard
           v-for="ev in events"

@@ -145,13 +145,11 @@
                       <span class="font-medium">{{ event?.organizer }}</span>
                     </div>
 
-                    <button
-                      class="px-3 py-1.5 rounded-md text-sm"
-                      @click="$emit('toggle-follow')"
-                      :class="event?.isFollowingOrganizer ? 'bg-purple-700 text-white hover:brightness-95' : 'border border-purple-700 bg-transparent text-purple-700 hover:bg-purple-50'"
-                    >
-                      {{ event?.isFollowingOrganizer ? 'Following' : '+ Follow' }}
-                    </button>
+                    <!-- Follow button removed: Passion To Serve is the only
+                         organisation posting events, so "follow an organiser"
+                         is a control that can only ever have one value. The
+                         backend follows API and table are left intact — other
+                         roles' pages still reference them. -->
                   </li>
 
                   <li class="flex items-center gap-2">

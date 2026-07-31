@@ -36,7 +36,7 @@
     <!-- Cards grid -->
     <div 
       v-if="showLoading"
-      class="grid gap-6 [grid-template-columns:repeat(auto-fill,minmax(280px,1fr))]"
+      class="grid gap-6 auto-rows-fr [grid-template-columns:repeat(auto-fill,minmax(280px,1fr))]"
     >
       <LoadingScreen/>
     </div>
@@ -48,7 +48,7 @@
       tag="div"
       name="fade"
       appear
-      class="grid gap-6 [grid-template-columns:repeat(auto-fill,minmax(280px,1fr))]"
+      class="grid gap-6 auto-rows-fr [grid-template-columns:repeat(auto-fill,minmax(280px,1fr))]"
     >
       <EventCard
         v-for="ev in events"

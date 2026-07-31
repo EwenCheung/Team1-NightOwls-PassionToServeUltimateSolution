@@ -1,99 +1,118 @@
 <template>
-  <!-- Collapsed, desktop: a slim edge tab (VS Code sidebar-toggle style) —
-       the video column reclaims the space since the grid track is `auto`. -->
-  <button
-    v-if="!chat.expanded"
-    type="button"
-    class="hidden md:flex flex-col items-center justify-center gap-3 w-10 self-stretch rounded-xl border bg-white hover:bg-gray-50 py-4"
-    @click="chat.expanded = true"
-  >
-    <svg class="h-4 w-4 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
-      <path fill-rule="evenodd" d="M12.79 5.23a.75.75 0 01-.02 1.06L8.832 10l3.938 3.71a.75.75 0 11-1.04 1.08l-4.5-4.25a.75.75 0 010-1.08l4.5-4.25a.75.75 0 011.06.02z" clip-rule="evenodd" />
-    </svg>
-    <span class="text-xs font-medium text-gray-600 whitespace-nowrap [writing-mode:vertical-rl]">{{ t('aiTeacher.title') }}</span>
-  </button>
-
-  <!-- Collapsed, mobile: no "side" to collapse to on a stacked layout, so
-       this stays a simple full-width accordion bar instead. -->
-  <button
-    v-if="!chat.expanded"
-    type="button"
-    class="md:hidden flex items-center justify-between gap-2 px-4 py-3 rounded-xl border bg-white w-full"
-    @click="chat.expanded = true"
-  >
-    <span class="font-semibold text-gray-900">{{ t('aiTeacher.collapsedPrompt') }}</span>
-    <svg class="h-4 w-4 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
-      <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 10.94l3.71-3.71a.75.75 0 111.06 1.06l-4.24 4.25a.75.75 0 01-1.06 0L5.21 8.29a.75.75 0 01.02-1.08z" clip-rule="evenodd" />
-    </svg>
-  </button>
-
-  <!-- Expanded: full panel. Fixed width on desktop (a real sidebar, not a
-       flexed column); full width on mobile where it's stacked below the video. -->
-  <div v-if="chat.expanded" class="rounded-xl border bg-white flex flex-col w-full md:w-[340px] md:h-full">
-    <div class="flex items-center justify-between gap-2 px-4 py-3 border-b">
-      <span class="font-semibold text-gray-900 flex items-center gap-2">
-        {{ t('aiTeacher.title') }}
-        <span v-if="chat.status === 'ready'" class="text-xs font-medium px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">
-          {{ t('courseDetail.aiGenerated') }}
-        </span>
+  <!-- Rendered inside the course page's tab strip, so this component owns
+       only the panel body — no collapse toggle, no fixed positioning. The
+       tab itself is the show/hide control. -->
+  <div class="rounded-xl border bg-white flex flex-col overflow-hidden">
+    <div class="flex items-center gap-2 px-4 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white">
+      <span class="grid place-items-center w-8 h-8 rounded-full bg-white/20 shrink-0">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2l1.9 4.6L18.5 8.5 13.9 10.4 12 15l-1.9-4.6L5.5 8.5l4.6-1.9L12 2zM18 14l.95 2.3 2.3.95-2.3.95L18 20.5l-.95-2.3-2.3-.95 2.3-.95L18 14z" />
+        </svg>
       </span>
-      <button type="button" class="text-gray-400 hover:text-gray-600 shrink-0" :title="t('aiTeacher.collapsedPrompt')" @click="chat.expanded = false">
-        <!-- collapses to the right edge on desktop -->
-        <svg class="h-4 w-4 hidden md:block" viewBox="0 0 20 20" fill="currentColor">
-          <path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clip-rule="evenodd" />
-        </svg>
-        <!-- collapses upward on mobile -->
-        <svg class="h-4 w-4 md:hidden" viewBox="0 0 20 20" fill="currentColor">
-          <path fill-rule="evenodd" d="M14.77 12.79a.75.75 0 01-1.06-.02L10 8.832 6.29 12.77a.75.75 0 11-1.08-1.04l4.25-4.5a.75.75 0 011.08 0l4.25 4.5a.75.75 0 01-.02 1.06z" clip-rule="evenodd" />
-        </svg>
-      </button>
+      <span class="font-semibold truncate">{{ t('aiTeacher.title') }}</span>
     </div>
 
-    <div class="border-t px-4 py-3 flex flex-col flex-1 min-h-0">
-      <div v-if="chat.status === 'loading'" class="text-sm text-gray-400 py-4">
-        {{ t('courseDetail.checkingNotes') }}
+    <div class="flex flex-col flex-1 min-h-0 bg-gray-50">
+      <div v-if="chat.status === 'loading'" class="flex items-center gap-2 text-base text-gray-500 px-4 py-6">
+        <svg class="h-5 w-5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 12a9 9 0 11-6.219-8.56" />
+        </svg>
+        {{ t('aiTeacher.loading') }}
       </div>
 
-      <div v-else-if="chat.status === 'no_captions'" class="text-sm text-gray-500 py-4">
+      <div v-else-if="chat.status === 'no_captions'" class="text-base text-gray-500 px-4 py-6">
         {{ t('aiTeacher.noCaptions') }}
       </div>
 
-      <div v-else-if="chat.status === 'fatal_error'" class="text-sm text-red-600 py-4">
+      <div v-else-if="chat.status === 'fatal_error'" class="text-base text-red-600 px-4 py-6">
         {{ t('aiTeacher.loadFailed') }}
       </div>
 
       <template v-else-if="chat.status === 'ready'">
-        <ul class="flex-1 min-h-[160px] max-h-[360px] overflow-y-auto space-y-3 mb-3">
-          <li v-for="(m, i) in chat.messages" :key="i" :class="m.role === 'assistant' ? 'text-left' : 'text-right'">
-            <span v-if="m.role === 'assistant'" class="inline-block text-xs font-semibold text-purple-600 mb-1">
-              {{ t('aiTeacher.title') }}{{ m.proactive ? t('aiTeacher.proactiveLabel') : '' }}
+        <ul class="flex-1 min-h-[200px] max-h-[420px] overflow-y-auto px-4 py-4 space-y-4">
+          <!-- Empty state, so a fresh chat isn't just a blank box -->
+          <li v-if="!chat.messages.length" class="text-center py-8">
+            <span class="grid place-items-center w-12 h-12 rounded-full bg-purple-100 text-purple-600 mx-auto mb-3">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2l1.9 4.6L18.5 8.5 13.9 10.4 12 15l-1.9-4.6L5.5 8.5l4.6-1.9L12 2z" />
+              </svg>
             </span>
-            <p class="text-sm text-gray-700 whitespace-pre-wrap">{{ m.content }}</p>
+            <p class="text-base text-gray-500">{{ t('aiTeacher.emptyState') }}</p>
+          </li>
+
+          <li
+            v-for="(m, i) in chat.messages"
+            :key="i"
+            class="flex gap-2"
+            :class="m.role === 'assistant' ? 'justify-start' : 'justify-end'"
+          >
+            <!-- Assistant avatar -->
+            <span
+              v-if="m.role === 'assistant'"
+              class="shrink-0 grid place-items-center w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-indigo-500 text-white mt-0.5"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2l1.9 4.6L18.5 8.5 13.9 10.4 12 15l-1.9-4.6L5.5 8.5l4.6-1.9L12 2z" />
+              </svg>
+            </span>
+
+            <div class="max-w-[80%]">
+              <span
+                v-if="m.role === 'assistant' && m.proactive"
+                class="inline-block text-xs font-medium text-purple-600 mb-1"
+              >{{ t('aiTeacher.title') }}{{ t('aiTeacher.proactiveLabel') }}</span>
+              <p
+                class="text-base whitespace-pre-wrap leading-relaxed px-3.5 py-2.5 rounded-2xl"
+                :class="m.role === 'assistant'
+                  ? 'bg-white border border-gray-200 text-gray-800 rounded-tl-sm'
+                  : 'bg-purple-600 text-white rounded-tr-sm'"
+              >{{ m.content }}</p>
+            </div>
+          </li>
+
+          <!-- Typing indicator while a reply is in flight -->
+          <li v-if="chat.chatPending" class="flex gap-2 justify-start">
+            <span class="shrink-0 grid place-items-center w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-indigo-500 text-white mt-0.5">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2l1.9 4.6L18.5 8.5 13.9 10.4 12 15l-1.9-4.6L5.5 8.5l4.6-1.9L12 2z" />
+              </svg>
+            </span>
+            <p class="bg-white border border-gray-200 rounded-2xl rounded-tl-sm px-3.5 py-3 flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-gray-400 animate-bounce" style="animation-delay:0ms"></span>
+              <span class="w-2 h-2 rounded-full bg-gray-400 animate-bounce" style="animation-delay:150ms"></span>
+              <span class="w-2 h-2 rounded-full bg-gray-400 animate-bounce" style="animation-delay:300ms"></span>
+            </p>
           </li>
         </ul>
 
-        <p v-if="chat.chatError" class="text-red-600 text-sm mb-2">
-          {{ t('aiTeacher.chatError') }}
-          <button type="button" class="underline" :disabled="chat.chatPending" @click="chat.retryLastRequest()">
-            {{ t('aiTeacher.retry') }}
-          </button>
-        </p>
+        <div class="border-t bg-white px-3 py-3">
+          <p v-if="chat.chatError" class="text-red-600 text-base mb-2">
+            {{ t('aiTeacher.chatError') }}
+            <button type="button" class="underline font-medium" :disabled="chat.chatPending" @click="chat.retryLastRequest()">
+              {{ t('aiTeacher.retry') }}
+            </button>
+          </p>
 
-        <form class="flex gap-2" @submit.prevent="chat.askQuestion()">
-          <input
-            v-model="chat.chatInput"
-            :disabled="chat.chatPending"
-            :placeholder="t('aiTeacher.askPlaceholder')"
-            class="flex-1 border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
-          />
-          <button
-            type="submit"
-            :disabled="chat.chatPending"
-            class="px-3 py-1.5 rounded-lg bg-purple-600 text-white text-sm font-medium disabled:opacity-50 hover:bg-purple-700"
-          >
-            {{ t('aiTeacher.send') }}
-          </button>
-        </form>
+          <form class="flex gap-2 items-end" @submit.prevent="chat.askQuestion()">
+            <input
+              v-model="chat.chatInput"
+              :disabled="chat.chatPending"
+              :placeholder="t('aiTeacher.askPlaceholder')"
+              class="flex-1 min-w-0 min-h-[48px] border border-gray-300 rounded-full px-4 text-base focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 disabled:bg-gray-50"
+            />
+            <button
+              type="submit"
+              :disabled="chat.chatPending || !chat.chatInput?.trim()"
+              class="shrink-0 w-12 h-12 grid place-items-center rounded-full bg-purple-600 text-white disabled:opacity-40 hover:bg-purple-700 transition-colors"
+              :title="t('aiTeacher.send')"
+              :aria-label="t('aiTeacher.send')"
+            >
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </button>
+          </form>
+        </div>
       </template>
     </div>
   </div>
