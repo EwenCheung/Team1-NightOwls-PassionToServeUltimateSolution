@@ -25,9 +25,7 @@
   <main class="flex-1 flex flex-col px-2 pt-6 sm:px-6 lg:px-40 relative">
     <PageTabs :tabs="calendarTabs" />
 
-    <!-- showTags=false — see the note in Home.vue: the category filter has
-         no data or backend behind it and rendered an empty section. -->
-    <FilterCard class="mb-6 w-full" v-model="filters" :showDates="false" :showTags="false" />
+    <FilterCard class="mb-6 w-full" v-model="filters" :tags="ALL_INTEREST_TAGS" :showDates="false" :showFollowed="false" />
   </main>
 
   <Calendar
@@ -120,6 +118,7 @@ import FilterCard from '@/components/Card/FilterCard.vue';
 import Calendar from '@/components/Calendar/Calendar.vue';
 import LoadingScreen from '@/components/LoadingScreen.vue';
 import PageTabs from '@/components/PageTabs.vue';
+import { ALL_INTEREST_TAGS } from '@/constants/interests';
 
 const { loading: loadingUser, error: authError, loadOnce } = useAuth();
 const { t } = useI18n();
@@ -187,7 +186,7 @@ function normaliseEvents(events){
       endDate: toDate(end),
       startTime: toTime(start),
       endTime: toTime(end),
-      color: e.cbd,
+      color: e.interest_tags?.[0],
       operator_id: e.operator_id
     };
   });

@@ -1,0 +1,34 @@
+-- ============================================================
+-- Migration: Event interest tags (for interest-based matching)
+-- Safe to run against a live/shared Supabase Postgres instance —
+-- additive, no backfill needed (existing events get interest_tags = NULL,
+-- which just sorts after any matched events, never breaks a query).
+-- ============================================================
+
+-- 0+ tags per event, same vocabulary as beneficiaries.interests
+-- / beneficiaries.activity_tags (see migration_beneficiary_onboarding.sql):
+--   computer_literacy | language_literacy | financial_literacy
+--   | sports_fitness | health_wellness | social_activities | arts_creativity
+-- Validated client-side (operator event form), not a DB enum — same
+-- convention as courses.track and beneficiaries.interests.
+--
+-- Originally named `category` in an earlier draft of this migration, but
+-- events already have an unrelated `category` column (see database.sql)
+-- driving the operator's AI task-generation playbook — a 3-value
+-- operational taxonomy (distribution/wellness/skill_enhancement), not this
+-- 7-value interest taxonomy. One event can need both at once, so this had
+-- to be its own column rather than reusing `category`.
+ALTER TABLE events ADD COLUMN IF NOT EXISTS interest_tags TEXT[];
+
+-- ============================================================
+-- Operator-side wiring (done alongside this migration)
+-- ============================================================
+-- * This column is read by backend/models/beneficiary/events.model.js
+--   to sort/filter a beneficiary's event list so events whose
+--   interest_tags overlap their interests/activity_tags appear first.
+-- * Set via a dedicated "Interest Tags" multi-select in
+--   frontend/src/components/Modal/NewEventForm.vue, separate from the
+--   operator's "Event Category" dropdown.
+-- * Existing events will have interest_tags = NULL until edited —
+--   they'll just sort after matched events, not be hidden or broken.
+-- ============================================================

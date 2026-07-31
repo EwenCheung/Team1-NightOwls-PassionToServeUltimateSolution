@@ -1,5 +1,4 @@
-import postgres from 'postgres';
-const sql = postgres(process.env.DATABASE_URL);
+import { sql } from '../helpers/db.js';
 
 export async function upsertOrGetBeneficiary({ email, name }) {
   const rows = await sql`
@@ -19,7 +18,8 @@ export async function upsertOrGetBeneficiary({ email, name }) {
 export async function getBeneficiaryById(id) {
   const [row] = await sql`
     SELECT beneficiary_id, name, phone, email, picture, telegram,
-           created_at, updated_at
+           interests, activity_tags, learning_goal, starting_knowledge,
+           profile_completed, created_at, updated_at
     FROM   beneficiaries
     WHERE  beneficiary_id = ${id}
     LIMIT  1

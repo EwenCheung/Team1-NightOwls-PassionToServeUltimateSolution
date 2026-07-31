@@ -1,8 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
-import postgres from 'postgres';
+import { sql } from '../helpers/db.js';
 import WebSocket from 'ws';
-
-const sql = postgres(process.env.DATABASE_URL);
 
 // See helpers/uploadFile.js for why the `ws` transport is needed on Node <22.
 const supabase = createClient(

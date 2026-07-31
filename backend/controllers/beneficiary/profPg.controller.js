@@ -29,11 +29,22 @@ export const getRegistrationsByBeneficiary = async (req, res) => {
   }
 };
 
+const jsonEncodedFields = ["interests", "activity_tags", "starting_knowledge"];
+
 export const updateProfilePg = async (req, res, next) => {
   try {
     const beneficiary_id = req.session.user.beneficiary_id;
 
     const payload = { ...(req.body || {}) };
+    for (const field of jsonEncodedFields) {
+      if (typeof payload[field] === "string") {
+        try {
+          payload[field] = JSON.parse(payload[field]);
+        } catch {
+          return res.status(400).json({ error: `Invalid JSON for field "${field}"` });
+        }
+      }
+    }
 
     const updated = await profPgModel.updateProfilePg(
       beneficiary_id,

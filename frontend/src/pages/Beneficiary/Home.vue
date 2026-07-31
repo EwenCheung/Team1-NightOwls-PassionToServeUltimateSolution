@@ -27,12 +27,7 @@
     </RouterLink>
 
     <!-- Filter -->
-    <!-- showTags=false: the category/"CBD" filter is a leftover from the
-         SMUVents app. There is no category column on `events`, no backend
-         filtering for it, and no tag list to render — it displayed an empty
-         section. Operators.vue already passes showTags=false for the same
-         reason. Re-enable once categories actually exist end to end. -->
-    <FilterCard class="mt-8 mb-6" v-model="filters" :showTags="false"/>
+    <FilterCard class="mt-8 mb-6" v-model="filters" :tags="ALL_INTEREST_TAGS" :showFollowed="false"/>
 
     <span v-if="hasFilters && events.length > 0">
       <p class="mb-5 font-light text-sm"> Showing {{ events.length }} out of {{ totalEvents }} results — Page {{ currentPage }} of {{totalPages}} </p> 
@@ -63,6 +58,7 @@
         :description="ev.description"
         :where="ev.where"
         :tag="ev.tag"
+        :interest-tags="ev.interestTags"
         :organizer="ev.organizer"
         :poster="ev.poster"
         :start="ev.start"         
@@ -163,6 +159,8 @@ import { useRoute } from 'vue-router'
 import { apiClient } from '@/utils/api'
 import { useAuth } from '@/composables/useAuth'
 import { useModalScrollLock } from '@/composables/useModalScrollLock'
+import { isProfileComplete } from '@/composables/useProfileCompletion'
+import { ALL_INTEREST_TAGS } from '@/constants/interests'
 
 import Header from '@/components/Header/Header.vue'
 import EventCard from '@/components/Card/EventCard.vue'
@@ -176,15 +174,41 @@ import CbdEffects from '@/components/Animations/CbdEffects.vue'
 const showConfetti = ref(false)
 const confettiCbd = ref(null)
 
-const { loading: loadingUser, error: authError, displayName, avatarUrl, loadOnce } = useAuth()
+const { loading: loadingUser, error: authError, displayName, avatarUrl, loadOnce, refresh } = useAuth()
 const route = useRoute()
 
 const showOnboarding = ref(false)
 const continueLearning = ref(null)
 
-onMounted(async () => {
+// Right after login, the session cookie set by /auth/verify can lose a
+// narrow race against this component's own /auth/me call — the browser
+// hasn't necessarily finished committing the Set-Cookie before the next
+// fetch() fires, even though /auth/verify was awaited. That shows up as
+// a transient 401 here, not a real "not logged in" state (confirmed via
+// DevTools: the very next /auth/me call succeeds with correct data).
+//
+// loadOnce() shares one module-level in-flight promise across every
+// caller (including the router guard's own loadOnce() call that runs
+// just before this component mounts) — so a retry that calls loadOnce()
+// again can just be handed back that same already-rejected promise
+// instead of firing a fresh request. refresh() has no such de-dupe, so
+// it's used for the retry attempt specifically.
+async function loadOnceWithRetry() {
   try {
     await loadOnce();
+  } catch (e) {
+    if (e?.code === 401) {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await refresh();
+    } else {
+      throw e;
+    }
+  }
+}
+
+onMounted(async () => {
+  try {
+    await loadOnceWithRetry();
     const isNewUser = route.query.isNew === 'True'
 
     if (isNewUser) {
@@ -251,8 +275,7 @@ let filterTimer = null;
 
 async function checkCredentials(){
     const userProfile = await apiClient.get('/auth/me');
-    const hasCompletedProfile = !!userProfile.telegram;
-    showOnboarding.value = !hasCompletedProfile;
+    showOnboarding.value = !isProfileComplete(userProfile);
 }
 
 async function loadEvents({ silent = false } = {}) {
@@ -273,7 +296,7 @@ async function loadEvents({ silent = false } = {}) {
       if (filters.value.followedOnly) baseQuery.set('filterByFollows', 'true');
       if (Array.isArray(filters.value.tags)) {
         filters.value.tags.forEach(tag => {
-          baseQuery.append('cbd', tag);
+          baseQuery.append('interestTags', tag);
         });
       }
       url = `/beneficiary/events/filtered?${baseQuery}`;
@@ -327,6 +350,8 @@ function normalizeEventFromBackend(row) {
     description: row.description,
     where: row.location,
     tag: row.cbd ?? row.tag,
+    category: row.category,
+    interestTags: row.interest_tags,
     organizer: row.name,
     start: row.start_ts,
     end: row.end_ts,

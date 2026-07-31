@@ -92,6 +92,49 @@
                         <p v-if="errors.description" class="text-red-500 text-sm mt-1">{{ errors.description }}</p>
                       </div>
 
+                    <div class="border border-gray-400 rounded-lg p-4 w-full max-w-md mx-auto group hover:border-purple-400 focus-within:border-purple-400 focus-within:outline-none focus-within:ring-1 focus-within:ring-purple-400 transition-shadow duration-200">
+                        <label class="block font-semibold mb-1">Event Category <span class="text-xs font-normal text-gray-400">(optional — sharpens "Generate tasks with AI" on the Logistics tab)</span></label>
+                        <div class="relative" ref="categoryDropdownRoot">
+                            <button
+                                type="button"
+                                @click="categoryOpen = !categoryOpen"
+                                class="w-full flex items-center justify-between gap-2 border border-gray-400 rounded-lg px-2 py-1.5 bg-white hover:border-purple-400 focus:outline-none focus:border-purple-400 transition-colors text-left"
+                            >
+                                <span :class="form.category ? 'text-gray-900' : 'text-gray-500'">{{ categoryLabel }}</span>
+                                <svg class="w-4 h-4 text-gray-400 shrink-0" :class="categoryOpen ? 'rotate-180' : ''" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 10.94l3.71-3.71a.75.75 0 111.06 1.06l-4.24 4.25a.75.75 0 01-1.06 0L5.21 8.29a.75.75 0 01.02-1.08z" clip-rule="evenodd" />
+                                </svg>
+                            </button>
+
+                            <div v-if="categoryOpen" class="absolute z-20 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden">
+                                <button
+                                    v-for="opt in CATEGORY_OPTIONS"
+                                    :key="opt.value"
+                                    type="button"
+                                    @click="form.category = opt.value; categoryOpen = false"
+                                    class="w-full text-left px-3 py-2 text-sm hover:bg-purple-50"
+                                    :class="form.category === opt.value ? 'bg-purple-50 text-purple-700 font-medium' : 'text-gray-700'"
+                                >{{ opt.label }}</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="border border-gray-400 rounded-lg p-4 w-full max-w-md mx-auto group hover:border-purple-400 focus-within:border-purple-400 focus-within:outline-none focus-within:ring-1 focus-within:ring-purple-400 transition-shadow duration-200">
+                        <label class="block font-semibold mb-1">Interest Tags <span class="text-xs font-normal text-gray-400">(optional — sorts this event higher for beneficiaries with matching interests)</span></label>
+                        <div class="flex flex-wrap gap-2">
+                            <button
+                                v-for="opt in INTEREST_TAG_OPTIONS"
+                                :key="opt.value"
+                                type="button"
+                                @click="toggleInterestTag(opt.value)"
+                                class="text-xs font-medium px-2.5 py-1 rounded-full border transition-colors"
+                                :class="form.interest_tags.includes(opt.value)
+                                    ? 'bg-purple-600 text-white border-purple-600'
+                                    : 'bg-white text-gray-600 border-gray-300 hover:border-purple-400'"
+                            >{{ opt.label }}</button>
+                        </div>
+                    </div>
+
                     <div ref="posterField" class="border border-gray-400 rounded-lg p-4 w-full max-w-md mx-auto group hover:border-purple-400 focus-within:border-purple-400 focus-within:outline-none focus-within:ring-1 focus-within:ring-purple-400 transition-shadow duration-200">
                         <label class="block font-semibold mb-1">Poster <span v-if="isNew" class="text-red-400">*</span></label>
                         <span class="block text-sm text-gray-500 mb-2">PNG up to 3MB.</span>
@@ -113,6 +156,37 @@
                         <label class="block font-semibold mb-1">Maximum Number of Sign Ups <span class="text-red-400">*</span></label>
                         <input v-model.number="form.max_num" type="number" class="input border border-gray-400 rounded px-2 py-1 w-full"  />
                         <p v-if="errors.max_num" class="text-red-500 text-sm mt-1">{{ errors.max_num }}</p>
+                    </div>
+
+                    <div class="border border-gray-400 rounded-lg p-4 w-full max-w-md mx-auto group hover:border-purple-400 focus-within:border-purple-400 focus-within:outline-none focus-within:ring-1 focus-within:ring-purple-400 transition-shadow duration-200">
+                        <label class="block font-semibold mb-1">Volunteers Needed <span class="text-xs font-normal text-gray-400">(optional, 0 = not looking for volunteers)</span></label>
+                        <input v-model.number="form.max_volunteers" type="number" min="0" class="input border border-gray-400 rounded px-2 py-1 w-full" />
+                    </div>
+
+                    <div v-if="form.max_volunteers > 0" class="border border-gray-400 rounded-lg p-4 w-full max-w-md mx-auto space-y-3">
+                        <p class="text-xs text-gray-500">Used by the AI role-match score to rank volunteers for this event. Leave blank to accept anyone.</p>
+                        <div>
+                            <label class="block font-semibold mb-1 text-sm">Skills Needed</label>
+                            <div class="flex flex-wrap gap-2 mb-2">
+                                <span v-for="(s, i) in form.skills_needed" :key="i" class="inline-flex items-center gap-1 bg-purple-100 text-purple-700 text-xs px-2 py-0.5 rounded-full">
+                                    {{ s }}
+                                    <button type="button" @click="form.skills_needed.splice(i, 1)" class="hover:text-red-500">×</button>
+                                </span>
+                            </div>
+                            <input v-model="skillNeededInput" type="text" placeholder="e.g. First Aid" class="w-full border border-gray-300 rounded-lg px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+                                @keydown.enter.prevent="addNeededTag('skills_needed')" @keydown.188.prevent="addNeededTag('skills_needed')" />
+                        </div>
+                        <div>
+                            <label class="block font-semibold mb-1 text-sm">Languages Needed</label>
+                            <div class="flex flex-wrap gap-2 mb-2">
+                                <span v-for="(l, i) in form.languages_needed" :key="i" class="inline-flex items-center gap-1 bg-blue-100 text-blue-700 text-xs px-2 py-0.5 rounded-full">
+                                    {{ l }}
+                                    <button type="button" @click="form.languages_needed.splice(i, 1)" class="hover:text-red-500">×</button>
+                                </span>
+                            </div>
+                            <input v-model="langNeededInput" type="text" placeholder="e.g. Mandarin" class="w-full border border-gray-300 rounded-lg px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+                                @keydown.enter.prevent="addNeededTag('languages_needed')" @keydown.188.prevent="addNeededTag('languages_needed')" />
+                        </div>
                     </div>
                     <hr />
 
@@ -230,6 +304,7 @@ import { apiClient } from '@/utils/api';
 import CBD from '../Button/CBD.vue';
 import ConfirmUnregisterModal from './ConfirmUnregisterModal.vue';
 import InteractiveHoverButton from '../ui/interactive-hover-button/InteractiveHoverButton.vue';
+import { ALL_INTEREST_TAGS } from '@/constants/interests';
 
 const { loading: loadingUser, error: authError, displayName } = useAuth();
 const { showSuccess, showError } = useToast();
@@ -282,13 +357,52 @@ const form = reactive({
     end_date: '',
     end_time: '',
     location: '',
+    category: '',
     description: '',
     //sign_up_link: '',
     poster: null,
     posterPreview: null,
     max_num: null,
-    numSignups: 0
+    numSignups: 0,
+    max_volunteers: 0,
+    skills_needed: [],
+    languages_needed: [],
+    interest_tags: []
 })
+
+const skillNeededInput = ref('')
+const langNeededInput = ref('')
+
+const CATEGORY_OPTIONS = [
+    { value: '', label: 'Not specified' },
+    { value: 'distribution', label: 'Distribution of pre-loved items' },
+    { value: 'wellness', label: 'Wellness (yoga / zumba / meditation)' },
+    { value: 'skill_enhancement', label: 'Skill Enhancement (computer / language / financial literacy)' },
+]
+const categoryOpen = ref(false)
+const categoryDropdownRoot = ref(null)
+const categoryLabel = computed(() => CATEGORY_OPTIONS.find(o => o.value === form.category)?.label ?? 'Not specified')
+function onCategoryClickOutside(e) {
+    if (categoryOpen.value && categoryDropdownRoot.value && !categoryDropdownRoot.value.contains(e.target)) {
+        categoryOpen.value = false
+    }
+}
+onMounted(() => document.addEventListener('mousedown', onCategoryClickOutside))
+onBeforeUnmount(() => document.removeEventListener('mousedown', onCategoryClickOutside))
+
+const INTEREST_TAG_OPTIONS = ALL_INTEREST_TAGS
+function toggleInterestTag(value) {
+    const i = form.interest_tags.indexOf(value)
+    if (i === -1) form.interest_tags.push(value)
+    else form.interest_tags.splice(i, 1)
+}
+
+function addNeededTag(field) {
+  const input = field === 'skills_needed' ? skillNeededInput : langNeededInput
+  const val = input.value.trim().replace(/,$/, '')
+  if (val && !form[field].includes(val)) form[field].push(val)
+  input.value = ''
+}
 
 
 onMounted(async () => {
@@ -324,12 +438,17 @@ watch(
         subheader: newData.subheader || '',
         description: newData.description || '',
         location: newData.location || '',
+        category: newData.category || '',
         start_date: startDate,
         start_time: startTime,
         end_date: endDate,
         end_time: endTime,
         posterPreview: newData.poster || null,
         max_num: newData.max_signups || 0,
+        max_volunteers: newData.max_volunteers || 0,
+        skills_needed: newData.skills_needed || [],
+        languages_needed: newData.languages_needed || [],
+        interest_tags: newData.interest_tags || [],
       });
     }
   },
@@ -391,10 +510,15 @@ function clearForm() {
     form.end_date = ''
     form.end_time = ''
     form.location = ''
+    form.category = ''
     form.description = ''
     form.poster = null
     form.posterPreview = null
     form.max_num = null
+    form.max_volunteers = 0
+    form.skills_needed = []
+    form.languages_needed = []
+    form.interest_tags = []
     // Remove event_id if it exists (important when switching from edit to create mode)
     delete form.event_id
     Object.keys(errors).forEach((key) => (errors[key] = ''));
@@ -519,10 +643,15 @@ console.log('errors object:', errors);
     payload.append('subheader', form.subheader);
     payload.append('description', form.description);
     payload.append('location', form.location);
+    payload.append('category', form.category || '');
     payload.append('start_ts', start_ts);
     payload.append('end_ts', end_ts);
     payload.append('max_signups', form.max_num || 100);
     payload.append('signup_link', form.signup_link || '');
+    payload.append('max_volunteers', form.max_volunteers || 0);
+    payload.append('skills_needed', JSON.stringify(form.skills_needed || []));
+    payload.append('languages_needed', JSON.stringify(form.languages_needed || []));
+    payload.append('interest_tags', JSON.stringify(form.interest_tags || []));
 
     if (form.poster instanceof File) {
       payload.append('file', form.poster);
@@ -581,6 +710,7 @@ console.log('errors object:', errors);
             subheader: raw?.subheader || '',
             description: raw?.description || '',
             location: raw?.location || '',
+            category: raw?.category || '',
             start_ts: raw?.start_ts || '',
             end_ts: raw?.end_ts || '',
             poster: raw?.poster || '',
@@ -588,6 +718,10 @@ console.log('errors object:', errors);
             num_signups: raw?.num_signups || 0,
             num_favourites: raw?.num_favourites || 0,
             signup_link: raw?.signup_link || null,
+            max_volunteers: raw?.max_volunteers || 0,
+            skills_needed: raw?.skills_needed || [],
+            languages_needed: raw?.languages_needed || [],
+            interest_tags: raw?.interest_tags || [],
           };
 
           console.log('NewEventForm: Setting normalized event:', normalizedEvent);
@@ -607,9 +741,8 @@ console.log('errors object:', errors);
 
   } catch (e) {
     console.error('Error submitting event:', e);
-    showError('Failed to publish event');
-  } finally {
-    return;
+    showError(e?.message || 'Failed to publish event');
+    processing.value = false;
   }
 }
 

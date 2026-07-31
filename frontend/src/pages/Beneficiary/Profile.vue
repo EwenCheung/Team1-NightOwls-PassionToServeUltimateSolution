@@ -89,37 +89,46 @@
               <!-- quick stats -->
               <dl class="mt-5 grid grid-cols-3 gap-3 text-center">
               <!-- Signed up -->
-              <button
-                type="button"
+              <div
+                role="button"
+                tabindex="0"
                 class="flex flex-col items-center justify-center cursor-pointer"
                 @click="openPopup('events')"
+                @keydown.enter="openPopup('events')"
+                @keydown.space.prevent="openPopup('events')"
                 aria-label="Open My Events"
               >
                 <dt class="text-xs text-neutral-500 whitespace-nowrap">Signed up</dt>
                 <dd class="text-lg font-semibold">{{ counts.events }}</dd>
-              </button>
-    
+              </div>
+
               <!-- Favourites -->
-              <button
-                type="button"
+              <div
+                role="button"
+                tabindex="0"
                 class="flex flex-col items-center justify-center cursor-pointer"
                 @click="openPopup('faves')"
+                @keydown.enter="openPopup('faves')"
+                @keydown.space.prevent="openPopup('faves')"
                 aria-label="Open Favourites"
               >
                 <dt class="text-xs text-neutral-500 whitespace-nowrap">Favourites</dt>
                 <dd class="text-lg font-semibold">{{ counts.favourites }}</dd>
-              </button>
-    
+              </div>
+
               <!-- Following -->
-              <button
-                type="button"
+              <div
+                role="button"
+                tabindex="0"
                 class="flex flex-col items-center justify-center cursor-pointer"
                 @click="openPopup('follows')"
+                @keydown.enter="openPopup('follows')"
+                @keydown.space.prevent="openPopup('follows')"
                 aria-label="Open Following"
               >
                 <dt class="text-xs text-neutral-500 whitespace-nowrap">Following</dt>
                 <dd class="text-lg font-semibold">{{ counts.following }}</dd>
-              </button>
+              </div>
             </dl>
     
     
@@ -261,7 +270,7 @@
           </template>
           <template #back>
             <QrCodeModal
-                :value="userData.matri_number"
+                :value="userData.beneficiary_id != null ? String(userData.beneficiary_id).padStart(3, '0') : ''"
                 :name="userData.name || ''"
                 @close="showQR = false"
                 @downloaded="showSuccess('Your QR Code is ready!')"
@@ -459,9 +468,10 @@ const fallbackAvatar = new URL('../assets/profile_picture.png', import.meta.url)
 const profileAvatarUrl = computed(() => profileRow.value?.picture || fallbackAvatar);
 
 const userData = computed(() => ({
-  name:     profileRow.value?.name,
-  email:    profileRow.value?.email,
-  telegram: profileRow.value?.telegram,
+  name:           profileRow.value?.name,
+  email:          profileRow.value?.email,
+  telegram:       profileRow.value?.telegram,
+  beneficiary_id: profileRow.value?.beneficiary_id,
 }));
 
 async function onSaveBasics (form) {

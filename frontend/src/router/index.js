@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
+import { isProfileComplete } from '@/composables/useProfileCompletion'
 import { apiClient } from '@/utils/api'
 
 import Login from '@/pages/Login.vue'
@@ -147,10 +148,24 @@ const roleLanding = (role) => {
   }
 }
 router.beforeEach(async (to) => {
-  const { user, loadOnce } = useAuth()
+  const { user, loadOnce, refresh } = useAuth()
   try {
     await loadOnce()
-  } catch {} // Error handling in the individual pages
+  } catch (e) {
+    // Right after login the session cookie can lose a narrow race against
+    // this call (browser hasn't committed Set-Cookie from /auth/verify
+    // yet) — shows up as a transient 401, not a real logged-out state.
+    // refresh() (not loadOnce()) is used for the retry since loadOnce()
+    // shares one in-flight promise across every caller — a second
+    // loadOnce() call here could just be handed back this same rejected
+    // promise instead of firing a fresh request.
+    if (e?.code === 401) {
+      try {
+        await new Promise((resolve) => setTimeout(resolve, 300))
+        await refresh()
+      } catch {} // Error handling in the individual pages
+    }
+  }
 
   const isAuthed = !!user.value
   const needsAuth = to.meta?.requiresAuth === true
@@ -177,10 +192,22 @@ router.beforeEach(async (to) => {
   // Check if route requires completed profile
   if (to.meta?.requiresProfile) {
     try {
-      const userProfile = await apiClient.get('/auth/me')
-      const hasCompletedProfile = !!userProfile.telegram
+      // Right after login the session cookie can lose a narrow race
+      // against this call (browser hasn't committed Set-Cookie yet),
+      // showing up as a transient 401 rather than a real logged-out
+      // state — see Home.vue's loadOnceWithRetry for the same issue.
+      // One short retry absorbs it instead of misreading it as an
+      // incomplete profile.
+      let userProfile
+      try {
+        userProfile = await apiClient.get('/auth/me')
+      } catch (e) {
+        if (e?.code !== 401) throw e
+        await new Promise((resolve) => setTimeout(resolve, 300))
+        userProfile = await apiClient.get('/auth/me')
+      }
 
-      if (!hasCompletedProfile) {
+      if (!isProfileComplete(userProfile)) {
         return { name: 'home', query: { isNew: 'True' } }
       }
     } catch (e) {

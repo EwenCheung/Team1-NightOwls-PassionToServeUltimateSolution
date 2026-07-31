@@ -63,7 +63,7 @@
     >
       <!-- CBD filter -->
       <div v-if="showTags" class="mt-2">
-        <p class="text-sm text-gray-700 mb-2">Filter by category:</p>
+        <p class="text-sm text-gray-700 mb-2">Filter by Interests:</p>
 
         <!-- mobile dropdown -->
         <div class="relative" ref="mobileDropdownRef">
@@ -93,17 +93,17 @@
           >
             <div class="max-h-64 overflow-auto p-2">
               <label
-                v-for="t in tags"
-                :key="t"
+                v-for="t in normalizedTags"
+                :key="t.value"
                 class="flex items-center gap-2 px-2 py-2 rounded hover:bg-gray-50 cursor-pointer"
               >
                 <input
                   type="checkbox"
                   class="h-4 w-4 rounded border-gray-300"
-                  :checked="mobileTempTags.has(t)"
-                  @change="toggleTempTag(t)"
+                  :checked="mobileTempTags.has(t.value)"
+                  @change="toggleTempTag(t.value)"
                 />
-                <span class="text-sm text-gray-800">{{ t }}</span>
+                <span class="text-sm text-gray-800">{{ t.label }}</span>
               </label>
             </div>
 
@@ -196,14 +196,14 @@
 
     <!-- ===== Desktop / tablet filters (visible ≥ sm) ===== -->
     <div v-if="showTags" class="mt-4 hidden sm:block">
-      <p class="text-sm text-gray-700 mb-2">Filter by category:</p>
+      <p class="text-sm text-gray-700 mb-2">Filter by Interests:</p>
       <div class="flex flex-wrap gap-2">
         <CBD
-          v-for="t in tags"
-          :key="t"
-          :label="t"
-          :active="local.tags.has(t)"
-          @click="toggleTag(t)"
+          v-for="t in normalizedTags"
+          :key="t.value"
+          :label="t.label"
+          :active="local.tags.has(t.value)"
+          @click="toggleTag(t.value)"
         />
       </div>
     </div>
@@ -256,7 +256,7 @@
 
         </div>
       </label>
-      <div class="flex justify-end sm:col-span-2 lg:col-span-1">
+      <div class="flex justify-end sm:col-span-2 lg:col-span-1 lg:col-start-3">
         <button
           type="button"
           class="text-sm text-gray-700 px-3 py-1 rounded hover:bg-gray-100 border"
@@ -302,6 +302,11 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue', 'new-event', 'customise-form'])
 
+/* tags prop accepts either plain strings or { value, label } objects */
+const normalizedTags = computed(() =>
+  props.tags.map((t) => (typeof t === 'string' ? { value: t, label: t } : t))
+)
+
 /* v-model mirror */
 const local = reactive({
   query: props.modelValue.query || '',
@@ -324,7 +329,9 @@ const mobileDropdownRef = ref(null)
 const selectedSummary = computed(() => {
   const arr = [...local.tags]
   if (arr.length === 0) return 'All'
-  if (arr.length === 1) return arr[0]
+  if (arr.length === 1) {
+    return normalizedTags.value.find((t) => t.value === arr[0])?.label ?? arr[0]
+  }
   return `${arr.length} selected`
 })
 

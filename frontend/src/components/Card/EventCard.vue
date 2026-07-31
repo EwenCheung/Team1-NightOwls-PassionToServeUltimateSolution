@@ -122,10 +122,14 @@
                         {{ numSignups }} / {{maxSignups}}
                       </span>
                     </div>
-                    <!-- v-if: `tag` comes from a category column that no
-                         longer exists on `events`, so it is currently always
-                         undefined and rendered as an empty chip on every card. -->
-                    <CBD v-if="tag" :label="tag" class="text-xs mt-1.5 pointer-events-none" />
+                    <div v-if="interestTagLabels.length" class="flex flex-wrap gap-1.5 mt-1.5">
+                      <CBD
+                        v-for="t in interestTagLabels"
+                        :key="t"
+                        :label="t"
+                        class="text-xs pointer-events-none"
+                      />
+                    </div>
                   </div>
                 </template>
             
@@ -167,6 +171,7 @@ import CBD from '@/components/Button/CBD.vue'
 import { computed, ref } from 'vue'
 import { useAuth } from '@/composables/useAuth'
 import { CardContainer, CardBody, CardItem } from "@/components/ui/card-3d";
+import { ALL_INTEREST_TAGS } from '@/constants/interests'
 
 const { role } = useAuth()
 import { useRouter } from 'vue-router';
@@ -183,6 +188,7 @@ const props = defineProps({
   description: { type: String, default: '' },
   where: { type: String, default: '' },
   tag: { type: String, default: '' },
+  interestTags: { type: Array, default: () => [] },
   organizer: { type: String, default: '' },
   poster: { type: String, default: '' },
   student: { type: Boolean, default: true },
@@ -199,6 +205,12 @@ const props = defineProps({
 
 const displayPoster = ref(props.poster)
 const posterLoadError = ref(false)
+
+const interestTagLabels = computed(() =>
+  (props.interestTags || []).map(
+    (value) => ALL_INTEREST_TAGS.find((t) => t.value === value)?.label ?? value
+  )
+)
 
 function handlePosterError() {
   posterLoadError.value = true
@@ -235,7 +247,7 @@ const statusClass = computed(() => {
 })
 
 function goToEvent(){
-  router.push(`/clubevents/${props.event.id}`);
+  router.push({ name: 'operatorevents', params: { eventId: props.event.id } });
 }
 
 </script>

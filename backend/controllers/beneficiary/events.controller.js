@@ -1,5 +1,18 @@
 import * as eventsModel from "../../models/beneficiary/events.model.js";
 
+// Beneficiary interest/activity tags — same 7-value vocabulary as
+// frontend/src/constants/interests.js. Distinct from events.category
+// (the operator's 3-value AI-task-generation type).
+const VALID_INTEREST_TAGS = [
+  "computer_literacy",
+  "language_literacy",
+  "financial_literacy",
+  "sports_fitness",
+  "health_wellness",
+  "social_activities",
+  "arts_creativity",
+];
+
 const validateQuery = (query) => {
   let {
     startDate,
@@ -8,6 +21,7 @@ const validateQuery = (query) => {
     page,
     numPerPage,
     filterByFollows,
+    interestTags,
   } = query;
   page = parseInt(page, 10);
   numPerPage = parseInt(numPerPage, 10);
@@ -41,6 +55,10 @@ const validateQuery = (query) => {
       searchWord = searchWord.trim();
     }
   }
+
+  const interestTagsList = (Array.isArray(interestTags) ? interestTags : interestTags ? [interestTags] : [])
+    .filter((t) => VALID_INTEREST_TAGS.includes(t));
+
   return {
     startDate,
     endDate,
@@ -48,6 +66,7 @@ const validateQuery = (query) => {
     page,
     numPerPage,
     filterByFollows,
+    interestTags: interestTagsList.length ? interestTagsList : undefined,
   };
 };
 
@@ -75,6 +94,7 @@ export const getEventsFiltered = async (req, res) => {
       page,
       numPerPage,
       filterByFollows,
+      interestTags,
     } = validateQuery(req.query);
     const beneficiaryID = req.session?.user?.beneficiary_id;
     let results = await eventsModel.getEventsFiltered(
@@ -84,7 +104,8 @@ export const getEventsFiltered = async (req, res) => {
       filterByFollows,
       searchWord,
       page,
-      numPerPage
+      numPerPage,
+      interestTags
     );
     return res.status(200).json(results);
   } catch (e) {

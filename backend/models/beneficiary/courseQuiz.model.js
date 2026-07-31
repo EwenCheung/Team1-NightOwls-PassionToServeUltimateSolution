@@ -1,9 +1,8 @@
-import postgres from "postgres";
+import { sql } from "../../helpers/db.js";
 import { HttpError } from "../../helpers/HttpError.js";
 import { getTranscriptText } from "../../helpers/youtubeTranscript.js";
 import { generateQuizFromTranscript } from "../../helpers/aiQuiz.js";
 
-const sql = postgres(process.env.DATABASE_URL);
 
 const getCourse = async (courseId) => {
   const rows = await sql`SELECT * FROM courses WHERE course_id = ${courseId};`;

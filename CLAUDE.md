@@ -56,7 +56,7 @@ There is no Partner/Sponsor role in current scope — dropped, it wasn't a pain 
 - **Auth / DB:** Supabase
 - **Hosting:** Netlify
 
-Practical note for whoever wires up Supabase Auth: Operators are NGO staff and can plausibly use a normal login; Volunteers and Beneficiaries are the general public and migrant workers, who won't have institutional accounts — a low-friction method (email magic link / OTP) fits them better than a heavier OAuth flow.
+Practical note for whoever wires up Supabase Auth: Operators are NGO staff and can plausibly use a normal login. Volunteers and Beneficiaries are the general public and migrant workers who won't have institutional accounts — all three roles use Supabase email + password. Phone/SMS OTP (e.g. Twilio) was considered for lower-friction beneficiary/volunteer signup but is not used, since Twilio requires a paid account.
 
 ## Team / ownership
 
@@ -89,13 +89,15 @@ Before building any non-trivial feature, create `docs/feature/<feature-slug>/` w
 
 When someone asks for planning or discussion on a feature (not just "build X"), do the planning in that feature's `PLAN.md`/`SPEC.md` first — don't jump straight to code.
 
-## Conventions
+## Git & PR workflow
 
-- New Vue components use `<script setup>` (Composition API).
-- AI-generated content (tasks, recommendations, drafted messages) must be visibly labeled as AI-generated in the UI and never auto-executes anything irreversible (send, publish, cancel, delete) without explicit human confirmation.
-- Use Supabase Row Level Security for role-based data access once the migration lands, rather than re-implementing access checks in application code.
+Four stages, in order: commit → merge → test → hand back. Testing is not optional polish tacked on at the end — a merge or PR is not *done* until it's been driven through Playwright, whether that merge came from a teammate's PR or was the result of your own feature work.
 
-### Git commits and PRs
+### Commit messages
+
+**DO NOT** add yourself as a contributor.
+
+Don't commit by default. A commit marks a finished piece of progress — a completed feature, a completed bug fix, a merge — not a running log of every edit made along the way. Don't dump each small fix, tweak, or in-progress step into its own commit; let related changes accumulate and land together as one meaningful commit once that piece of work is actually done. Only commit when the user explicitly asks for one, or a full feature/fix/planned piece of work is complete.
 
 Title format: `type(scope): short description` — e.g. `feat(operator): add AI-generated task board`, `fix(auth): handle expired Supabase session`. Common types: `feat`, `fix`, `refactor`, `docs`, `chore`.
 
@@ -106,3 +108,41 @@ The body is not optional — a bare title is not enough for a team this size to 
 - **Details** — the actual list of changes, file by file or area by area.
 
 Same expectation for PR descriptions, not just commit messages. For PR, the overview will be what each commit does.
+
+### Merging branches/PRs
+
+Before merging anything — a teammate's PR, another feature branch, `main` into a feature branch — read its full description and its commits, not just the diff. A diff shows *what* changed; the description is the only place that says *why*. Understand: what problem or pain point is this solving, what's the actual feature/fix being added, and what was this person trying to build. If a PR has no description worth reading, reconstruct the same understanding from its commit messages before touching anything.
+
+Two different kinds of conflict show up when merging, and they need different handling:
+
+- **Mechanical conflicts** — two branches happened to touch the same lines (e.g. both independently applied the same bug fix, both added an import to the same file). Resolve these directly; there's no judgment call, just reconcile the text so both sides' intent survives.
+- **Idea conflicts** — two branches solve the *same problem* a different way, or reuse the *same name/field/UI slot* for two different purposes (e.g. two people give `events.category` two incompatible meanings; two people each build a "match score" for the same page using different algorithms). Never resolve these silently by picking one side — that throws away real work and hides a design decision from the person who should be making it. Surface it: describe both sides' intent plainly, propose a resolution (often "give each its own column/slot" rather than forcing one to win), and ask before proceeding.
+
+The goal of a merge is integration, not overwriting — preserve what each side was actually trying to build. When something in a branch is stale or superseded by what it's merging into (e.g. it duplicates work another already-merged branch did better), that's fine to drop, but say so explicitly in the merge commit rather than silently discarding it.
+
+Write the merge commit/PR with the same Overview/Why/Thinking/Details structure as any other commit. For a merge specifically, "Thinking" is where you record: what each side was building, what conflicts (mechanical or idea) came up, how each was resolved, and why.
+
+### Testing a merge or PR or feature creation or code changes
+
+**If user ask you to test or if testing is needed, Before starting a Playwright pass, ask the user which testing mode they want** (unless they already said so this session, or it's a trivial one-page smoke check) — the cost/control tradeoff is real and shouldn't be assumed silently:
+
+1. **Autonomous** — drive Playwright, find bugs, fix them, and keep looping test → fix → retest until everything works as planned. Most thorough, but token-heavy: every fix-and-retest cycle re-runs the browser and re-reads results. Best when the user just wants it working and isn't watching closely.
+2. **Guided manual** — describe exactly what to click through and what behavior to expect; the user drives the browser themselves and reports back what broke. Cheapest, keeps a human actually looking at the UI, best when token budget matters or the user wants to see it with their own eyes.
+3. **Hybrid** — drive Playwright to find and report bugs, but stop and ask before attempting a fix (or after 1–2 fix attempts that haven't resolved it) rather than looping unattended. Middle ground: still AI-found bugs, no open-ended autonomous loop.
+
+Default to option 1 only if the user explicitly asks for autonomous/"just fix it" behavior; otherwise ask.
+
+Once a merge or PR lands — whether that's several teammates' branches combined into `main`, or your own feature merged in — run it through Playwright before calling it done. A clean build and a passing lint don't prove the result works, they prove it compiles; a merge is exactly where two independently-working pieces most often break each other in a way neither side's own tests would catch. Navigate to the real page, interact with it the way a beneficiary/operator/volunteer would, and check the actual result (and the console for errors), not just that the request didn't 500. Fix whatever the testing pass finds before handing back — a merge that "builds" but hasn't been driven through the actual UI isn't finished.
+
+When there's more than one independent thing to verify — e.g. a merge that touched several roles, or a feature that spans operator/beneficiary/volunteer surfaces — delegate the testing to parallel subagents instead of walking through each area serially. Give each subagent one clearly scoped area to test (one role, one page, one feature), the checklist of what to verify, and enough context to judge pass/fail on its own. Running them in parallel is the actual time-saver: several subagents each drive their own Playwright browser tab at the same time, instead of one agent testing five things back to back.
+
+Two things make this work reliably:
+
+- **Role-gated pages need their own stack per subagent, not just a tab.** This app's dev-auth-bypass (`AUTH_DISABLED=true`, `VITE_AUTH_ROLE=...`) fixes a role for the whole life of one running frontend process — one Vite dev server can't serve "logged in as operator" and "logged in as volunteer" at once. To test multiple roles in parallel, start a separate backend+frontend port pair per role (they can all point at the same database) and give each subagent its own pair.
+- **The Playwright browser session is shared across concurrent tool calls.** If two subagents drive the same browser without coordinating, they'll steal each other's active tab mid-test. Have each subagent's first action be opening its own tab (`browser_tabs`, action `new`, with its own URL) and keep using that same tab for everything after — never switching to another tab.
+
+## Conventions
+
+- New Vue components use `<script setup>` (Composition API).
+- AI-generated content (tasks, recommendations, drafted messages) must be visibly labeled as AI-generated in the UI and never auto-executes anything irreversible (send, publish, cancel, delete) without explicit human confirmation.
+- Use Supabase Row Level Security for role-based data access once the migration lands, rather than re-implementing access checks in application code.

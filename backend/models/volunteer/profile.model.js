@@ -1,5 +1,4 @@
-import postgres from 'postgres';
-const sql = postgres(process.env.DATABASE_URL);
+import { sql } from '../../helpers/db.js';
 import { uploadAndGetUrl } from "../../helpers/uploadFile.js";
 
 export const getProfile = async (volunteer_id) => {
