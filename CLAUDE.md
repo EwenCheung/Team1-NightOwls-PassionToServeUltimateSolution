@@ -75,7 +75,9 @@ The repo today is a pre-existing app (originally built as "SMUVents," a student-
 - **Confirmed missing** (checked against `database.sql` and the controllers/routes): no Kanban/task board, no service-hours or certificate tracking, no learning-goal/progress/prerequisite entities, no AI endpoints, no volunteer role-matching. All of this is net-new work, not a gap-fill on existing tables.
 - **Frontend patterns worth reusing conceptually:** Vue 3 Composition API (`<script setup>`) throughout, Pinia for shared state, a single `router.beforeEach` guard driving access control via route `meta`, one central `apiClient` fetch wrapper, shadcn-vue components (`new-york` style, `lucide` icons). These survive an auth/backend swap even though the underlying calls will change.
 
-Running the existing app (until/unless superseded by the Supabase rebuild): `backend/` → `npm install && npm start` (nodemon on `index.js`, needs `backend/.env` from `backend/.env_template`); `frontend/` → `npm install && npm run dev` (Vite on port 5173, needs `frontend/.env` from `frontend/.env_template`). No test suite exists in either package.
+Running the app: `backend/` → `npm install && npm start` (nodemon on `index.js`, needs `backend/.env` copied from `backend/.env.example`); `frontend/` → `npm install && npm run dev` (Vite on port 5173, needs `frontend/.env` copied from `frontend/.env.example`). No test suite exists in either package.
+
+The Supabase Auth + Postgres migration described above is live and working against the `team1` Supabase project — auth and DB calls are not stubs.
 
 ## Feature planning workflow
 
