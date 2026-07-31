@@ -1,0 +1,106 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+**This is a hackathon project (Code to Give, Morgan Stanley) for the nonprofit Passion to Serve.** Source docs: `docs/hackathon_information/Passion to Serve Events List.pdf` and `docs/hackathon_information/judging_criteria.pdf`.
+
+## What this project is
+
+Passion to Serve runs events for migrant workers in Singapore: distribution of pre-loved items, wellness sessions (yoga/zumba/meditation), and skill-enhancement programmes (computer literacy, language literacy, financial literacy). All coordination today runs through WhatsApp, email, notice boards, Facebook/LinkedIn, and giving.sg, manually cross-referenced by organisers.
+
+We're building a platform for three roles — **Operator (admin)**, **Volunteer**, **Beneficiary** — with AI used specifically to cut administrative load where the nonprofit is actually stuck, not as a feature checklist.
+
+### The nonprofit's own stated pain points
+From their events documentation, two problems are named explicitly as unsolved — these are the evidence for why the platform matters, and every feature should trace back to one of them:
+
+1. *"Communication between different events interleave. It's harder to track which event thread has been responded to / handled and which is pending. This is limiting the capacity of the team to hold more events."* — stated as the root bottleneck, not tied to one event type.
+2. *"For skill enhancement... there is a need to track dependency in the courses that a benefactor has attended. This is a problem that is yet to be solved."*
+
+### Judging rubric (for feature-priority decisions)
+Relevance · Effectiveness & Feasibility · Technical Design & Code Completeness · Creativity & Innovation · Social & Environmental Impact. Only one of five categories is about code quality — the rest ask whether this solves the nonprofit's actual problem and whether they could actually adopt it. When deciding what a feature should do, favor "obviously solves a named pain point" over "technically impressive."
+
+## Product thesis & selling points
+
+**Core thesis:** operations is costly and manpower is limited, but AI and automation can absorb the coordination overhead that currently eats organiser time.
+
+- **Operator — the main AI selling point.** When an event is created, AI breaks it into a divided, trackable body of work (logistics tasks, who's responsible for what) and keeps a live view of what each event still needs. This is the direct answer to pain point #1: every event's open threads live in one place instead of interleaving across inboxes.
+- **Beneficiary — the other main AI selling point, and a career-coach framing, not a content library.** The platform plans a personalised route from the beneficiary's own profile and tells them what to learn next. The deliberate design stance: don't just hand beneficiaries a course to sit through — teach them to learn for themselves. AI teacher, AI notes, and speech-to-text are the mechanism for that self-directed learning, not a decoration on top of it. This also answers pain point #2 directly: the platform is the thing that tracks what a beneficiary has completed and what they're eligible for next.
+- **Volunteer — deliberately smaller.** The real constraint is that volunteers are scarce, not that volunteer-side software is missing. So AI's job here is narrow: match available volunteers to the roles that need them (interest/skill/language/availability → % match), to get more out of a limited pool — not a large volunteer-facing feature set.
+
+## Roles & features
+
+### Operator (admin)
+Post events, manage the project/event/people around them.
+- **Kanban-style logistics board** per event — AI-generated to-do list, live view of which parts of an event still need help.
+- **People management dashboard/table** — who signed up, who volunteered, assign service hours to volunteers.
+- *Optional:* draft email/message with auto-send + resend, "confirm if interested" → follow-up flow; generate an HTML poster/animation; post a volunteer request that notifies matching volunteers.
+
+### Volunteer
+People joining for a certificate, school requirement, or personal interest.
+- Browse/check volunteer opportunities with an **AI role-match score** (interest, skills, language, availability).
+- Manage the projects they've joined — their responsibility, their shift.
+- Help manage beneficiary attendance.
+- Print a volunteer certificate once they've reached a service-hour threshold.
+
+### Beneficiary
+- Sign up for events.
+- Set a goal, record what they already know, get a next-step recommendation and a learning route.
+- Take courses (can start from LinkedIn-Learning-style or YouTube content) with an **AI teacher** (explains conversationally, changeable language), **AI notes**, and **speech-to-text** input simulating a real teacher interaction.
+
+There is no Partner/Sponsor role in current scope — dropped, it wasn't a pain point the nonprofit named.
+
+## Stack
+
+- **Frontend:** Vue.js
+- **Backend:** JavaScript (main API) + Python (AI-related work) — exact frameworks are up to whoever builds each service
+- **Auth / DB:** Supabase
+- **Hosting:** Netlify
+
+Practical note for whoever wires up Supabase Auth: Operators are NGO staff and can plausibly use a normal login; Volunteers and Beneficiaries are the general public and migrant workers, who won't have institutional accounts — a low-friction method (email magic link / OTP) fits them better than a heavier OAuth flow.
+
+## Team / ownership
+
+- **Yan Yee** — Volunteer role end to end.
+- **Bryan** — Supabase setup/migration, Operator role (project/logistics tracking, people management/admin page).
+- **Michelle** — Beneficiary profile, planning, event sign-up.
+- **Ewen** — Beneficiary AI teacher + speech-to-text, starting from YouTube video content.
+- **Ada** — Beneficiary AI notes + course progression, starting from YouTube video content.
+
+## Current codebase — what's real vs. stale
+
+The repo today is a pre-existing app (originally built as "SMUVents," a student-club event manager) that predates the Passion to Serve pivot. Treat it as a reference for patterns, not as the foundation to extend as-is:
+
+- **Stack mismatch:** current backend is Express 5 + Postgres via Neon (`@neondatabase/serverless`, raw SQL, no ORM) + MongoDB (Mongoose, for form data) + Microsoft-SSO session auth (`express-session` + `connect-pg-simple`). None of that is Supabase — the auth/DB layer is being replaced, not extended.
+- **Domain mismatch:** the existing `operators`/`beneficiaries` tables model SMU clubs and students (events, announcements, follows, favourites, ICS calendar import/export), not an NGO's Operator/Volunteer/Beneficiary roles. Reuse the *shape* of patterns (route → controller → model separation, role-scoped route trees) where useful; don't assume the literal schema carries over.
+- **Confirmed missing** (checked against `database.sql` and the controllers/routes): no Kanban/task board, no service-hours or certificate tracking, no learning-goal/progress/prerequisite entities, no AI endpoints, no volunteer role-matching. All of this is net-new work, not a gap-fill on existing tables.
+- **Frontend patterns worth reusing conceptually:** Vue 3 Composition API (`<script setup>`) throughout, Pinia for shared state, a single `router.beforeEach` guard driving access control via route `meta`, one central `apiClient` fetch wrapper, shadcn-vue components (`new-york` style, `lucide` icons). These survive an auth/backend swap even though the underlying calls will change.
+
+Running the existing app (until/unless superseded by the Supabase rebuild): `backend/` → `npm install && npm start` (nodemon on `index.js`, needs `backend/.env` from `backend/.env_template`); `frontend/` → `npm install && npm run dev` (Vite on port 5173, needs `frontend/.env` from `frontend/.env_template`). No test suite exists in either package.
+
+## Feature planning workflow
+
+Before building any non-trivial feature, create `docs/feature/<feature-slug>/` with three files — copy `docs/feature/sample_feature/` as the starting template:
+
+- **PLAN.md** — the idea and why it's worth building, then the plan (split into phases if it's big). This is where sequencing/timeline talk belongs — not in this file.
+- **SPEC.md** — scope (in/out), data model, API/interface shape, UI states, and — if AI is involved — inputs/outputs, fallback behavior, and what needs human confirmation.
+- **IMPLEMENTED.md** — written *after* the feature is built: a plain-language summary of what exists and how it works, for a teammate who wasn't involved. Use a mermaid diagram if the flow crosses roles or services.
+
+When someone asks for planning or discussion on a feature (not just "build X"), do the planning in that feature's `PLAN.md`/`SPEC.md` first — don't jump straight to code.
+
+## Conventions
+
+- New Vue components use `<script setup>` (Composition API).
+- AI-generated content (tasks, recommendations, drafted messages) must be visibly labeled as AI-generated in the UI and never auto-executes anything irreversible (send, publish, cancel, delete) without explicit human confirmation.
+- Use Supabase Row Level Security for role-based data access once the migration lands, rather than re-implementing access checks in application code.
+
+### Git commits and PRs
+
+Title format: `type(scope): short description` — e.g. `feat(operator): add AI-generated task board`, `fix(auth): handle expired Supabase session`. Common types: `feat`, `fix`, `refactor`, `docs`, `chore`.
+
+The body is not optional — a bare title is not enough for a team this size to pick up each other's work. Include:
+- **Overview** — a summary on what this commit does.
+- **Why** — the motivation/rationale: what problem this solves, what pain point or feature spec it traces back to.
+- **Thinking** — decisions made, tradeoffs taken, anything deliberately left out or simplified — whatever a teammate would need to safely build on top of this.
+- **Details** — the actual list of changes, file by file or area by area.
+
+Same expectation for PR descriptions, not just commit messages. For PR, the overview will be what each commit does.
