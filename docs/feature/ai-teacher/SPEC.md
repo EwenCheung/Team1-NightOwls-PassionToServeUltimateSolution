@@ -58,9 +58,9 @@ Prompt construction rule: for `question`, the model gets the full transcript (tr
 ### Express proxy (`backend/routes/beneficiary/ai-teacher.route.js`)
 
 ```
-GET  /api/beneficiary/ai-teacher/courses     → forwards to Python /courses, passes response through unchanged
-POST /api/beneficiary/ai-teacher/transcript  → forwards to Python /transcript, passes response through unchanged
-POST /api/beneficiary/ai-teacher/chat        → forwards to Python /chat, passes response through unchanged
+GET  /beneficiary/ai-teacher/courses     → forwards to Python /courses, passes response through unchanged
+POST /beneficiary/ai-teacher/transcript  → forwards to Python /transcript, passes response through unchanged
+POST /beneficiary/ai-teacher/chat        → forwards to Python /chat, passes response through unchanged
 ```
 
 No auth/session logic beyond whatever the existing beneficiary route tree already applies — this feature doesn't introduce new access-control rules.
