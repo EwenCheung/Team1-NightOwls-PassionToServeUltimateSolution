@@ -17,3 +17,5 @@ ai_teacher_service/.venv/
 __pycache__/
 *.pyc
 .pytest_cache/
+.dev/
+.playwright-mcp/

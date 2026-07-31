@@ -39,6 +39,20 @@ app.use(express.json());
 app.set('trust proxy', 1);
 
 
+// cors must run before session: if session's DB-backed store throws (e.g. a
+// pool timeout), express skips straight to the error handler, and any
+// middleware after the one that threw never runs — including cors. Without
+// this order, a plain 500 shows up in the browser as a misleading CORS
+// failure instead of the real error.
+app.use(
+  cors({
+    origin: BASE_URL,
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  })
+);
+
 app.use(
   session({
     store: new PgSession({
@@ -55,15 +69,6 @@ app.use(
       secure: 'auto',
       maxAge: 1000 * 60 * 60 * 24 * 30, // 30 days
     },
-  })
-);
-
-app.use(
-  cors({
-    origin: BASE_URL,
-    credentials: true,
-    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
   })
 );
 
