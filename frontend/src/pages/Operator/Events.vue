@@ -43,6 +43,23 @@
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-10 mb-3">
                 <ClubSelectEvent @update:selected="store.setEvent($event)" />
                 <div class="flex flex-col sm:flex-row gap-2 sm:gap-3 w-full sm:w-auto">
+                  <button v-if="!store.selectedEvent?.is_published"
+                    @click="publishEvent"
+                    :disabled="publishing"
+                    class="px-4 py-2 rounded-lg flex items-center justify-center gap-2 transition
+                           bg-purple-600 text-white hover:bg-purple-700 disabled:opacity-60 disabled:cursor-not-allowed">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    </svg>
+                    <span class="whitespace-nowrap">{{ publishing ? 'Publishing…' : 'Publish' }}</span>
+                  </button>
+                  <button v-else
+                    @click="unpublishEvent"
+                    :disabled="publishing"
+                    class="px-3 py-1.5 rounded-lg flex items-center justify-center gap-1.5 text-sm transition
+                           bg-white border border-gray-300 text-gray-500 hover:bg-gray-50 disabled:opacity-60 disabled:cursor-not-allowed">
+                    <span class="whitespace-nowrap">{{ publishing ? 'Unpublishing…' : 'Unpublish' }}</span>
+                  </button>
                   <button @click="openEditForm"
                     :disabled="hasEventStarted"
                     :class="[
@@ -215,6 +232,7 @@
   const showEditFormModal = ref(false)
   const showConfirmModal = ref(false)
   const showDeleteEventModal = ref(false)
+  const publishing = ref(false)
   const beneficiaryToDelete = ref(null)
   const queuedMessage = ref('')
   const queuedEventId = ref(null)
@@ -316,6 +334,38 @@
       console.error('Error deleting event:', e);
       showDeleteEventModal.value = false;
       showError('Failed to delete event. Please try again.');
+    }
+  }
+
+  async function publishEvent() {
+    const eventId = store.selectedEvent?.event_id;
+    if (!eventId || publishing.value) return;
+    publishing.value = true;
+    try {
+      await apiClient.patch(`/operator/events/${eventId}/publish`);
+      store.setEvent({ ...store.selectedEvent, is_published: true });
+      showSuccess('Event published — beneficiaries can now sign up.');
+    } catch (e) {
+      console.error('Error publishing event:', e);
+      showError('Failed to publish event. Please try again.');
+    } finally {
+      publishing.value = false;
+    }
+  }
+
+  async function unpublishEvent() {
+    const eventId = store.selectedEvent?.event_id;
+    if (!eventId || publishing.value) return;
+    publishing.value = true;
+    try {
+      await apiClient.patch(`/operator/events/${eventId}/unpublish`);
+      store.setEvent({ ...store.selectedEvent, is_published: false });
+      showSuccess('Event moved back to draft.');
+    } catch (e) {
+      console.error('Error unpublishing event:', e);
+      showError('Failed to unpublish event. Please try again.');
+    } finally {
+      publishing.value = false;
     }
   }
 

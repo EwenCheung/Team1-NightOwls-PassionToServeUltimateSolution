@@ -6,6 +6,8 @@ export const router = Router();
 
 router.post("/create", upload.single("file"), eventsController.createEvent);
 router.patch("/:id", upload.single("file"), eventsController.updateEvent);
+router.patch("/:id/publish", eventsController.publishEvent);
+router.patch("/:id/unpublish", eventsController.unpublishEvent);
 router.delete("/:id", eventsController.deleteEvent);
 router.get("/byOperator", eventsController.getEventByOperatorID);
 router.get("/latest", eventsController.getLatestEvent);

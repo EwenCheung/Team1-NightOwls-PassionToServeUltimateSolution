@@ -109,6 +109,11 @@ CREATE TABLE public.events (
                                 -- interest_tags={'computer_literacy'} (it's about computers, for beneficiary matching).
     signup_link    TEXT,
     form_id        INTEGER REFERENCES public.forms(id) ON DELETE SET NULL,
+    is_published   BOOLEAN NOT NULL DEFAULT false,  -- draft until the operator publishes it.
+                                                     -- Volunteers can see/sign up regardless of this;
+                                                     -- beneficiaries only once true. See
+                                                     -- docs/feature/event-publish-workflow/SPEC.md.
+    published_at   TIMESTAMP WITH TIME ZONE,
     created_at     TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
     updated_at     TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
     CONSTRAINT events_operator_id_fkey

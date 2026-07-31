@@ -49,6 +49,34 @@ export const updateEvent = async (req, res) => {
   }
 };
 
+export const publishEvent = async (req, res) => {
+  try {
+    const operatorID = req.session?.user?.operator_id;
+    const result = await eventsModel.publishEvent(operatorID, req.params.id);
+    return res.status(200).json(result[0]);
+  } catch (e) {
+    if (e.status) {
+      return res.status(e.status).json({ error: e.message });
+    } else {
+      return res.status(500).json({ error: e.message });
+    }
+  }
+};
+
+export const unpublishEvent = async (req, res) => {
+  try {
+    const operatorID = req.session?.user?.operator_id;
+    const result = await eventsModel.unpublishEvent(operatorID, req.params.id);
+    return res.status(200).json(result[0]);
+  } catch (e) {
+    if (e.status) {
+      return res.status(e.status).json({ error: e.message });
+    } else {
+      return res.status(500).json({ error: e.message });
+    }
+  }
+};
+
 export const deleteEvent = async (req, res) => {
   try {
     const operatorID = req.session?.user?.operator_id;

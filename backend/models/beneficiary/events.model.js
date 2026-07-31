@@ -7,7 +7,7 @@ export const getEvents = async (page, numPerPage, beneficiaryID) => {
   const [{ total }] = await sql/*sql*/ `
     SELECT COUNT(*)::int AS total
     FROM events e
-    WHERE e.end_ts >= CURRENT_DATE;
+    WHERE e.end_ts >= CURRENT_DATE AND e.is_published = true;
   `;
 
   const rows = await sql/*sql*/ `
@@ -45,7 +45,7 @@ export const getEvents = async (page, numPerPage, beneficiaryID) => {
     LEFT JOIN follows fl ON e.operator_id = fl.operator_id AND fl.beneficiary_id = ${beneficiaryID}
     LEFT JOIN favourites fv ON fv.event_id = e.event_id AND fv.beneficiary_id = ${beneficiaryID}
     LEFT JOIN registrations r ON r.event_id = e.event_id AND r.beneficiary_id = ${beneficiaryID}
-    WHERE e.end_ts >= CURRENT_DATE
+    WHERE e.end_ts >= CURRENT_DATE AND e.is_published = true
     ORDER BY
       CASE WHEN e.interest_tags IS NOT NULL AND (
         e.interest_tags && COALESCE(b.interests, ARRAY[]::text[])
@@ -76,7 +76,7 @@ export const getEventsFiltered = async (
   numPerPage = 6,
   interestTags
 ) => {
-  const whereClauses = [`e.end_ts >= CURRENT_DATE`];
+  const whereClauses = [`e.end_ts >= CURRENT_DATE`, `e.is_published = true`];
   const params = [];
   let i = 1;
 
@@ -208,7 +208,7 @@ export const signUpEvent = async (beneficiaryID, eventID, response_id) => {
   }
 
   const event = await sql`
-        SELECT num_signups, max_signups
+        SELECT num_signups, max_signups, is_published
         FROM events
         WHERE event_id = ${eventID};
     `;
@@ -217,7 +217,11 @@ export const signUpEvent = async (beneficiaryID, eventID, response_id) => {
     throw new HttpError(404, "Event not found");
   }
 
-  const { num_signups, max_signups } = event[0];
+  const { num_signups, max_signups, is_published } = event[0];
+
+  if (!is_published) {
+    throw new HttpError(403, "This event is not open for sign-up yet");
+  }
 
   if (max_signups !== null) {
     if (num_signups >= max_signups) {
@@ -312,7 +316,7 @@ export const unfavouriteEvent = async (beneficiaryID, eventID) => {
 export const getEventByID = async (event_id) => {
   const response = await sql`
         SELECT * FROM events
-        WHERE event_id = ${event_id};`;
+        WHERE event_id = ${event_id} AND is_published = true;`;
   return response;
 };
 
@@ -342,6 +346,7 @@ export const getEventCalendarByMonth = async (year, month) => {
     JOIN operators c ON c.operator_id = e.operator_id
     WHERE e.start_ts <= make_date(${year}, ${month}, 1) + interval '1 month' - interval '1 day'
     AND e.end_ts >= make_date(${year}, ${month}, 1)
+    AND e.is_published = true
     ORDER BY start_ts;
   `;
   return response;
