@@ -8,6 +8,8 @@ import Home from '@/pages/Beneficiary/Home.vue'
 import EventCalendar from '@/pages/Beneficiary/EventCalendar.vue'
 import Profile from '@/pages/Beneficiary/Profile.vue'
 import Announcement from '@/pages/Beneficiary/Announcement.vue'
+import AiTeacherCourseList from '@/pages/Beneficiary/AiTeacherCourseList.vue'
+import AiTeacher from '@/pages/Beneficiary/AiTeacher.vue'
 import Dashboard from '@/pages/Operator/Dashboard.vue'
 import Operators from '@/pages/Operator/Operators.vue'
 import OperatorAnnouncement from '@/pages/Operator/Announcements.vue'
@@ -48,6 +50,18 @@ const router = createRouter({
       name: 'announcement',
       component: Announcement,
       meta: { requiresAuth: true, role: 'beneficiary', requiresProfile: true },
+    },
+    {
+      path: '/aiteacher',
+      name: 'aiteacher',
+      component: AiTeacherCourseList,
+      meta: { requiresAuth: true, role: 'beneficiary' },
+    },
+    {
+      path: '/aiteacher/:courseId',
+      name: 'aiteacherplayer',
+      component: AiTeacher,
+      meta: { requiresAuth: true, role: 'beneficiary' },
     },
     {
       path: '/operatordashboard',
