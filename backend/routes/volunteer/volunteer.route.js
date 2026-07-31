@@ -5,8 +5,10 @@ import { router as profileRoute }       from "./profile.route.js";
 import { router as opportunitiesRoute } from "./opportunities.route.js";
 import { router as shiftsRoute }        from "./shifts.route.js";
 import { router as certificatesRoute }  from "./certificates.route.js";
+import { router as matchRoute }         from "./match.route.js";
 
 router.use("/profile",       profileRoute);
 router.use("/opportunities", opportunitiesRoute);
 router.use("/shifts",        shiftsRoute);
 router.use("/certificates",  certificatesRoute);
+router.use("/match",         matchRoute);
