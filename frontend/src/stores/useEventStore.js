@@ -11,12 +11,17 @@ const normalizeEvent = (e) => {
     subheader: e.subheader ?? '',
     description: e.description ?? '',
     location: e.location ?? '',
+    category: e.category ?? '',
     start_ts: e.start_ts ?? '',
     end_ts: e.end_ts ?? '',
     poster: e.poster ?? '',
     max_signups: e.max_signups ?? 0,
     num_signups: e.num_signups ?? 0,
     num_favourites: e.num_favourites ?? 0,
+    max_volunteers: e.max_volunteers ?? 0,
+    skills_needed: e.skills_needed ?? [],
+    languages_needed: e.languages_needed ?? [],
+    interest_tags: e.interest_tags ?? [],
     signup_link: e.signup_link ?? null,
     form_id: e.form_id ?? null
   };
