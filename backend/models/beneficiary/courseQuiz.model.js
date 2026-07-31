@@ -1,4 +1,4 @@
-import postgres from "postgres";
+import { sql } from "../../helpers/db.js";
 import { HttpError } from "../../helpers/HttpError.js";
 import { getTranscriptText } from "../../helpers/youtubeTranscript.js";
 import { generateQuizFromTranscript } from "../../helpers/aiQuiz.js";
