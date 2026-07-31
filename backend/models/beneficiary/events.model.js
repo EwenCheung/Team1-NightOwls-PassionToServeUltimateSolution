@@ -22,6 +22,7 @@ export const getEvents = async (page, numPerPage, beneficiaryID) => {
       e.start_ts,
       e.end_ts,
       e.poster,
+      e.category,
       e.signup_link,
       e.max_signups,
       e.num_signups,
@@ -40,11 +41,17 @@ export const getEvents = async (page, numPerPage, beneficiaryID) => {
       r.present
     FROM events e
     JOIN operators c ON e.operator_id = c.operator_id
+    LEFT JOIN beneficiaries b ON b.beneficiary_id = ${beneficiaryID}
     LEFT JOIN follows fl ON e.operator_id = fl.operator_id AND fl.beneficiary_id = ${beneficiaryID}
     LEFT JOIN favourites fv ON fv.event_id = e.event_id AND fv.beneficiary_id = ${beneficiaryID}
     LEFT JOIN registrations r ON r.event_id = e.event_id AND r.beneficiary_id = ${beneficiaryID}
     WHERE e.end_ts >= CURRENT_DATE
-    ORDER BY e.end_ts
+    ORDER BY
+      CASE WHEN e.category IS NOT NULL AND (
+        e.category = ANY(COALESCE(b.interests, ARRAY[]::text[]))
+        OR e.category = ANY(COALESCE(b.activity_tags, ARRAY[]::text[]))
+      ) THEN 0 ELSE 1 END,
+      e.end_ts
     LIMIT ${numPerPage}
     OFFSET ${offset};
   `;
@@ -116,10 +123,11 @@ export const getEventsFiltered = async (
     WHERE ${whereClauses.join(" AND ")}
   `;
   const [{ total }] = await sql.unsafe(totalSql, params);
-  const paramsWithJoins = [...params, beneficiaryID, beneficiaryID, beneficiaryID];
+  const paramsWithJoins = [...params, beneficiaryID, beneficiaryID, beneficiaryID, beneficiaryID];
   const pFl = i;
   const pFv = i + 1;
   const pR = i + 2;
+  const pB = i + 3;
 
   const dataSql = `
     SELECT
@@ -132,6 +140,7 @@ export const getEventsFiltered = async (
       e.start_ts,
       e.end_ts,
       e.poster,
+      e.category,
       e.signup_link,
       e.max_signups,
       e.num_signups,
@@ -156,8 +165,15 @@ export const getEventsFiltered = async (
       ON fv.event_id = e.event_id AND fv.beneficiary_id = $${pFv}
     LEFT JOIN registrations r
       ON r.event_id = e.event_id AND r.beneficiary_id = $${pR}
+    LEFT JOIN beneficiaries b
+      ON b.beneficiary_id = $${pB}
     WHERE ${whereClauses.join(" AND ")}
-    ORDER BY ${orderClause}
+    ORDER BY
+      CASE WHEN e.category IS NOT NULL AND (
+        e.category = ANY(COALESCE(b.interests, ARRAY[]::text[]))
+        OR e.category = ANY(COALESCE(b.activity_tags, ARRAY[]::text[]))
+      ) THEN 0 ELSE 1 END,
+      ${orderClause}
     LIMIT ${numPerPage}
     OFFSET ${offset};
   `;

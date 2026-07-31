@@ -322,6 +322,7 @@ function normalizeEventFromBackend(row) {
     description: row.description,
     where: row.location,
     tag: row.cbd ?? row.tag,
+    category: row.category,
     organizer: row.name,
     start: row.start_ts,
     end: row.end_ts,
