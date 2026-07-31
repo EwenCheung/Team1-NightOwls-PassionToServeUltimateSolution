@@ -238,7 +238,13 @@ async function loadPersonalEvents() {
   try {
     const res = await apiClient.get(`/beneficiary/events/calendar?month=${month.value}&year=${year.value}`);
     const rows = Array.isArray(res) ? res : (Array.isArray(res?.data) ? res.data : []);
-    allEvents.value = rows.map(normalizeRow);
+    // "My Calendar" means events this beneficiary actually signed up for —
+    // the calendar endpoint returns every event in the month, so filter to
+    // the ones with a registration row. `registered_at` is a timestamp, so
+    // a presence check is safe even for beneficiary_id 0.
+    allEvents.value = rows
+      .filter((r) => r.registered_at != null)
+      .map(normalizeRow);
   } catch (e) {
     console.error('Failed to load personal events:', e);
     errorMsg.value = e?.message || 'Failed to load personal events';

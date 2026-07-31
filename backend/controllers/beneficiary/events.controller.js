@@ -199,7 +199,8 @@ export const getEventByID = async (req, res) => {
 export const getEventCalendarByMonth = async (req, res) => {
   try {
     const { year, month } = req.query;
-    const results = await eventsModel.getEventCalendarByMonth(year, month);
+    const beneficiaryID = req.session?.user?.beneficiary_id;
+    const results = await eventsModel.getEventCalendarByMonth(year, month, beneficiaryID);
     return res.status(200).json(results);
   } catch (e) {
     if (e.status) {

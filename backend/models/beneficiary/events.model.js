@@ -316,7 +316,10 @@ export const getEventByID = async (event_id) => {
   return response;
 };
 
-export const getEventCalendarByMonth = async (year, month) => {
+// beneficiaryID is optional — when supplied, each row also carries this
+// beneficiary's registration state so the calendar's event modal can show
+// a Join/Leave button and a participant count without a second request.
+export const getEventCalendarByMonth = async (year, month, beneficiaryID = null) => {
   if (month < 1 || month > 12) {
     throw new HttpError(400, "month can only be between 1-12");
   }
@@ -336,10 +339,17 @@ export const getEventCalendarByMonth = async (year, month) => {
       e.end_ts,
       e.category,
       e.interest_tags,
+      e.num_signups,
+      e.max_signups,
+      e.form_id,
+      r.registered_at,
 
-      c.operator_id
+      c.operator_id,
+      c.name AS operator_name
     FROM events e
     JOIN operators c ON c.operator_id = e.operator_id
+    LEFT JOIN registrations r
+      ON r.event_id = e.event_id AND r.beneficiary_id = ${beneficiaryID}
     WHERE e.start_ts <= make_date(${year}, ${month}, 1) + interval '1 month' - interval '1 day'
     AND e.end_ts >= make_date(${year}, ${month}, 1)
     ORDER BY start_ts;

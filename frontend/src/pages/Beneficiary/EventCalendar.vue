@@ -60,12 +60,45 @@
           {{  (selectedEvent.color || '').toUpperCase()  }}
         </span>
   
-        <div class="space-y-2 text-sm text-gray-700">
+        <div class="space-y-2 text-base text-gray-700">
           <div><strong>Description:</strong> {{ selectedEvent.description }}</div>
           <div><strong>Start:</strong> {{ formatDate(selectedEvent.startDate) }} {{ selectedEvent.startTime }}</div>
           <div><strong>End:</strong> {{ formatDate(selectedEvent.endDate) }} {{ selectedEvent.endTime }}</div>
           <div><strong>Location:</strong> {{ selectedEvent.location }}</div>
         </div>
+
+        <!-- Participants + join/leave -->
+        <div class="mt-5 pt-4 border-t flex items-center justify-between gap-3 flex-wrap">
+          <span class="inline-flex items-center gap-2 text-base text-gray-600">
+            <svg class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-3-3h-2M9 20H4v-2a3 3 0 013-3h2m6-4a4 4 0 100-8 4 4 0 000 8zm-6 0a4 4 0 100-8 4 4 0 000 8z" />
+            </svg>
+            {{ selectedEvent.numSignups }}<span v-if="selectedEvent.maxSignups"> / {{ selectedEvent.maxSignups }}</span>
+            {{ t('events.joined') }}
+          </span>
+
+          <button
+            v-if="!selectedEvent.registered"
+            @click="joinEvent"
+            :disabled="joining || isFull(selectedEvent)"
+            class="min-h-[48px] px-5 rounded-lg bg-purple-600 text-white text-base font-medium hover:bg-purple-700 disabled:opacity-50"
+          >
+            {{ joining ? t('events.joining') : (isFull(selectedEvent) ? t('events.full') : t('events.join')) }}
+          </button>
+          <button
+            v-else
+            @click="leaveEvent"
+            :disabled="joining"
+            class="min-h-[48px] px-5 rounded-lg border border-gray-300 text-base font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+          >
+            {{ joining ? t('events.leaving') : t('events.leave') }}
+          </button>
+        </div>
+
+        <p v-if="selectedEvent.registered" class="mt-2 text-base text-green-700 font-medium">
+          ✓ {{ t('events.youAreGoing') }}
+        </p>
+        <p v-if="joinError" class="mt-2 text-base text-red-600">{{ joinError }}</p>
       </div>
     </div>
   </Transition>
@@ -128,6 +161,56 @@ const calendarTabs = computed(() => [
   { label: t('tabs.myCalendar'), href: '/personalcalendar' },
 ]);
 
+// ── Join / leave from the calendar's event modal ───────────────────────
+const joining = ref(false);
+const joinError = ref('');
+
+function isFull(ev) {
+  return ev.maxSignups != null && ev.numSignups >= ev.maxSignups;
+}
+
+// Applies a signup delta to both the modal and the underlying list, so the
+// count updates everywhere without refetching the whole month.
+function applyRegistration(eventId, { registered, delta }) {
+  const patch = (ev) => {
+    if (ev.id !== eventId) return ev;
+    return { ...ev, registered, numSignups: Math.max(0, (ev.numSignups ?? 0) + delta) };
+  };
+  allEvents.value = allEvents.value.map(patch);
+  if (selectedEvent.value?.id === eventId) selectedEvent.value = patch(selectedEvent.value);
+  dayEvents.value = dayEvents.value.map(patch);
+}
+
+async function joinEvent() {
+  if (!selectedEvent.value || joining.value) return;
+  joining.value = true;
+  joinError.value = '';
+  const eventId = selectedEvent.value.id;
+  try {
+    await apiClient.post('/beneficiary/events/registration', { eventID: eventId });
+    applyRegistration(eventId, { registered: true, delta: 1 });
+  } catch (e) {
+    joinError.value = e?.message || 'Could not join this event.';
+  } finally {
+    joining.value = false;
+  }
+}
+
+async function leaveEvent() {
+  if (!selectedEvent.value || joining.value) return;
+  joining.value = true;
+  joinError.value = '';
+  const eventId = selectedEvent.value.id;
+  try {
+    await apiClient.delete('/beneficiary/events/unregistration', { eventID: eventId });
+    applyRegistration(eventId, { registered: false, delta: -1 });
+  } catch (e) {
+    joinError.value = e?.message || 'Could not leave this event.';
+  } finally {
+    joining.value = false;
+  }
+}
+
 const allEvents = ref([]);
 const filters = ref({ query: '', tags: [], startDate:'', endDate:'', followedOnly:false });
 const selectedEvent = ref(null);
@@ -187,7 +270,12 @@ function normaliseEvents(events){
       startTime: toTime(start),
       endTime: toTime(end),
       color: e.interest_tags?.[0],
-      operator_id: e.operator_id
+      operator_id: e.operator_id,
+      numSignups: e.num_signups ?? 0,
+      maxSignups: e.max_signups,
+      // registered_at is a timestamp, so a presence check is safe even for
+      // beneficiary_id 0 (the dev-bypass user), where `!!` would be false.
+      registered: e.registered_at != null,
     };
   });
 }
