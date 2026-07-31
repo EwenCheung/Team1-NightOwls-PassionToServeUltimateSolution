@@ -13,6 +13,19 @@
   </div>
 
   <section v-else class="mx-auto max-w-[1200px] px-4 md:px-6 mt-4">
+    <!-- Continue Learning -->
+    <RouterLink
+      v-if="continueLearning"
+      :to="`/courses/${continueLearning.course_id}`"
+      class="mt-8 mb-2 flex items-center justify-between gap-4 rounded-xl border border-purple-200 bg-purple-50 px-5 py-4 hover:bg-purple-100 transition-colors"
+    >
+      <div>
+        <p class="text-xs font-medium text-purple-600 uppercase tracking-wide">{{ $t('home.continueLearning') }}</p>
+        <p class="text-sm font-semibold text-gray-900 mt-0.5">{{ continueLearning.title }}</p>
+      </div>
+      <span class="shrink-0 rounded-lg bg-purple-600 text-white text-sm font-medium px-4 py-2">{{ $t('home.continue') }}</span>
+    </RouterLink>
+
     <!-- Filter -->
     <FilterCard class="mt-8 mb-6" v-model="filters"/>
 
@@ -162,6 +175,7 @@ const { loading: loadingUser, error: authError, displayName, avatarUrl, loadOnce
 const route = useRoute()
 
 const showOnboarding = ref(false)
+const continueLearning = ref(null)
 
 onMounted(async () => {
   try {
@@ -179,7 +193,25 @@ onMounted(async () => {
   } finally {
     loadEvents();
   }
+  loadContinueLearning();
 })
+
+// Best-effort — the courses widget shouldn't block or break the rest of
+// Home if this fails (e.g. courses feature not migrated on this DB yet).
+async function loadContinueLearning() {
+  try {
+    const res = await apiClient.get('/beneficiary/courses')
+    for (const track of res.tracks || []) {
+      const found = track.courses.find((c) => c.status === 'available')
+      if (found) {
+        continueLearning.value = found
+        return
+      }
+    }
+  } catch (e) {
+    console.warn('Continue Learning widget unavailable:', e)
+  }
+}
 
 const showLoading = ref(true);
 const showModal = ref(false);

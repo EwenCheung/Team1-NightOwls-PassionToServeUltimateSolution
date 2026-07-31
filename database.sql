@@ -211,6 +211,62 @@ CREATE TABLE public.operator_calendar (
         ON UPDATE CASCADE ON DELETE CASCADE
 );
 
+-- ── BENEFICIARY COURSE LIBRARY ────────────────────────────────────────────
+CREATE TABLE public.courses (
+    course_id        INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    track            TEXT    NOT NULL,   -- computer_literacy | language_literacy | financial_literacy
+    order_in_track   INTEGER NOT NULL,   -- position within the track; sequential unlock
+    title            TEXT    NOT NULL,
+    description      TEXT,
+    youtube_video_id TEXT    NOT NULL,
+    created_at       TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    CONSTRAINT courses_track_order_unique UNIQUE (track, order_in_track)
+);
+
+-- Presence of a row = beneficiary completed that course. available/locked
+-- are derived at read-time from track order, not stored.
+CREATE TABLE public.beneficiary_course_progress (
+    beneficiary_id INTEGER NOT NULL,
+    course_id      INTEGER NOT NULL,
+    completed_at   TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    CONSTRAINT bcp_pkey PRIMARY KEY (beneficiary_id, course_id),
+    CONSTRAINT bcp_beneficiary_fkey
+        FOREIGN KEY (beneficiary_id) REFERENCES public.beneficiaries (beneficiary_id) ON DELETE CASCADE,
+    CONSTRAINT bcp_course_fkey
+        FOREIGN KEY (course_id) REFERENCES public.courses (course_id) ON DELETE CASCADE
+);
+CREATE INDEX idx_bcp_beneficiary_id ON public.beneficiary_course_progress (beneficiary_id);
+
+-- One cached AI note set per course, shared across all beneficiaries.
+CREATE TABLE public.course_notes (
+    course_id    INTEGER PRIMARY KEY,
+    content      JSONB,
+    status       TEXT NOT NULL DEFAULT 'failed',  -- ready | failed
+    generated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    CONSTRAINT course_notes_course_fkey
+        FOREIGN KEY (course_id) REFERENCES public.courses (course_id) ON DELETE CASCADE
+);
+
+CREATE TABLE public.course_quizzes (
+    course_id    INTEGER PRIMARY KEY,
+    content      JSONB,
+    status       TEXT NOT NULL DEFAULT 'failed',  -- ready | failed
+    generated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    CONSTRAINT course_quizzes_course_fkey
+        FOREIGN KEY (course_id) REFERENCES public.courses (course_id) ON DELETE CASCADE
+);
+
+CREATE TABLE public.course_notes_translations (
+    course_id    INTEGER NOT NULL,
+    lang         TEXT    NOT NULL,
+    content      JSONB,
+    status       TEXT NOT NULL DEFAULT 'failed',
+    generated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    CONSTRAINT cnt_pkey PRIMARY KEY (course_id, lang),
+    CONSTRAINT cnt_course_fkey
+        FOREIGN KEY (course_id) REFERENCES public.courses (course_id) ON DELETE CASCADE
+);
+
 -- ── COMMUNICATION CENTRE ──────────────────────────────────────────────────
 CREATE TABLE public.broadcast_log (
     broadcast_id INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,

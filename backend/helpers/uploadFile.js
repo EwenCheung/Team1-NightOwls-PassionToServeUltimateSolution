@@ -1,9 +1,15 @@
 import crypto from "crypto";
 import { createClient } from "@supabase/supabase-js";
+import WebSocket from "ws";
 
+// Node <22 has no native WebSocket global, which @supabase/supabase-js's
+// realtime client requires at construction time even though this app never
+// uses realtime subscriptions (only Storage). Passing `ws` as the transport
+// avoids forcing everyone on the team onto Node 22.
 const supabase = createClient(
   process.env.SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY
+  process.env.SUPABASE_SERVICE_ROLE_KEY,
+  { realtime: { transport: WebSocket } }
 );
 const BUCKET = process.env.SUPABASE_STORAGE_BUCKET || "uploads";
 
