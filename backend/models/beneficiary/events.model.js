@@ -73,7 +73,8 @@ export const getEventsFiltered = async (
   filterByFollows,
   searchWord,
   page = 1,
-  numPerPage = 6
+  numPerPage = 6,
+  category
 ) => {
   const whereClauses = [`e.end_ts >= CURRENT_DATE`];
   const params = [];
@@ -101,6 +102,12 @@ export const getEventsFiltered = async (
       `e.operator_id IN (SELECT operator_id FROM follows WHERE beneficiary_id = $${i})`
     );
     params.push(beneficiaryID);
+    i += 1;
+  }
+
+  if (Array.isArray(category) && category.length > 0) {
+    whereClauses.push(`e.category = ANY($${i})`);
+    params.push(sql.array(category));
     i += 1;
   }
 

@@ -27,7 +27,7 @@
     </RouterLink>
 
     <!-- Filter -->
-    <FilterCard class="mt-8 mb-6" v-model="filters"/>
+    <FilterCard class="mt-8 mb-6" v-model="filters" :tags="ALL_INTEREST_TAGS"/>
 
     <span v-if="hasFilters && events.length > 0">
       <p class="mb-5 font-light text-sm"> Showing {{ events.length }} out of {{ totalEvents }} results — Page {{ currentPage }} of {{totalPages}} </p> 
@@ -159,6 +159,7 @@ import { apiClient } from '@/utils/api'
 import { useAuth } from '@/composables/useAuth'
 import { useModalScrollLock } from '@/composables/useModalScrollLock'
 import { isProfileComplete } from '@/composables/useProfileCompletion'
+import { ALL_INTEREST_TAGS } from '@/constants/interests'
 
 import Header from '@/components/Header/Header.vue'
 import EventCard from '@/components/Card/EventCard.vue'
@@ -268,7 +269,7 @@ async function loadEvents({ silent = false } = {}) {
       if (filters.value.followedOnly) baseQuery.set('filterByFollows', 'true');
       if (Array.isArray(filters.value.tags)) {
         filters.value.tags.forEach(tag => {
-          baseQuery.append('cbd', tag);
+          baseQuery.append('category', tag);
         });
       }
       url = `/beneficiary/events/filtered?${baseQuery}`;

@@ -1,5 +1,15 @@
 import * as eventsModel from "../../models/beneficiary/events.model.js";
 
+const VALID_CATEGORIES = [
+  "computer_literacy",
+  "language_literacy",
+  "financial_literacy",
+  "sports_fitness",
+  "health_wellness",
+  "social_activities",
+  "arts_creativity",
+];
+
 const validateQuery = (query) => {
   let {
     startDate,
@@ -8,6 +18,7 @@ const validateQuery = (query) => {
     page,
     numPerPage,
     filterByFollows,
+    category,
   } = query;
   page = parseInt(page, 10);
   numPerPage = parseInt(numPerPage, 10);
@@ -41,6 +52,10 @@ const validateQuery = (query) => {
       searchWord = searchWord.trim();
     }
   }
+
+  const categoryList = (Array.isArray(category) ? category : category ? [category] : [])
+    .filter((c) => VALID_CATEGORIES.includes(c));
+
   return {
     startDate,
     endDate,
@@ -48,6 +63,7 @@ const validateQuery = (query) => {
     page,
     numPerPage,
     filterByFollows,
+    category: categoryList.length ? categoryList : undefined,
   };
 };
 
@@ -75,6 +91,7 @@ export const getEventsFiltered = async (req, res) => {
       page,
       numPerPage,
       filterByFollows,
+      category,
     } = validateQuery(req.query);
     const beneficiaryID = req.session?.user?.beneficiary_id;
     let results = await eventsModel.getEventsFiltered(
@@ -84,7 +101,8 @@ export const getEventsFiltered = async (req, res) => {
       filterByFollows,
       searchWord,
       page,
-      numPerPage
+      numPerPage,
+      category
     );
     return res.status(200).json(results);
   } catch (e) {

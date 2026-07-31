@@ -199,6 +199,7 @@ import { reactive, ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { apiClient } from '@/utils/api';
 import { useAuth } from '@/composables/useAuth';
+import { COURSE_TRACKS, ACTIVITY_TAGS } from '@/constants/interests';
 import CBD from '../Button/CBD.vue';
 
 const emit = defineEmits(['close']);
@@ -211,20 +212,8 @@ const pageNum = ref(1);
 const maxPage = 5;
 const pagesNotInSlider = 2;
 
-// Matches courses.track values exactly (migration_beneficiary_courses.sql)
-// so Planning/recommendations can key straight off `interests`.
-const courseTracks = [
-  { value: 'computer_literacy', label: 'Computer Literacy' },
-  { value: 'language_literacy', label: 'Language Literacy' },
-  { value: 'financial_literacy', label: 'Financial Literacy' },
-];
-
-const activityTags = [
-  { value: 'sports_fitness', label: 'Sports & Fitness' },
-  { value: 'health_wellness', label: 'Health & Wellness' },
-  { value: 'social_activities', label: 'Social Activities' },
-  { value: 'arts_creativity', label: 'Arts & Creativity' },
-];
+const courseTracks = COURSE_TRACKS;
+const activityTags = ACTIVITY_TAGS;
 
 const skillLevels = [
   { value: 'beginner', label: 'Beginner' },
