@@ -6,7 +6,14 @@
 backend/.env
 backend/node_modules/
 frontend/.env
+ai_teacher_service/.env
 # Never ignore the example files — they should stay committed
 !.env.example
 !backend/.env.example
 !frontend/.env.example
+!ai_teacher_service/.env.example
+
+ai_teacher_service/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
