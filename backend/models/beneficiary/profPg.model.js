@@ -63,11 +63,16 @@ const allowUpdateFields = [
   "starting_knowledge",
 ];
 
-// Required for profile_completed; picture/activity_tags/starting_knowledge stay optional.
-const requiredForCompletion = ["phone", "interests", "learning_goal"];
+// Required for profile_completed; picture/starting_knowledge stay optional.
+// interests/activity_tags are checked together below (step 3 lets a
+// beneficiary satisfy "pick at least one" with either field).
+const requiredForCompletion = ["phone", "learning_goal"];
 
 const isFilled = (value, field) =>
   arrayFields.includes(field) ? Array.isArray(value) && value.length > 0 : !!value;
+
+const hasAnyInterest = (merged) =>
+  isFilled(merged.interests, "interests") || isFilled(merged.activity_tags, "activity_tags");
 
 export const updateProfilePg = async (beneficiary_id, file, profileData = {}) => {
   const setClauses = [];
@@ -97,7 +102,8 @@ export const updateProfilePg = async (beneficiary_id, file, profileData = {}) =>
 
   const [existing] = await sql`SELECT * FROM beneficiaries WHERE beneficiary_id = ${beneficiary_id};`;
   const merged = { ...existing, ...profileData };
-  const profileComplete = requiredForCompletion.every((field) => isFilled(merged[field], field));
+  const profileComplete =
+    requiredForCompletion.every((field) => isFilled(merged[field], field)) && hasAnyInterest(merged);
 
   setClauses.push(`profile_completed = $${params.length + 1}`);
   params.push(profileComplete);

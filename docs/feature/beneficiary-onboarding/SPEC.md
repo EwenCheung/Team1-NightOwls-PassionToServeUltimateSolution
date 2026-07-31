@@ -28,7 +28,7 @@
 | `starting_knowledge` | `JSONB` | optional self-assessment, keyed by track: `{ computer_literacy: "beginner" \| "some_experience" \| "confident", ... }`. Only asked for tracks present in `interests`; entirely skippable. |
 | `profile_completed` | `BOOLEAN NOT NULL DEFAULT false` | set server-side in `updateProfilePg` |
 
-`profile_completed` derivation: `true` once, after applying the current update, the row has non-null `phone`, non-empty `interests`, and non-null `learning_goal`. `activity_tags`, `starting_knowledge`, and photo are optional and don't gate completion.
+`profile_completed` derivation: `true` once, after applying the current update, the row has non-null `phone`, non-null `learning_goal`, and at least one of `interests` / `activity_tags` non-empty (step 3's UI lets a beneficiary satisfy "pick at least one" with either field, so completion mirrors that instead of requiring `interests` specifically). `starting_knowledge` and photo stay fully optional.
 
 No RLS changes beyond what already exists for `beneficiaries` (self-row read/write once Supabase RLS lands per root `CLAUDE.md` conventions — unchanged by this feature).
 
