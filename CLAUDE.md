@@ -122,7 +122,15 @@ The goal of a merge is integration, not overwriting — preserve what each side 
 
 Write the merge commit/PR with the same Overview/Why/Thinking/Details structure as any other commit. For a merge specifically, "Thinking" is where you record: what each side was building, what conflicts (mechanical or idea) came up, how each was resolved, and why.
 
-### Testing a merge or PR
+### Testing a merge or PR or feature creation or code changes
+
+**If user ask you to test or if testing is needed, Before starting a Playwright pass, ask the user which testing mode they want** (unless they already said so this session, or it's a trivial one-page smoke check) — the cost/control tradeoff is real and shouldn't be assumed silently:
+
+1. **Autonomous** — drive Playwright, find bugs, fix them, and keep looping test → fix → retest until everything works as planned. Most thorough, but token-heavy: every fix-and-retest cycle re-runs the browser and re-reads results. Best when the user just wants it working and isn't watching closely.
+2. **Guided manual** — describe exactly what to click through and what behavior to expect; the user drives the browser themselves and reports back what broke. Cheapest, keeps a human actually looking at the UI, best when token budget matters or the user wants to see it with their own eyes.
+3. **Hybrid** — drive Playwright to find and report bugs, but stop and ask before attempting a fix (or after 1–2 fix attempts that haven't resolved it) rather than looping unattended. Middle ground: still AI-found bugs, no open-ended autonomous loop.
+
+Default to option 1 only if the user explicitly asks for autonomous/"just fix it" behavior; otherwise ask.
 
 Once a merge or PR lands — whether that's several teammates' branches combined into `main`, or your own feature merged in — run it through Playwright before calling it done. A clean build and a passing lint don't prove the result works, they prove it compiles; a merge is exactly where two independently-working pieces most often break each other in a way neither side's own tests would catch. Navigate to the real page, interact with it the way a beneficiary/operator/volunteer would, and check the actual result (and the console for errors), not just that the request didn't 500. Fix whatever the testing pass finds before handing back — a merge that "builds" but hasn't been driven through the actual UI isn't finished.
 

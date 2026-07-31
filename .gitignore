@@ -23,3 +23,4 @@ __pycache__/
 .dev/
 .playwright-mcp/
 .superpowers/
+.playwright-cli/

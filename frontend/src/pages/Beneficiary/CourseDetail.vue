@@ -19,7 +19,7 @@
       <h1 class="text-2xl font-bold text-gray-900 mt-3">{{ course.title }}</h1>
       <p class="text-sm text-gray-500 mt-1 mb-5">{{ course.description }}</p>
 
-      <div class="grid grid-cols-1 md:grid-cols-[2fr_1fr] gap-6 items-start">
+      <div class="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto] gap-6 items-start">
       <div>
       <!-- Video -->
       <div class="aspect-video w-full rounded-xl overflow-hidden bg-black">
