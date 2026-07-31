@@ -209,7 +209,7 @@
                             class="h-2.5 w-2.5 rounded-full transition-colors duration-700 ease-in-out"
                             :class="previewIsPublished ? 'bg-green-500' : 'bg-amber-400'"
                         ></span>
-                        {{ previewIsPublished ? 'Published' : 'Draft — not visible to beneficiaries yet' }}
+                        {{ previewIsPublished ? 'Published' : 'Recruiting — not visible to beneficiaries yet' }}
                     </span>
                     <div class="relative mb-4">
                         <div class="h-56 w-full bg-neutral-100 flex items-center justify-center text-neutral-400 rounded-lg overflow-hidden">
@@ -677,7 +677,7 @@ console.log('errors object:', errors);
     res = await apiClient.post('/operator/events/create', payload, {
         headers: { 'Content-Type': 'multipart/form-data' }
     });
-    message = 'Event created as a draft — publish it from the event page once volunteers are staffed and it\'s ready for beneficiaries.';
+    message = 'Event created — open for volunteer sign-ups now. Publish it from the event page once it\'s ready for beneficiaries.';
     eventId = res.data?.event_id || res.event_id;
     } else {
     eventId = props.eventData?.event_id;

@@ -360,7 +360,7 @@
     try {
       await apiClient.patch(`/operator/events/${eventId}/unpublish`);
       store.setEvent({ ...store.selectedEvent, is_published: false });
-      showSuccess('Event moved back to draft.');
+      showSuccess('Event moved back to recruiting — no longer visible to beneficiaries.');
     } catch (e) {
       console.error('Error unpublishing event:', e);
       showError('Failed to unpublish event. Please try again.');

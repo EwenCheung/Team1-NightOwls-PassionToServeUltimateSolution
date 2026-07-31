@@ -1,11 +1,11 @@
 -- ============================================================
--- Migration: event publish workflow (draft -> published)
+-- Migration: event publish workflow (recruiting -> published)
 --
--- Adds a draft/published state to events. New events are created as
--- drafts (column default false) so an operator can staff and build
--- out logistics before beneficiaries see the event. Volunteers are
--- unaffected by this state — they can already see/sign up for a
--- draft event. See docs/feature/event-publish-workflow/SPEC.md.
+-- Adds a recruiting/published state to events. New events start in
+-- "recruiting" (column default false) so an operator can staff and
+-- build out logistics before beneficiaries see the event. Volunteers
+-- are unaffected by this state — they can already see/sign up for a
+-- recruiting event. See docs/feature/event-publish-workflow/SPEC.md.
 --
 -- Backfills every pre-existing event to published, since beneficiaries
 -- may already be registered/favourited against them and nothing

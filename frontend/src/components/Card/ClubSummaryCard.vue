@@ -1,6 +1,6 @@
 <template>
   <div class="relative border border-neutral-200 bg-purple-100 p-0 shadow-sm overflow-hidden">
-    <!-- Subtle grey scrim while the event is still a draft -->
+    <!-- Subtle grey scrim while the event is still recruiting-only -->
     <div
       class="pointer-events-none absolute inset-0 bg-neutral-900 transition-opacity duration-700 ease-in-out"
       :class="event.is_published ? 'opacity-0' : 'opacity-[0.08]'"
@@ -12,7 +12,7 @@
           class="h-2.5 w-2.5 rounded-full transition-colors duration-700 ease-in-out"
           :class="event.is_published ? 'bg-green-500' : 'bg-amber-400'"
         ></span>
-        {{ event.is_published ? 'Published' : 'Draft' }}
+        {{ event.is_published ? 'Published' : 'Recruiting' }}
       </span>
     </header>
     <div class="px-6 pb-6">
