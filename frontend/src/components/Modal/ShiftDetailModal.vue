@@ -44,12 +44,14 @@
 
         <!-- The board itself. Volunteers get the same three columns as the
              operator, but only their own cards lift: see VolunteerKanban's
-             onMove guard. Claiming happens inline on cards flagged for help. -->
+             onMove guard. Registering interest happens inline on unassigned
+             cards; the operator assigns from their side. -->
         <div class="border-t-2 border-line/10 pt-5">
           <VolunteerKanban
             :shift="shift"
             :busy-task-id="busyTaskId"
-            @claim="(t) => $emit('claim', t)"
+            @express-interest="(t) => $emit('express-interest', t)"
+            @withdraw-interest="(t) => $emit('withdraw-interest', t)"
             @set-status="(t, s) => $emit('set-status', t, s)"
           />
         </div>
@@ -67,7 +69,7 @@ const props = defineProps({
   busyTaskId: { type: [Number, String], default: null },
 })
 
-const emit = defineEmits(['close', 'claim', 'set-status'])
+const emit = defineEmits(['close', 'express-interest', 'withdraw-interest', 'set-status'])
 
 const statusClass = computed(() => ({
   pending:   'bg-sun/30 text-sun-deep border-sun/50',

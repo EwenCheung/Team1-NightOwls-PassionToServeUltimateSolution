@@ -355,6 +355,22 @@ CREATE TABLE public.event_tasks (
 CREATE INDEX idx_event_tasks_event_id ON public.event_tasks (event_id);
 CREATE INDEX idx_event_tasks_assigned_volunteer ON public.event_tasks (assigned_volunteer_id);
 
+-- Volunteers register interest in unassigned tasks; the operator decides who
+-- gets assigned. Presence of a row = "I'd like to do this", nothing more —
+-- it confers no permission over the task until the operator assigns it.
+CREATE TABLE public.task_interests (
+    task_id      INTEGER NOT NULL,
+    volunteer_id INTEGER NOT NULL,
+    created_at   TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    CONSTRAINT task_interests_pkey PRIMARY KEY (task_id, volunteer_id),
+    CONSTRAINT task_interests_task_fkey
+        FOREIGN KEY (task_id)      REFERENCES public.event_tasks (task_id)     ON DELETE CASCADE,
+    CONSTRAINT task_interests_volunteer_fkey
+        FOREIGN KEY (volunteer_id) REFERENCES public.volunteers (volunteer_id) ON DELETE CASCADE
+);
+CREATE INDEX idx_task_interests_task_id      ON public.task_interests (task_id);
+CREATE INDEX idx_task_interests_volunteer_id ON public.task_interests (volunteer_id);
+
 -- ============================================================
 -- AI configuration
 -- ============================================================
