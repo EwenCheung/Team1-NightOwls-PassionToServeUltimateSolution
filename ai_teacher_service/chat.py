@@ -22,6 +22,9 @@ def _format_transcript(lines: list[dict]) -> str:
     return "\n".join(f"[{line['start']:.0f}s] {line['text']}" for line in lines)
 
 
+DEFAULT_PERSONA = "You are a friendly, patient AI teacher helping an adult learner understand a video."
+
+
 def build_messages(
     transcript: list[dict],
     history: list[dict],
@@ -30,6 +33,10 @@ def build_messages(
     window_start: float | None,
     window_end: float | None,
     language: str,
+    org_context: str | None = None,
+    course_title: str | None = None,
+    persona: str | None = None,
+    teaching_notes: str | None = None,
 ) -> list[dict]:
     if trigger == "proactive_pause":
         segment = window_transcript(transcript, window_start, window_end)
@@ -55,10 +62,29 @@ def build_messages(
     else:
         raise ValueError(f"unknown trigger: {trigger}")
 
-    system_prompt = (
-        "You are a friendly, patient AI teacher helping an adult learner "
-        f"understand a video.\n\nVideo transcript:\n{context}\n\n{instruction}"
-    )
+    # Built as blocks so that a course with no teaching profile produces
+    # exactly the prompt this service used before profiles existed — the
+    # persona line, the transcript, the instruction. Everything else only
+    # appears when the Node proxy actually attached it.
+    #
+    # Teaching notes sit AFTER the persona and BEFORE the transcript: they are
+    # instructions about how to teach, so they should frame the material rather
+    # than trail it.
+    blocks = [persona.strip() if persona and persona.strip() else DEFAULT_PERSONA]
+
+    if org_context and org_context.strip():
+        blocks.append(f"About the organisation running this course:\n{org_context.strip()}")
+
+    if course_title and course_title.strip():
+        blocks.append(f'The learner is taking the course "{course_title.strip()}".')
+
+    if teaching_notes and teaching_notes.strip():
+        blocks.append(f"How to teach this particular course:\n{teaching_notes.strip()}")
+
+    blocks.append(f"Video transcript:\n{context}")
+    blocks.append(instruction)
+
+    system_prompt = "\n\n".join(blocks)
     messages = [{"role": "system", "content": system_prompt}]
     messages.extend(history)
     if trigger == "question":
@@ -75,9 +101,23 @@ def get_ai_reply(
     window_start: float | None,
     window_end: float | None,
     language: str,
+    org_context: str | None = None,
+    course_title: str | None = None,
+    persona: str | None = None,
+    teaching_notes: str | None = None,
 ) -> str:
     messages = build_messages(
-        transcript, history, trigger, message, window_start, window_end, language
+        transcript,
+        history,
+        trigger,
+        message,
+        window_start,
+        window_end,
+        language,
+        org_context=org_context,
+        course_title=course_title,
+        persona=persona,
+        teaching_notes=teaching_notes,
     )
     response = client.chat.completions.create(model=DEFAULT_MODEL, messages=messages)
     return response.choices[0].message.content

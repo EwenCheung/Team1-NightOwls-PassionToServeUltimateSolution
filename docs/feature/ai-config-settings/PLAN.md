@@ -153,12 +153,25 @@ non-technical user actually uses it:
 - The assembled prompt is visible but behind a collapsed *"See exactly what the AI is told"* disclosure — full
   transparency for whoever wants it, invisible to whoever doesn't.
 
-**Phase 3 — AI teacher course skills.** Per-course teaching persona, teaching notes, `skills_taught` and
-`prerequisites`. Notable finding: `backend/controllers/beneficiary/ai-teacher.controller.js` is a **pure proxy** that
-forwards `req.body` untouched to the Python service, so Node is already the chokepoint. The Python service needs two
-optional schema fields, not a database driver. Structured `skills_taught`/`prerequisites` also turn `courses` into a
-real dependency graph, which is the nonprofit's second explicitly-unsolved problem — currently approximated by the
-rigid linear `order_in_track`.
+**Phase 3 — AI teacher course skills. Built.** Per-course `teaching_persona` and `teaching_notes`, edited on a second
+tab of the AI settings screen, injected into the AI teacher.
+
+The cross-service problem turned out to be cheap: `backend/controllers/beneficiary/ai-teacher.controller.js` was a
+**pure proxy** forwarding `req.body` untouched, so Node was already the single point every chat request passes through.
+It does the lookup and hands the result to Python as plain optional fields; the Python service still has no database
+connection and stays a pure function of its request. All the new fields default to `None`, so the service can deploy
+independently of the Node side and behaves exactly as before without them.
+
+Seeded per **track** rather than per course, because how you teach is mostly a property of the subject rather than of
+the individual video — an operator starts from something real instead of an empty box, and can still change any single
+course. Verified against live data: asked the same question ("explain this simply") on a computer-literacy and a
+financial-literacy course, the teacher defined "double click" and compared a folder to a paper folder on one, and used
+Singapore dollars and framed saving around sending money home on the other.
+
+`skills_taught` and `prerequisites` were **added as columns and accepted by the API, but deliberately given no UI and
+no consumer.** Nothing reads them yet — unlocking still runs off `order_in_track`. Shipping form fields that do nothing
+would be worse than not shipping them, and wiring the dependency graph touches the course-progression work that
+belongs to whoever owns it. The columns exist so that work doesn't have to ask the NGO to enter the same data twice.
 
 **Phase 4 — per-feature overrides.** Reintroduces the `ai_feature_settings` table dropped from Phase 1: per-feature
 `enabled`, per-feature house rules, and a model picker. Cheap once the helper exists. `enabled` matters more than it

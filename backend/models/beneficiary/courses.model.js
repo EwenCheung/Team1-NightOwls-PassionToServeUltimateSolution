@@ -108,6 +108,20 @@ export const markComplete = async (beneficiaryId, courseId) => {
   return { ok: true, courseId: Number(courseId) };
 };
 
+// How this specific course should be taught, for the AI teacher.
+//
+// Returns null rather than throwing when the course is missing: a chat request
+// with a stale course id should still get an answer from the transcript, just
+// without course-specific coaching. The teacher is not the place to enforce
+// that a course exists.
+export const getTeachingProfile = async (courseId) => {
+  const rows = await sql`
+    SELECT course_id, title, track, teaching_persona, teaching_notes
+    FROM courses WHERE course_id = ${courseId};
+  `;
+  return rows[0] ?? null;
+};
+
 // Timestamped transcript segments for the AI teacher chat's proactive
 // windowing (explain the bit just watched, not the whole video). Same
 // source as AI notes generation (helpers/youtubeTranscript.js) — one

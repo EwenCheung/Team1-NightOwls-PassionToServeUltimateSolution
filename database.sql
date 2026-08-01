@@ -256,9 +256,21 @@ CREATE TABLE public.courses (
     title            TEXT    NOT NULL,
     description      TEXT,
     youtube_video_id TEXT    NOT NULL,
+    -- Per-course teaching profile for the AI teacher. All nullable: with these
+    -- NULL the teacher falls back to its built-in default persona, i.e. exactly
+    -- how it behaved before. Editable by operators so the NGO can say how each
+    -- subject should be taught without a code change.
+    teaching_persona TEXT,             -- who the teacher should be for this course
+    teaching_notes   TEXT,             -- how to teach THIS subject; what the learner may not know yet
+    skills_taught    TEXT[],           -- what a learner can do after finishing
+    prerequisites    TEXT[],           -- what they should already be able to do
     created_at       TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
     CONSTRAINT courses_track_order_unique UNIQUE (track, order_in_track)
 );
+-- NOTE: skills_taught/prerequisites are captured but not yet consumed —
+-- unlocking still runs off order_in_track. They exist so the teaching-profile
+-- UI can collect the data now rather than asking the NGO to enter it twice
+-- when the dependency graph is built.
 
 -- Presence of a row = beneficiary completed that course. available/locked
 -- are derived at read-time from track order, not stored.
