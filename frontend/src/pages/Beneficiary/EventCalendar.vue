@@ -3,26 +3,33 @@
 
   <div
     v-if="loadingUser"
-    class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 text-neutral-500"
+    class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 text-ink-soft"
   >
     <LoadingScreen />
   </div>
 
   <div
     v-else-if="authError"
-    class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 text-red-600"
+    class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 text-coral-deep"
   >
     {{ authError }}
   </div>
 
   <div
     v-else-if="errorMsg"
-    class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 text-red-600"
+    class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 text-coral-deep"
   >
     {{ errorMsg }}
   </div>
 
   <main class="flex-1 flex flex-col px-2 pt-6 sm:px-6 lg:px-40 relative">
+    <PageHero
+      eyebrow="Calendar"
+      title="Every event,"
+      highlight="one month at a time"
+      lede="See what's coming up across all programmes, then open any day to sign up."
+      accent="teal"
+    />
     <PageTabs :tabs="calendarTabs" />
 
     <FilterCard class="mb-6 w-full" v-model="filters" :tags="ALL_INTEREST_TAGS" :showDates="false" :showFollowed="false" />
@@ -41,13 +48,13 @@
 
   <Transition name="fade-backdrop" appear>
 
-    <div v-if="selectedEvent" class="fixed inset-0 bg-black/30 flex items-center justify-center z-[99]"
+    <div v-if="selectedEvent" class="fixed inset-0 bg-ink/45 backdrop-blur-sm flex items-center justify-center z-[99]"
     @click="closeEventDetails">
-      <div class="bg-white rounded-3xl max-w-lg w-full p-6 relative shadow-lg"
+      <div class="ps-card relative w-full max-w-lg p-6"
       @click.stop>
         <div class="flex items-center justify-between mb-4">
           <h2 class="text-2xl font-bold">{{ selectedEvent.title }}</h2>
-          <button @click="closeEventDetails" class="text-gray-500 hover:text-black">
+          <button @click="closeEventDetails" class="text-ink-soft hover:text-black">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -60,7 +67,7 @@
           {{  (selectedEvent.color || '').toUpperCase()  }}
         </span>
   
-        <div class="space-y-2 text-base text-gray-700">
+        <div class="space-y-2 text-base text-ink-soft">
           <div><strong>Description:</strong> {{ selectedEvent.description }}</div>
           <div><strong>Start:</strong> {{ formatDate(selectedEvent.startDate) }} {{ selectedEvent.startTime }}</div>
           <div><strong>End:</strong> {{ formatDate(selectedEvent.endDate) }} {{ selectedEvent.endTime }}</div>
@@ -69,8 +76,8 @@
 
         <!-- Participants + join/leave -->
         <div class="mt-5 pt-4 border-t flex items-center justify-between gap-3 flex-wrap">
-          <span class="inline-flex items-center gap-2 text-base text-gray-600">
-            <svg class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <span class="inline-flex items-center gap-2 text-base text-ink-soft">
+            <svg class="h-5 w-5 text-ink-soft" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-3-3h-2M9 20H4v-2a3 3 0 013-3h2m6-4a4 4 0 100-8 4 4 0 000 8zm-6 0a4 4 0 100-8 4 4 0 000 8z" />
             </svg>
             {{ selectedEvent.numSignups }}<span v-if="selectedEvent.maxSignups"> / {{ selectedEvent.maxSignups }}</span>
@@ -81,7 +88,7 @@
             v-if="!selectedEvent.registered"
             @click="joinEvent"
             :disabled="joining || isFull(selectedEvent)"
-            class="min-h-[48px] px-5 rounded-lg bg-purple-600 text-white text-base font-medium hover:bg-purple-700 disabled:opacity-50"
+            class="min-h-[48px] px-5 rounded-lg bg-brand text-white text-base font-medium hover:bg-brand-deep disabled:opacity-50"
           >
             {{ joining ? t('events.joining') : (isFull(selectedEvent) ? t('events.full') : t('events.join')) }}
           </button>
@@ -89,28 +96,28 @@
             v-else
             @click="leaveEvent"
             :disabled="joining"
-            class="min-h-[48px] px-5 rounded-lg border border-gray-300 text-base font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+            class="min-h-[48px] px-5 rounded-lg border border-line/20 text-base font-medium text-ink-soft hover:bg-canvas disabled:opacity-50"
           >
             {{ joining ? t('events.leaving') : t('events.leave') }}
           </button>
         </div>
 
-        <p v-if="selectedEvent.registered" class="mt-2 text-base text-green-700 font-medium">
+        <p v-if="selectedEvent.registered" class="mt-2 text-base text-lime-deep font-medium">
           ✓ {{ t('events.youAreGoing') }}
         </p>
-        <p v-if="joinError" class="mt-2 text-base text-red-600">{{ joinError }}</p>
+        <p v-if="joinError" class="mt-2 text-base text-coral-deep">{{ joinError }}</p>
       </div>
     </div>
   </Transition>
 
   <Transition name="fade-backdrop" appear>
-    <div v-if="dayEvents.length > 0" class="fixed inset-0 bg-black/30 flex items-center justify-center z-51"
+    <div v-if="dayEvents.length > 0" class="fixed inset-0 bg-ink/45 backdrop-blur-sm flex items-center justify-center z-51"
     @click="closeDayEvents">
-      <div class="bg-white rounded-3xl w-full max-w-xs sm:max-w-sm md:max-w-md lg:max-w-md p-4 sm:p-6 relative mx-4 sm:mx-auto max-h-[70vh] flex flex-col"
+      <div class="ps-card relative mx-4 flex max-h-[70vh] w-full max-w-xs flex-col p-4 sm:mx-auto sm:max-w-sm sm:p-6 md:max-w-md"
       @click.stop>
         <div class="flex items-center justify-between mb-4">
           <h2 class="text-xl font-bold">Events on {{ formatDate(openDayDate) }}</h2>
-          <button @click="closeDayEvents" class="text-gray-500 hover:text-black">
+          <button @click="closeDayEvents" class="text-ink-soft hover:text-black">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -146,7 +153,8 @@ import { apiClient } from '@/utils/api';
 import { useAuth } from '@/composables/useAuth';
 import { useModalScrollLock } from '@/composables/useModalScrollLock';
 import { useI18n } from 'vue-i18n';
-import Header from '@/components/Header/Header.vue';
+import Header from '@/components/Header/Header.vue'
+import PageHero from '@/components/PageHero.vue';
 import FilterCard from '@/components/Card/FilterCard.vue';
 import Calendar from '@/components/Calendar/Calendar.vue';
 import LoadingScreen from '@/components/LoadingScreen.vue';

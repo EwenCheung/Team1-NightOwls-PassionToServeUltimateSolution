@@ -1,18 +1,23 @@
 <template>
-  <div class="min-h-screen bg-gray-50">
+  <div class="min-h-screen bg-canvas">
     <Header />
     <main class="max-w-3xl mx-auto px-4 py-8">
-      <h1 class="text-2xl font-bold text-gray-900 mb-1">My Shifts</h1>
-      <p class="text-sm text-gray-500 mb-6">Your upcoming and pending volunteer assignments.</p>
+      <PageHero
+        eyebrow="Volunteer"
+        title="My"
+        highlight="shifts"
+        lede="What you've signed up for, when it starts, and the tasks you're holding. Tap a shift to see its board."
+        accent="teal"
+      />
 
       <div v-if="loading" class="flex justify-center py-20">
-        <div class="h-8 w-8 border-4 border-purple-500 border-t-transparent rounded-full animate-spin"></div>
+        <LoadingScreen />
       </div>
 
-      <div v-else-if="error" class="rounded-lg bg-red-50 border border-red-200 p-4 text-red-700 text-sm">{{ error }}</div>
+      <StateBlock v-else-if="error" variant="error" title="Something went wrong" :description="error" />
 
-      <div v-else-if="shifts.length === 0" class="text-center py-20 text-gray-400">
-        No upcoming shifts. <RouterLink to="/volunteer/opportunities" class="text-purple-600 hover:underline">Browse opportunities →</RouterLink>
+      <div v-else-if="shifts.length === 0" class="text-center py-20 text-ink-soft">
+        No upcoming shifts. <RouterLink to="/volunteer/opportunities" class="text-brand hover:underline">Browse opportunities →</RouterLink>
       </div>
 
       <div v-else class="space-y-4">
@@ -24,23 +29,23 @@
           @click="activeShift = shift"
           @keydown.enter="activeShift = shift"
           @keydown.space.prevent="activeShift = shift"
-          class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 flex gap-4 cursor-pointer hover:border-purple-300 hover:shadow transition focus:outline-none focus:ring-2 focus:ring-purple-400"
+          class="ps-card ps-hover-lift flex cursor-pointer gap-4 p-5"
         >
           <!-- Date block -->
-          <div class="flex-shrink-0 w-14 text-center bg-purple-50 rounded-lg py-2">
-            <p class="text-xs text-purple-500 font-medium uppercase">{{ monthShort(shift.start_ts) }}</p>
-            <p class="text-2xl font-bold text-purple-700 leading-none">{{ dayNum(shift.start_ts) }}</p>
+          <div class="w-16 flex-shrink-0 rounded-2xl border-2 border-line bg-lime py-2.5 text-center">
+            <p class="text-[0.625rem] font-bold uppercase tracking-[0.14em] text-ink/70">{{ monthShort(shift.start_ts) }}</p>
+            <p class="ps-display text-3xl">{{ dayNum(shift.start_ts) }}</p>
           </div>
 
           <div class="flex-1 min-w-0">
             <div class="flex items-start justify-between gap-2">
-              <h2 class="font-semibold text-gray-900 text-sm">{{ shift.title }}</h2>
-              <span :class="statusClass(shift.status)" class="text-xs px-2 py-0.5 rounded-full font-medium flex-shrink-0">
+              <h2 class="ps-display text-xl">{{ shift.title }}</h2>
+              <span :class="statusClass(shift.status)" class="flex-shrink-0 rounded-full border-2 px-3 py-1 text-[0.6875rem] font-bold uppercase tracking-[0.08em]">
                 {{ capitalize(shift.status) }}
               </span>
             </div>
-            <p class="text-xs text-gray-500 mt-0.5">{{ shift.operator_name }}</p>
-            <p class="text-xs text-gray-400 mt-1">
+            <p class="ps-eyebrow mt-1.5 text-teal-deep">{{ shift.operator_name }}</p>
+            <p class="text-xs text-ink-soft mt-1">
               {{ formatTime(shift.start_ts) }} – {{ formatTime(shift.end_ts) }}
               <span v-if="shift.location"> · {{ shift.location }}</span>
             </p>
@@ -48,12 +53,12 @@
             <div class="flex items-center justify-between gap-2 mt-1">
               <!-- Prefer real task role tags; fall back to a task count, since
                    falling back to task titles produces a sentence, not a label. -->
-              <p v-if="summaryLine(shift)" class="text-xs text-purple-600 font-medium">{{ summaryLine(shift) }}</p>
-              <span v-else class="text-xs text-gray-400">No tasks yet</span>
-              <span class="text-xs text-gray-300">›</span>
+              <p v-if="summaryLine(shift)" class="ps-eyebrow text-teal-deep">{{ summaryLine(shift) }}</p>
+              <span v-else class="text-xs font-semibold text-ink-soft">No tasks yet</span>
+              <span class="text-base font-bold text-ink-soft">›</span>
             </div>
 
-            <p v-if="shift.help_tasks?.length" class="text-xs text-red-500 mt-1">
+            <p v-if="shift.help_tasks?.length" class="mt-2 inline-flex w-fit items-center gap-1.5 rounded-full border-2 border-line bg-coral px-2.5 py-0.5 text-xs font-bold text-ink">
               {{ shift.help_tasks.length }} task{{ shift.help_tasks.length === 1 ? '' : 's' }} need help
             </p>
           </div>
@@ -75,6 +80,9 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import Header from '@/components/Header/Header.vue'
+import PageHero from '@/components/PageHero.vue'
+import StateBlock from '@/components/StateBlock.vue'
+import LoadingScreen from '@/components/LoadingScreen.vue'
 import ShiftDetailModal from '@/components/Modal/ShiftDetailModal.vue'
 import { apiClient } from '@/utils/api'
 import { useToast } from '@/composables/useToast'
@@ -173,10 +181,10 @@ function capitalize(s)   { return s ? s[0].toUpperCase() + s.slice(1) : '' }
 
 function statusClass(status) {
   return {
-    pending:   'bg-yellow-100 text-yellow-700',
-    confirmed: 'bg-green-100 text-green-700',
-    completed: 'bg-blue-100 text-blue-700',
-    cancelled: 'bg-red-100 text-red-700',
-  }[status] ?? 'bg-gray-100 text-gray-600'
+    pending:   'bg-sun/30 text-sun-deep border-sun/50',
+    confirmed: 'bg-lime text-ink border-line',
+    completed: 'bg-brand-tint text-brand-deep border-brand/25',
+    cancelled: 'bg-coral/20 text-coral-deep border-coral/40',
+  }[status] ?? 'bg-canvas-deep text-ink-soft border-line/15'
 }
 </script>

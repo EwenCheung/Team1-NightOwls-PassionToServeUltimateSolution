@@ -1,6 +1,6 @@
 <template>
   <div>
-    <p class="text-xs text-gray-500 mb-3">
+    <p class="mb-4 flex w-fit items-center gap-2 rounded-full border-2 border-line/10 bg-canvas-deep/60 px-3.5 py-2 text-xs font-semibold text-ink-soft">
       Drag your own tasks between columns. Tasks held by someone else are shown for context and can't be moved.
     </p>
 
@@ -8,10 +8,11 @@
          laptop-only in practice; this one has to survive a phone, so the
          columns become sections rather than shrinking. -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-      <div v-for="col in COLUMNS" :key="col.status" class="bg-gray-50 rounded-xl p-2.5">
-        <h4 :class="['text-xs font-semibold mb-2 flex items-center justify-between', col.headerClass]">
-          <span>{{ col.label }}</span>
-          <span class="text-gray-400 font-normal">{{ columns[col.status].length }}</span>
+      <div v-for="col in COLUMNS" :key="col.status" class="rounded-2xl border-2 border-line/10 bg-canvas p-3">
+        <h4 class="ps-eyebrow mb-3 !text-ink">
+          <span class="h-2.5 w-2.5 rounded-full border border-line" :class="col.dotClass" aria-hidden="true"></span>
+          {{ col.label }}
+          <span class="ml-auto text-ink-soft">{{ columns[col.status].length }}</span>
         </h4>
 
         <draggable
@@ -25,36 +26,36 @@
           <template #item="{ element: task }">
             <div
               :class="[
-                'rounded-lg border p-2.5 bg-white',
-                task.kind === 'mine'      ? 'border-purple-300 ring-1 ring-purple-200 cursor-grab active:cursor-grabbing' : '',
-                task.kind === 'claimable' ? 'border-red-200 bg-red-50/40' : '',
-                task.kind === 'locked'    ? 'border-gray-200 opacity-70 cursor-not-allowed' : '',
+                'ps-card !rounded-2xl p-3',
+                task.kind === 'mine'      ? '!bg-lime-tint cursor-grab active:cursor-grabbing' : '',
+                task.kind === 'claimable' ? '!bg-coral/15' : '',
+                task.kind === 'locked'    ? '!border-line/20 opacity-60 cursor-not-allowed' : '',
               ]"
             >
               <div class="flex items-start gap-2">
-                <span v-if="task.kind === 'locked'" class="mt-0.5 text-gray-300 text-[11px]" title="Not your task">&#128274;</span>
+                <span v-if="task.kind === 'locked'" class="mt-0.5 text-ink-soft text-[11px]" title="Not your task">&#128274;</span>
                 <div class="min-w-0 flex-1">
-                  <p :class="['text-sm', task.status === 'done' ? 'text-gray-400 line-through' : 'text-gray-900']">
+                  <p :class="['text-sm', task.status === 'done' ? 'text-ink-soft line-through' : 'text-ink']">
                     {{ task.title }}
                   </p>
-                  <p v-if="task.description" class="text-[11px] text-gray-500 mt-0.5 line-clamp-2">{{ task.description }}</p>
+                  <p v-if="task.description" class="text-[11px] text-ink-soft mt-0.5 line-clamp-2">{{ task.description }}</p>
 
                   <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
-                    <span v-if="task.role" class="text-[10px] px-1.5 py-0.5 rounded-full bg-purple-50 text-purple-700 font-medium">
+                    <span v-if="task.role" class="rounded-full border border-brand/25 bg-brand-tint px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-brand-deep">
                       {{ task.role }}
                     </span>
-                    <span v-if="task.kind === 'mine'" class="text-[10px] px-1.5 py-0.5 rounded-full bg-purple-600 text-white font-medium">
+                    <span v-if="task.kind === 'mine'" class="rounded-full border-2 border-line bg-lime px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-ink">
                       You
                     </span>
-                    <span v-else-if="task.assignee_name" class="text-[10px] text-gray-400">{{ task.assignee_name }}</span>
-                    <span v-else-if="task.kind === 'locked'" class="text-[10px] text-gray-400">unassigned</span>
+                    <span v-else-if="task.assignee_name" class="text-[10px] text-ink-soft">{{ task.assignee_name }}</span>
+                    <span v-else-if="task.kind === 'locked'" class="text-[10px] text-ink-soft">unassigned</span>
                   </div>
 
                   <button
                     v-if="task.kind === 'claimable'"
                     @click="$emit('claim', task)"
                     :disabled="busyTaskId === task.task_id"
-                    class="mt-2 w-full text-[11px] px-2 py-1 rounded-md bg-purple-600 text-white hover:bg-purple-700 disabled:opacity-50"
+                    class="ps-btn ps-btn-primary mt-2.5 w-full !min-h-9 !text-[11px]"
                   >
                     {{ busyTaskId === task.task_id ? 'Claiming…' : "I'll do it" }}
                   </button>
@@ -64,7 +65,7 @@
           </template>
         </draggable>
 
-        <p v-if="columns[col.status].length === 0" class="text-[11px] text-gray-400 text-center py-2">Empty</p>
+        <p v-if="columns[col.status].length === 0" class="text-[11px] text-ink-soft text-center py-2">Empty</p>
       </div>
     </div>
   </div>
@@ -81,10 +82,13 @@ const props = defineProps({
 
 const emit = defineEmits(['claim', 'set-status'])
 
+// Same three statuses and the same dot treatment as the operator board —
+// the point of moving volunteers off the checklist was to stop having two
+// vocabularies for one set of states, so the visual language matches too.
 const COLUMNS = [
-  { status: 'todo', label: 'To Do', headerClass: 'text-red-600' },
-  { status: 'in_progress', label: 'In Progress', headerClass: 'text-orange-500' },
-  { status: 'done', label: 'Done', headerClass: 'text-green-600' },
+  { status: 'todo', label: 'To Do', dotClass: 'bg-white' },
+  { status: 'in_progress', label: 'In Progress', dotClass: 'bg-sun' },
+  { status: 'done', label: 'Done', dotClass: 'bg-lime' },
 ]
 
 const columns = reactive({ todo: [], in_progress: [], done: [] })

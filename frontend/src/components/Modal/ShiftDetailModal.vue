@@ -1,16 +1,16 @@
 <template>
-  <div class="fixed inset-0 z-[9999] flex items-start sm:items-center justify-center bg-black/50 p-4 overflow-y-auto" @click="$emit('close')">
+  <div class="fixed inset-0 z-[9999] flex items-start sm:items-center justify-center bg-ink/55 backdrop-blur-md p-4 overflow-y-auto" @click="$emit('close')">
     <!-- Wider than a typical detail modal because it carries a three-column
          board; the columns stack on phones so the width only matters on
          desktop, where the operator's board lives too. -->
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg md:max-w-4xl my-auto max-h-[90vh] overflow-y-auto" @click.stop>
+    <div class="ps-card !rounded-[1.75rem] w-full max-w-lg md:max-w-4xl my-auto max-h-[90vh] overflow-y-auto" @click.stop>
       <!-- Poster / header -->
       <div class="relative">
-        <img v-if="shift.poster" :src="shift.poster" alt="" class="w-full h-40 object-cover rounded-t-2xl" />
-        <div v-else class="w-full h-24 bg-purple-50 rounded-t-2xl"></div>
+        <img v-if="shift.poster" :src="shift.poster" alt="" class="h-44 w-full border-b-2 border-line object-cover" />
+        <div v-else class="ps-dots h-28 w-full border-b-2 border-line bg-canvas-deep"></div>
         <button
           @click="$emit('close')"
-          class="absolute top-3 right-3 h-8 w-8 rounded-full bg-white/90 hover:bg-white shadow flex items-center justify-center text-gray-600"
+          class="ps-btn-circle absolute right-3 top-3"
           aria-label="Close"
         >&times;</button>
       </div>
@@ -18,34 +18,34 @@
       <div class="p-5 space-y-5">
         <div>
           <div class="flex items-start justify-between gap-3">
-            <h2 class="text-lg font-bold text-gray-900">{{ shift.title }}</h2>
-            <span :class="statusClass" class="text-xs px-2 py-0.5 rounded-full font-medium flex-shrink-0">
+            <h2 class="ps-display text-2xl">{{ shift.title }}</h2>
+            <span :class="statusClass" class="flex-shrink-0 rounded-full border-2 px-3 py-1 text-[0.6875rem] font-bold uppercase tracking-[0.08em]">
               {{ capitalize(shift.status) }}
             </span>
           </div>
-          <p v-if="shift.subheader" class="text-sm text-gray-500 mt-1">{{ shift.subheader }}</p>
+          <p v-if="shift.subheader" class="text-sm text-ink-soft mt-1">{{ shift.subheader }}</p>
         </div>
 
         <!-- When / where / who -->
-        <div class="space-y-1.5 text-sm text-gray-600">
+        <div class="space-y-1.5 text-sm text-ink-soft">
           <p>🗓 {{ formatDate(shift.start_ts) }}, {{ formatTime(shift.start_ts) }} – {{ formatTime(shift.end_ts) }}</p>
           <p v-if="shift.location">📍 {{ shift.location }}</p>
           <p>
-            👤 Organised by <span class="font-medium text-gray-800">{{ shift.operator_name }}</span>
-            <a v-if="shift.operator_email" :href="`mailto:${shift.operator_email}`" class="text-purple-600 hover:underline ml-1">
+            👤 Organised by <span class="font-medium text-ink">{{ shift.operator_name }}</span>
+            <a v-if="shift.operator_email" :href="`mailto:${shift.operator_email}`" class="text-brand hover:underline ml-1">
               {{ shift.operator_email }}
             </a>
           </p>
         </div>
 
-        <p v-if="shift.description" class="text-sm text-gray-600 whitespace-pre-line border-t border-gray-100 pt-4">
+        <p v-if="shift.description" class="text-sm text-ink-soft whitespace-pre-line border-t border-line/10 pt-4">
           {{ shift.description }}
         </p>
 
         <!-- The board itself. Volunteers get the same three columns as the
              operator, but only their own cards lift: see VolunteerKanban's
              onMove guard. Claiming happens inline on cards flagged for help. -->
-        <div class="border-t border-gray-100 pt-4">
+        <div class="border-t-2 border-line/10 pt-5">
           <VolunteerKanban
             :shift="shift"
             :busy-task-id="busyTaskId"
@@ -70,11 +70,11 @@ const props = defineProps({
 const emit = defineEmits(['close', 'claim', 'set-status'])
 
 const statusClass = computed(() => ({
-  pending:   'bg-yellow-100 text-yellow-700',
-  confirmed: 'bg-green-100 text-green-700',
-  completed: 'bg-blue-100 text-blue-700',
-  cancelled: 'bg-red-100 text-red-700',
-}[props.shift.status] ?? 'bg-gray-100 text-gray-600'))
+  pending:   'bg-sun/30 text-sun-deep border-sun/50',
+  confirmed: 'bg-lime text-ink border-line',
+  completed: 'bg-brand-tint text-brand-deep border-brand/25',
+  cancelled: 'bg-coral/20 text-coral-deep border-coral/40',
+}[props.shift.status] ?? 'bg-canvas-deep text-ink-soft border-line/15'))
 
 function capitalize(s) { return s ? s[0].toUpperCase() + s.slice(1) : '' }
 function formatDate(ts) { return new Date(ts).toLocaleDateString('en-SG', { weekday: 'short', day: 'numeric', month: 'short' }) }

@@ -4,20 +4,20 @@
       <!-- dialog -->
       <div class="absolute inset-0 flex items-center justify-center p-4" role="dialog" aria-modal="true">
         <div @click.stop
-          class="w-full max-w-3xl bg-white rounded-2xl shadow-xl overflow-hidden
+          class="w-full max-w-3xl ps-card !rounded-[1.75rem] overflow-hidden
                  max-h-[calc(100dvh-2rem)] md:max-h-[calc(100dvh-4rem)] flex flex-col"
         >
           <!-- Header -->
           <div class="relative shrink-0 p-6 border-b">
-            <h2 class="text-2xl font-semibold text-neutral-900">
+            <h2 class="text-2xl font-semibold text-ink">
               {{ isUnregistering ? 'Confirm Unregistration' : 'Complete Registration' }}
             </h2>
-            <p class="text-neutral-500 mt-1">
+            <p class="text-ink-soft mt-1">
               {{ isUnregistering ? 'Are you sure you want to unregister?' : 'Please fill out the form below to complete your registration' }}
             </p>
 
             <button
-              class="absolute top-4 right-4 bg-gray-100 rounded-full hover:bg-gray-200 flex items-center justify-center
+              class="absolute top-4 right-4 bg-canvas-deep rounded-full hover:bg-canvas-deep flex items-center justify-center
                       w-9 h-9 transition"
               aria-label="Close"
               @click="!submitting && $emit('close')"
@@ -29,7 +29,7 @@
                    stroke-width="2"
                    stroke-linecap="round"
                    stroke-linejoin="round"
-                   class="w-4 h-4 text-gray-700">
+                   class="w-4 h-4 text-ink-soft">
                 <path d="M6 6l12 12M6 18L18 6" />
               </svg>
             </button>
@@ -38,29 +38,29 @@
           <!-- Scrollable form content -->
           <div v-if="!isUnregistering" class="flex-1 overflow-y-auto p-6">
             <div v-if="loading" class="flex justify-center items-center py-8">
-              <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
+              <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-brand"></div>
             </div>
 
-            <div v-else-if="errorMsg" class="text-red-600 p-4 bg-red-50 rounded-lg">
+            <div v-else-if="errorMsg" class="text-coral-deep p-4 bg-coral/10 rounded-lg">
               {{ errorMsg }}
             </div>
 
             <div v-else-if="formQuestions.length > 0" class="space-y-6">
               <div v-for="(question, index) in formQuestions" :key="question.name || index" class="space-y-2">
-                <label class="block text-sm font-medium text-gray-700">
+                <label class="block text-sm font-medium text-ink-soft">
                   {{ question.label }}
-                  <span v-if="question.required" class="text-red-500">*</span>
+                  <span v-if="question.required" class="text-coral-deep">*</span>
                 </label>
                 <textarea
                   v-if="question.type === 'text' || !question.type"
                   v-model="formAnswers[question.name]"
                   :required="question.required"
                   :maxlength="question.maxLen || 500"
-                  class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
+                  class="w-full px-3 py-2 border border-line/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand"
                   rows="3"
                   :placeholder="`Enter your answer ${question.maxLen ? '(max ' + question.maxLen + ' characters)' : ''}`"
                 ></textarea>
-                <p v-if="question.type === 'text' && question.maxLen" class="text-xs text-gray-500 text-right">
+                <p v-if="question.type === 'text' && question.maxLen" class="text-xs text-ink-soft text-right">
                   {{ (formAnswers[question.name] || '').length }} / {{ question.maxLen }}
                 </p>
 
@@ -68,29 +68,29 @@
                   v-else-if="question.type === 'dropdown'"
                   v-model="formAnswers[question.name]"
                   :required="question.required"
-                  class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 bg-white"
+                  class="w-full px-3 py-2 border border-line/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand bg-white"
                 >
                   <option value="" disabled>Select an option</option>
                   <option v-for="opt in question.options" :key="opt" :value="opt">{{ opt }}</option>
                 </select>
 
                 <div v-else-if="question.type === 'single_select'" class="space-y-2">
-                  <label v-for="opt in question.options" :key="opt" class="flex items-center gap-2 text-sm text-gray-700">
-                    <input type="radio" :name="question.name" :value="opt" v-model="formAnswers[question.name]" class="text-purple-600 focus:ring-purple-500" />
+                  <label v-for="opt in question.options" :key="opt" class="flex items-center gap-2 text-sm text-ink-soft">
+                    <input type="radio" :name="question.name" :value="opt" v-model="formAnswers[question.name]" class="text-brand focus:ring-brand" />
                     {{ opt }}
                   </label>
                 </div>
 
                 <div v-else-if="question.type === 'multi_select'" class="space-y-2">
-                  <label v-for="opt in question.options" :key="opt" class="flex items-center gap-2 text-sm text-gray-700">
-                    <input type="checkbox" :value="opt" v-model="formAnswers[question.name]" class="rounded text-purple-600 focus:ring-purple-500" />
+                  <label v-for="opt in question.options" :key="opt" class="flex items-center gap-2 text-sm text-ink-soft">
+                    <input type="checkbox" :value="opt" v-model="formAnswers[question.name]" class="rounded text-brand focus:ring-brand" />
                     {{ opt }}
                   </label>
                 </div>
               </div>
             </div>
 
-            <p v-else class="text-gray-500 text-center py-8">
+            <p v-else class="text-ink-soft text-center py-8">
               No additional information required.
             </p>
           </div>
@@ -99,7 +99,7 @@
           <footer class="flex justify-end gap-3 px-6 py-4 border-t shrink-0 bg-white/95">
             <button
               @click="$emit('close')"
-              class="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition"
+              class="px-4 py-2 rounded-lg border border-line/20 text-ink-soft hover:bg-canvas transition"
               :disabled="submitting"
             >
               Cancel
@@ -108,7 +108,7 @@
               @click="handleSubmit"
               :disabled="submitting || (!isUnregistering && !isFormValid)"
               class="px-4 py-2 rounded-lg text-white transition disabled:opacity-50 disabled:cursor-not-allowed"
-              :class="isUnregistering ? 'bg-red-600 hover:bg-red-700' : 'bg-purple-600 hover:bg-purple-700'"
+              :class="isUnregistering ? 'bg-coral-deep hover:bg-coral-deep' : 'bg-brand hover:bg-brand-deep'"
             >
               {{ submitting ? 'Processing…' : isUnregistering ? 'Unregister' : 'Submit Registration' }}
             </button>

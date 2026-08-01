@@ -1,9 +1,7 @@
 <template>
   <article
-    class="relative w-full border shadow-sm overflow-hidden transition-colors"
-    :class="unread
-      ? 'bg-purple-50/60 border-l-4 border-l-purple-500 border-y-purple-200 border-r-purple-200'
-      : 'bg-white'"
+    class="ps-card relative w-full overflow-hidden transition-colors"
+    :class="unread ? '!bg-brand-tint/60 !border-l-[10px] !border-l-brand' : ''"
   >
     <!-- Status badge -->
     <!-- Passive type label (cancelled / rescheduled / update / new event).
@@ -11,7 +9,7 @@
          isn't mistaken for a button. -->
     <div
       v-if="status"
-      class="absolute right-2 top-2 rounded-full px-2.5 py-1 text-xs font-medium select-none"
+      class="absolute right-2 top-2 select-none rounded-full border-2 px-3 py-1 text-[0.6875rem] font-bold uppercase tracking-[0.08em]"
       :class="statusClasses"
     >
       {{ status }}
@@ -21,7 +19,7 @@
          status badge (top-right) or the edit/delete controls below it. -->
     <span
       v-if="unread"
-      class="absolute left-3 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-purple-600 px-2.5 py-1 text-xs font-semibold text-white"
+      class="absolute left-4 bottom-4 inline-flex items-center gap-1.5 rounded-full border-2 border-line bg-brand px-3 py-1 text-xs font-bold text-white"
     >
       <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
       {{ t('announcements.new') }}
@@ -36,7 +34,7 @@
 
     <div class="p-4">
       <div class="flex flex-col sm:flex-row gap-4">
-        <div class="w-[120px] h-[120px] md:w-[178px] md:h-[178px] bg-gray-100 overflow-hidden flex-shrink-0">
+        <div class="h-[120px] w-[120px] flex-shrink-0 overflow-hidden rounded-2xl border-2 border-line/12 bg-canvas-deep md:h-[178px] md:w-[178px]">
           <img
             v-if="displayImage && !imageLoadError"
             :src="displayImage"
@@ -44,17 +42,17 @@
             alt="Event photo"
             class="h-full w-full object-cover"
           />
-          <div v-else class="h-full w-full grid place-items-center text-xs text-gray-500">
+          <div v-else class="h-full w-full grid place-items-center text-xs text-ink-soft">
             Event photo
           </div>
         </div>
 
         <div class="min-w-0 flex-1">
-          <h3 class="break-words text-base font-semibold text-gray-900">
+          <h3 class="ps-display break-words text-2xl">
             {{ title }}
           </h3>
 
-          <ul class="mt-1.5 flex flex-col text-xs text-gray-500">
+          <ul class="mt-1.5 flex flex-col text-xs text-ink-soft">
             <li class="flex items-center gap-1.5 mb-2">
               <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"
@@ -70,25 +68,25 @@
 
           <!-- Delivery feedback (operator only). Answers "did this land?",
                which nothing in the app previously told them. -->
-          <div v-if="showStats" class="mt-3 flex items-center gap-2">
-            <div class="h-1.5 w-24 rounded-full bg-gray-200 overflow-hidden">
-              <div class="h-full rounded-full bg-purple-500 transition-all"
+          <div v-if="showStats" class="mt-3 flex items-center gap-2.5">
+            <div class="h-2 w-24 overflow-hidden rounded-full border-2 border-line/15 bg-canvas-deep">
+              <div class="h-full rounded-full bg-lime-deep transition-all"
                    :style="{ width: readPercent + '%' }"></div>
             </div>
-            <span class="text-xs text-gray-500">
+            <span class="ps-eyebrow !text-[0.625rem]">
               <template v-if="reach === 0">Reached no one yet</template>
               <template v-else>Read by {{ readCount }} of {{ reach }} ({{ readPercent }}%)</template>
             </span>
           </div>
 
-          <p class="hidden md:block mt-3 text-sm leading-6 text-gray-700 whitespace-pre-line break-words">
+          <p class="hidden md:block mt-3 text-sm leading-6 text-ink-soft whitespace-pre-line break-words">
             {{ body }}
           </p>
         </div>
       </div>
       
-      <hr class="md:hidden text-gray-400 mt-3">
-      <p class="md:hidden mt-3 text-sm leading-6 text-gray-700 whitespace-pre-line break-words">
+      <hr class="md:hidden text-ink-soft mt-3">
+      <p class="md:hidden mt-3 text-sm leading-6 text-ink-soft whitespace-pre-line break-words">
         {{ body }}
       </p>
     </div>
@@ -171,20 +169,22 @@ const relativeTime = computed(() => {
 })
 
 // badge color by status
-// Soft tinted labels, not solid saturated pills. A filled purple pill in a
-// card corner reads as a button — purple is the primary action colour
+// Soft tinted labels, not solid saturated pills. A filled brand-blue pill in
+// a card corner reads as a button — brand blue is the primary action colour
 // everywhere else in the app — but this is a passive type label and isn't
 // clickable. Tinted background + same-hue text is the conventional way to
-// signal "status", and it leaves solid purple free for the unread marker,
-// which IS meant to grab attention.
+// signal "status", and it leaves the solid brand fill free for the unread
+// marker, which IS meant to grab attention.
 const statusClasses = computed(() => {
   const map = {
-    Cancelled:   'bg-red-50 text-red-700 ring-1 ring-red-200',
-    Rescheduled: 'bg-amber-50 text-amber-800 ring-1 ring-amber-200',
-    Update:      'bg-slate-100 text-slate-700 ring-1 ring-slate-200',
-    'New Event': 'bg-green-50 text-green-700 ring-1 ring-green-200',
+    // main's tinted-pill shape is kept (it carries a text colour, not just a
+    // fill) and re-expressed in the token palette.
+    Cancelled:   'bg-coral/20 text-coral-deep border-coral/40',
+    Rescheduled: 'bg-sun/25 text-sun-deep border-sun/50',
+    Update:      'bg-brand-tint text-brand-deep border-brand/25',
+    'New Event': 'bg-lime-tint text-lime-deep border-lime-deep/30',
   }
-  return map[props.status] || 'bg-slate-100 text-slate-700 ring-1 ring-slate-200'
+  return map[props.status] || 'bg-canvas-deep text-ink-soft border-line/15'
 })
 
 // Check if event has started

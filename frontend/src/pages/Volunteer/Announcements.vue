@@ -1,69 +1,68 @@
 <template>
   <Header v-if="!loadingUser" />
 
-  <div v-if="loadingUser" class="p-4 text-sm text-neutral-500">
+  <div v-if="loadingUser" class="p-4 text-sm text-ink-soft">
     <LoadingScreen />
   </div>
 
-  <div v-else-if="authError" class="mx-auto max-w-[1200px] px-4 md:px-6 mt-8 text-red-600">
-    {{ authError }}
+  <div v-else-if="authError" class="mx-auto max-w-[1200px] px-4 md:px-6 mt-8">
+    <StateBlock variant="error" title="We couldn't load announcements" :description="authError" />
   </div>
 
   <section v-else class="mx-auto max-w-5xl px-4 md:px-6 py-6">
-    <h1 class="text-2xl font-bold text-gray-900">Announcements</h1>
-    <p class="text-sm text-gray-500 mt-1 mb-5">
-      Updates from organisers about the events you're helping with.
-    </p>
+    <PageHero
+      eyebrow="Volunteer"
+      title="What's"
+      highlight="changed"
+      lede="Updates from organisers about the events you're helping with — so a cancellation never reaches you as a surprise on the day."
+      accent="coral"
+    />
 
     <!-- Tabs -->
-    <nav class="flex gap-1 border-b border-gray-200 mb-5" role="tablist">
+    <nav class="ps-tabstrip w-fit mb-6" role="tablist">
       <button
         v-for="tb in tabs"
         :key="tb.key"
         role="tab"
         :aria-selected="tab === tb.key"
         @click="tab = tb.key"
-        class="min-h-[44px] px-4 text-sm font-medium border-b-2 -mb-px transition-colors"
-        :class="tab === tb.key
-          ? 'border-purple-600 text-purple-700'
-          : 'border-transparent text-gray-500 hover:text-gray-800 hover:border-gray-300'"
-      >{{ tb.label }}</button>
+        class="ps-navpill"
+        :class="tab === tb.key ? 'ps-navpill-active' : ''"
+      >
+        <span v-if="tab === tb.key" class="h-2 w-2 shrink-0 rounded-full bg-teal-deep" aria-hidden="true"></span>
+        {{ tb.label }}
+      </button>
     </nav>
 
-    <div v-if="errorMsg" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 mb-4">
-      {{ errorMsg }}
-    </div>
+    <StateBlock v-if="errorMsg" class="mb-4" variant="error" title="Something went wrong" :description="errorMsg" />
 
     <div v-if="loading" class="py-8 flex justify-center">
       <LoadingScreen />
     </div>
 
-    <div v-else-if="items.length === 0" class="text-center py-16">
-      <p class="text-gray-500 text-lg">{{ emptyMessage }}</p>
-      <p class="text-gray-400 text-sm mt-2">{{ emptyHint }}</p>
-    </div>
+    <StateBlock v-else-if="items.length === 0" :title="emptyMessage" :description="emptyHint" />
 
     <div v-else class="space-y-3">
       <article
         v-for="a in items"
         :key="a.id"
-        class="rounded-xl border p-4 transition-colors"
+        class="ps-card p-5 transition-colors"
         :class="a.unread
-          ? 'bg-purple-50/60 border-l-4 border-l-purple-500 border-y-purple-200 border-r-purple-200'
+          ? 'bg-brand-tint/50 border-l-[6px] border-l-brand border-y-brand/20 border-r-brand/20'
           : 'bg-white'"
       >
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
-              <h2 class="font-semibold text-gray-900">{{ a.title }}</h2>
+              <h2 class="font-semibold text-ink">{{ a.title }}</h2>
               <span
                 v-if="a.unread"
-                class="inline-flex items-center gap-1.5 rounded-full bg-purple-600 px-2 py-0.5 text-xs font-semibold text-white"
+                class="inline-flex items-center gap-1.5 rounded-full bg-brand px-2 py-0.5 text-xs font-semibold text-white"
               >
                 <span class="w-1.5 h-1.5 rounded-full bg-white"></span>New
               </span>
             </div>
-            <p v-if="a.eventTitle" class="text-sm text-gray-500 mt-0.5">{{ a.eventTitle }}</p>
+            <p v-if="a.eventTitle" class="text-sm text-ink-soft mt-0.5">{{ a.eventTitle }}</p>
           </div>
           <span
             v-if="a.type"
@@ -72,28 +71,20 @@
           >{{ a.type }}</span>
         </div>
 
-        <p class="text-base text-gray-700 mt-2 leading-relaxed">{{ a.description }}</p>
+        <p class="text-base text-ink-soft mt-2 leading-relaxed">{{ a.description }}</p>
 
-        <p class="text-xs text-gray-400 mt-3">
+        <p class="text-xs text-ink-soft mt-3">
           {{ a.organizer }} · {{ formatDate(a.createdAt) }}
         </p>
       </article>
     </div>
 
     <!-- Pagination -->
-    <div v-if="totalPages > 1" class="mt-6 flex items-center justify-center gap-2">
-      <button
-        class="min-h-[44px] px-3 rounded border disabled:opacity-40"
-        :disabled="page === 1"
-        @click="page--"
-      >Prev</button>
-      <span class="text-sm text-gray-500">{{ page }} / {{ totalPages }}</span>
-      <button
-        class="min-h-[44px] px-3 rounded border disabled:opacity-40"
-        :disabled="page === totalPages"
-        @click="page++"
-      >Next</button>
-    </div>
+    <nav v-if="totalPages > 1" class="mt-8 flex flex-wrap items-center justify-center gap-3" aria-label="Pagination">
+      <button class="ps-btn ps-btn-ghost" :disabled="page === 1" @click="page--">Prev</button>
+      <span class="ps-eyebrow">{{ page }} / {{ totalPages }}</span>
+      <button class="ps-btn ps-btn-ghost" :disabled="page === totalPages" @click="page++">Next</button>
+    </nav>
   </section>
 </template>
 
@@ -102,6 +93,8 @@ import { ref, computed, watch, onMounted } from 'vue'
 import { useAuth } from '@/composables/useAuth'
 import { apiClient } from '@/utils/api'
 import Header from '@/components/Header/Header.vue'
+import PageHero from '@/components/PageHero.vue'
+import StateBlock from '@/components/StateBlock.vue'
 import LoadingScreen from '@/components/LoadingScreen.vue'
 import { markAnnouncementsRead } from '@/composables/useUnreadAnnouncements'
 
@@ -146,15 +139,15 @@ function prettyType(t) {
 }
 
 // Soft tinted tags, not filled pills — these are passive labels, and a
-// solid purple pill reads as a button (purple is the action colour).
+// solid brand-blue pill reads as a button (blue is the action colour).
 function typeClasses(type) {
   const map = {
-    Cancelled:   'bg-red-50 text-red-700 ring-1 ring-red-200',
-    Rescheduled: 'bg-amber-50 text-amber-800 ring-1 ring-amber-200',
-    Update:      'bg-slate-100 text-slate-700 ring-1 ring-slate-200',
-    'New Event': 'bg-green-50 text-green-700 ring-1 ring-green-200',
+    Cancelled:   'bg-coral/10 text-coral-deep ring-1 ring-coral/40',
+    Rescheduled: 'bg-sun/20 text-sun-deep ring-1 ring-sun/50',
+    Update:      'bg-canvas-deep text-ink-soft ring-1 ring-line/15',
+    'New Event': 'bg-lime-tint text-lime-deep ring-1 ring-lime-deep/30',
   }
-  return map[type] || 'bg-slate-100 text-slate-700 ring-1 ring-slate-200'
+  return map[type] || 'bg-canvas-deep text-ink-soft ring-1 ring-line/15'
 }
 
 function formatDate(value) {

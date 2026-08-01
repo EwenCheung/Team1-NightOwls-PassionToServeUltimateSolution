@@ -1,7 +1,7 @@
 <template>
     <div class="fixed inset-0 flex justify-center items-start sm:items-center p-4 z-52" @click="!processing && close()">
-        <div class=" bg-white rounded-2xl shadow-xl w-full max-w-md sm:max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-6 p-6 sm:p-8 relative max-h-[90vh] overflow-y-auto" @click.stop>
-            <button class="absolute top right-3 text-gray-500 hover:text-gray-700 text-2xl"
+        <div class=" ps-card !rounded-[1.75rem] w-full max-w-md sm:max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-6 p-6 sm:p-8 relative max-h-[90vh] overflow-y-auto" @click.stop>
+            <button class="ps-btn-circle absolute right-4 top-4 z-10 text-2xl"
                     @click="!processing && $emit('close')"
                     :disabled="processing"
                     aria-label="Close">×</button>
@@ -9,145 +9,145 @@
             <!-- Form -->
             <div class="space-y-4 overflow-y-auto pr-0 max-h-[80vh] md:pr-2 hide-scrollbar">
                 <div class="flex items-center justify-between">
-                    <h1 class="text-2xl font-bold text-purple-700">{{ isNew ? 'New Event Form' : 'Edit Event Form' }}</h1>
-                    <button type="button" @click="clearForm" class="flex items-center gap-1 bg-purple-100 hover:bg-purple-200 text-gray-700 px-3 py-1 rounded-md text-sm font-medium">
+                    <h1 class="ps-display text-2xl">{{ isNew ? 'New Event Form' : 'Edit Event Form' }}</h1>
+                    <button type="button" @click="clearForm" class="ps-btn ps-btn-ghost !min-h-10 !px-4 !text-xs">
                       Clear</button>
                 </div>
-                <p class="text-sm text-red-400">* All fields are required unless stated otherwise.</p>
+                <p class="text-sm font-semibold text-coral-deep">* All fields are required unless stated otherwise.</p>
                 <hr />
 
                 <form @submit.prevent="submitForm" class="space-y-4 px-2">
-                    <div ref="eventNameField" class="border border-gray-400 rounded-lg p-4 w-full max-w-md mx-auto group hover:border-purple-400 focus-within:border-purple-400 focus-within:outline-none focus-within:ring-1 focus-within:ring-purple-400 transition-shadow duration-200">
-                        <label class="block font-semibold mb-1">Event Name <span class="text-red-400">*</span></label>
+                    <div ref="eventNameField" class="border border-line/30 rounded-lg p-4 w-full max-w-md mx-auto group hover:border-brand focus-within:border-brand focus-within:outline-none focus-within:ring-1 focus-within:ring-brand transition-shadow duration-200">
+                        <label class="block font-semibold mb-1">Event Name <span class="text-coral-deep">*</span></label>
                         <input 
                             v-model="form.event_name" 
                             type="text" 
                             :maxlength="MAX_TITLE_LENGTH"
-                            class="input border-0 border-b-1 border-gray-400 w-full px-1 py-1 bg-transparent focus:outline-none "
+                            class="input border-0 border-b-1 border-line/30 w-full px-1 py-1 bg-transparent focus:outline-none "
                         />
-                        <span :class="title_counter >= MAX_TITLE_LENGTH ? 'text-xs text-red-500 font-semibold block mt-1' : 'text-xs text-gray-500 block mt-1'">
+                        <span :class="title_counter >= MAX_TITLE_LENGTH ? 'text-xs text-coral-deep font-semibold block mt-1' : 'text-xs text-ink-soft block mt-1'">
                             {{ title_counter }}/{{ MAX_TITLE_LENGTH }} Characters
                         </span>
-                        <p v-if="errors.event_name" class="text-red-500 text-sm mt-1">{{ errors.event_name }}</p>
+                        <p v-if="errors.event_name" class="text-coral-deep text-sm mt-1">{{ errors.event_name }}</p>
                     </div>
 
-                    <div ref="subheaderField" class="border border-gray-400 rounded-lg p-4 w-full max-w-md mx-auto group hover:border-purple-400 focus-within:border-purple-400 focus-within:outline-none focus-within:ring-1 focus-within:ring-purple-400 transition-shadow duration-200">
-                        <label class="block font-semibold mb-1">Subheader <span class="text-red-400">*</span></label>
-                        <input v-model="form.subheader" type="text" class="input border-0 border-b-1 border-gray-400 w-full px-1 py-1 bg-transparent focus:outline-none"/>
-                        <p v-if="errors.subheader" class="text-red-500 text-sm mt-1">{{ errors.subheader }}</p>
+                    <div ref="subheaderField" class="border border-line/30 rounded-lg p-4 w-full max-w-md mx-auto group hover:border-brand focus-within:border-brand focus-within:outline-none focus-within:ring-1 focus-within:ring-brand transition-shadow duration-200">
+                        <label class="block font-semibold mb-1">Subheader <span class="text-coral-deep">*</span></label>
+                        <input v-model="form.subheader" type="text" class="input border-0 border-b-1 border-line/30 w-full px-1 py-1 bg-transparent focus:outline-none"/>
+                        <p v-if="errors.subheader" class="text-coral-deep text-sm mt-1">{{ errors.subheader }}</p>
                     </div>
 
-                    <div ref="startDateTimeField" class="border border-gray-400 rounded-lg p-4 w-full max-w-md mx-auto group hover:border-purple-400 focus-within:border-purple-400 focus-within:outline-none focus-within:ring-1 focus-within:ring-purple-400 transition-shadow duration-200">
-                        <label class="block font-semibold mb-1">Start Date / Time <span class="text-red-400">*</span></label>
+                    <div ref="startDateTimeField" class="border border-line/30 rounded-lg p-4 w-full max-w-md mx-auto group hover:border-brand focus-within:border-brand focus-within:outline-none focus-within:ring-1 focus-within:ring-brand transition-shadow duration-200">
+                        <label class="block font-semibold mb-1">Start Date / Time <span class="text-coral-deep">*</span></label>
                         <div class="flex flex-col sm:flex-row sm:flex-wrap gap-2">
                             <input 
                               v-model="form.start_date"
                               type="date"
                               @click="($event) => $event.target.showPicker()"
-                              class="input w-full sm:flex-1 border border-gray-400 rounded px-2 py-1 focus:outline-none focus:border-purple-400"/>
+                              class="input w-full sm:flex-1 border border-line/30 rounded px-2 py-1 focus:outline-none focus:border-brand"/>
                             <input
                               v-model="form.start_time"
                               type="time"
                               @click="($event) => $event.target.showPicker()"
-                              class="input w-full sm:flex-1 border border-gray-400 rounded px-2 py-1 focus:outline-none focus:border-purple-400"/>
+                              class="input w-full sm:flex-1 border border-line/30 rounded px-2 py-1 focus:outline-none focus:border-brand"/>
                         </div>
-                        <p v-if="errors.startDateTime" class="text-red-500 text-sm mt-1">{{ errors.startDateTime }}</p>
+                        <p v-if="errors.startDateTime" class="text-coral-deep text-sm mt-1">{{ errors.startDateTime }}</p>
                     </div>
                     
 
-                    <div ref="endDateTimeField" class="border border-gray-400 rounded-lg p-4 w-full max-w-md mx-auto group hover:border-purple-400 focus-within:border-purple-400 focus-within:outline-none focus-within:ring-1 focus-within:ring-purple-400 transition-shadow duration-200">
-                      <label class="block font-semibold mb-1">End Date / Time <span class="text-red-400">*</span></label>
+                    <div ref="endDateTimeField" class="border border-line/30 rounded-lg p-4 w-full max-w-md mx-auto group hover:border-brand focus-within:border-brand focus-within:outline-none focus-within:ring-1 focus-within:ring-brand transition-shadow duration-200">
+                      <label class="block font-semibold mb-1">End Date / Time <span class="text-coral-deep">*</span></label>
                       <div class="flex flex-col sm:flex-row sm:flex-wrap gap-2">
                           <input 
                             v-model="form.end_date"
                             type="date"
                             @click="($event) => $event.target.showPicker()"
-                            class="input w-full sm:flex-1 border border-gray-400 rounded px-2 py-1 focus:outline-none focus:border-purple-400" />
+                            class="input w-full sm:flex-1 border border-line/30 rounded px-2 py-1 focus:outline-none focus:border-brand" />
                           <input
                             v-model="form.end_time" 
                             type="time" 
                             @click="($event) => $event.target.showPicker()"
-                            class="input w-full sm:flex-1 border border-gray-400 rounded px-2 py-1 focus:outline-none focus:border-purple-400" />
+                            class="input w-full sm:flex-1 border border-line/30 rounded px-2 py-1 focus:outline-none focus:border-brand" />
                       </div>
-                      <p v-if="errors.endDateTime" class="text-red-500 text-sm mt-1">{{ errors.endDateTime }}</p>
+                      <p v-if="errors.endDateTime" class="text-coral-deep text-sm mt-1">{{ errors.endDateTime }}</p>
                     </div>
 
-                    <div ref="locationField" class="border border-gray-400 rounded-lg p-4 w-full max-w-md mx-auto group hover:border-purple-400 focus-within:border-purple-400 focus-within:outline-none focus-within:ring-1 focus-within:ring-purple-400 transition-shadow duration-200">
-                        <label class="block font-semibold mb-1">Location <span class="text-red-400">*</span></label>
+                    <div ref="locationField" class="border border-line/30 rounded-lg p-4 w-full max-w-md mx-auto group hover:border-brand focus-within:border-brand focus-within:outline-none focus-within:ring-1 focus-within:ring-brand transition-shadow duration-200">
+                        <label class="block font-semibold mb-1">Location <span class="text-coral-deep">*</span></label>
                         <input 
                             v-model="form.location" 
                             type="text" 
                             :maxlength="MAX_LOCATION_LENGTH"
-                            class="input border-0 border-b-1 border-gray-400 w-full px-1 py-1 bg-transparent focus:outline-none" 
+                            class="input border-0 border-b-1 border-line/30 w-full px-1 py-1 bg-transparent focus:outline-none" 
                         />
-                        <span :class="location_counter >= MAX_LOCATION_LENGTH ? 'text-xs text-red-500 font-semibold block mt-1' : 'text-xs text-gray-500 block mt-1'">
+                        <span :class="location_counter >= MAX_LOCATION_LENGTH ? 'text-xs text-coral-deep font-semibold block mt-1' : 'text-xs text-ink-soft block mt-1'">
                             {{ location_counter }}/{{ MAX_LOCATION_LENGTH }} Characters
                         </span>
-                        <p v-if="errors.location" class="text-red-500 text-sm mt-1">{{ errors.location }}</p>
+                        <p v-if="errors.location" class="text-coral-deep text-sm mt-1">{{ errors.location }}</p>
                     </div>
 
-                    <div ref="descriptionField" class="border border-gray-400 rounded-lg p-4 w-full max-w-md mx-auto group hover:border-purple-400 focus-within:border-purple-400 focus-within:outline-none focus-within:ring-1 focus-within:ring-purple-400 transition-shadow duration-200">
+                    <div ref="descriptionField" class="border border-line/30 rounded-lg p-4 w-full max-w-md mx-auto group hover:border-brand focus-within:border-brand focus-within:outline-none focus-within:ring-1 focus-within:ring-brand transition-shadow duration-200">
                         <div class="flex items-center justify-between gap-2 mb-1">
-                            <label class="block font-semibold">Description <span class="text-red-400">*</span></label>
+                            <label class="block font-semibold">Description <span class="text-coral-deep">*</span></label>
                             <div class="flex items-center gap-2 text-sm shrink-0">
                                 <button
                                     type="button"
                                     :disabled="!form.description.trim() || rewriting"
                                     @click="rewriteDescription"
-                                    class="font-medium text-purple-600 hover:text-purple-700 disabled:opacity-40 disabled:cursor-not-allowed"
+                                    class="ps-btn ps-btn-lime !min-h-9 !px-3 !text-xs disabled:!bg-canvas-deep"
                                 >
                                     {{ rewriting ? 'Rewriting…' : '✨ Rewrite with AI' }}
                                 </button>
-                                <button v-if="rewriteStash !== null" type="button" @click="undoRewrite" class="text-gray-500 hover:text-gray-700 underline">
+                                <button v-if="rewriteStash !== null" type="button" @click="undoRewrite" class="ps-btn ps-btn-ghost !min-h-9 !px-3 !text-xs">
                                     Undo
                                 </button>
                             </div>
                         </div>
-                        <textarea v-model="form.description" class="textarea w-full resize-y border border-gray-400 rounded px-2 py-1" ></textarea>
-                        <p v-if="errors.description" class="text-red-500 text-sm mt-1">{{ errors.description }}</p>
-                        <p v-if="rewriteError" class="text-red-500 text-sm mt-1">{{ rewriteError }}</p>
+                        <textarea v-model="form.description" class="textarea w-full resize-y border border-line/30 rounded px-2 py-1" ></textarea>
+                        <p v-if="errors.description" class="text-coral-deep text-sm mt-1">{{ errors.description }}</p>
+                        <p v-if="rewriteError" class="text-coral-deep text-sm mt-1">{{ rewriteError }}</p>
 
                         <button
                             type="button"
                             :disabled="!form.description.trim() || autofilling"
                             @click="autofillDetails"
-                            class="mt-2 text-sm font-medium text-purple-600 hover:text-purple-700 disabled:opacity-40 disabled:cursor-not-allowed"
+                            class="mt-2 text-sm font-medium text-brand hover:text-brand-deep disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                             {{ autofilling ? 'Filling in…' : '🪄 Fill in details with AI' }}
                         </button>
-                        <p class="text-xs text-gray-400 mt-0.5">Only fills fields that are still empty — won't overwrite what you've already set.</p>
-                        <p v-if="autofillError" class="text-red-500 text-sm mt-1">{{ autofillError }}</p>
+                        <p class="text-xs text-ink-soft mt-0.5">Only fills fields that are still empty — won't overwrite what you've already set.</p>
+                        <p v-if="autofillError" class="text-coral-deep text-sm mt-1">{{ autofillError }}</p>
                       </div>
 
-                    <div class="border border-gray-400 rounded-lg p-4 w-full max-w-md mx-auto group hover:border-purple-400 focus-within:border-purple-400 focus-within:outline-none focus-within:ring-1 focus-within:ring-purple-400 transition-shadow duration-200">
-                        <label class="block font-semibold mb-1">Event Category <span class="text-xs font-normal text-gray-400">(optional — sharpens "Generate tasks with AI" on the Logistics tab)</span></label>
+                    <div class="border border-line/30 rounded-lg p-4 w-full max-w-md mx-auto group hover:border-brand focus-within:border-brand focus-within:outline-none focus-within:ring-1 focus-within:ring-brand transition-shadow duration-200">
+                        <label class="block font-semibold mb-1">Event Category <span class="text-xs font-normal text-ink-soft">(optional — sharpens "Generate tasks with AI" on the Logistics tab)</span></label>
                         <div class="relative" ref="categoryDropdownRoot">
                             <button
                                 type="button"
                                 @click="categoryOpen = !categoryOpen"
-                                class="w-full flex items-center justify-between gap-2 border border-gray-400 rounded-lg px-2 py-1.5 bg-white hover:border-purple-400 focus:outline-none focus:border-purple-400 transition-colors text-left"
+                                class="w-full flex items-center justify-between gap-2 border border-line/30 rounded-lg px-2 py-1.5 bg-white hover:border-brand focus:outline-none focus:border-brand transition-colors text-left"
                             >
-                                <span :class="form.category ? 'text-gray-900' : 'text-gray-500'">{{ categoryLabel }}</span>
-                                <svg class="w-4 h-4 text-gray-400 shrink-0" :class="categoryOpen ? 'rotate-180' : ''" viewBox="0 0 20 20" fill="currentColor">
+                                <span :class="form.category ? 'text-ink' : 'text-ink-soft'">{{ categoryLabel }}</span>
+                                <svg class="w-4 h-4 text-ink-soft shrink-0" :class="categoryOpen ? 'rotate-180' : ''" viewBox="0 0 20 20" fill="currentColor">
                                     <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 10.94l3.71-3.71a.75.75 0 111.06 1.06l-4.24 4.25a.75.75 0 01-1.06 0L5.21 8.29a.75.75 0 01.02-1.08z" clip-rule="evenodd" />
                                 </svg>
                             </button>
 
-                            <div v-if="categoryOpen" class="absolute z-20 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden">
+                            <div v-if="categoryOpen" class="absolute z-20 mt-1 w-full bg-white border border-line/15 rounded-lg shadow-lg overflow-hidden">
                                 <button
                                     v-for="opt in CATEGORY_OPTIONS"
                                     :key="opt.value"
                                     type="button"
                                     @click="form.category = opt.value; categoryOpen = false"
-                                    class="w-full text-left px-3 py-2 text-sm hover:bg-purple-50"
-                                    :class="form.category === opt.value ? 'bg-purple-50 text-purple-700 font-medium' : 'text-gray-700'"
+                                    class="w-full text-left px-3 py-2 text-sm hover:bg-brand-tint"
+                                    :class="form.category === opt.value ? 'bg-brand-tint text-brand-deep font-medium' : 'text-ink-soft'"
                                 >{{ opt.label }}</button>
                             </div>
                         </div>
                     </div>
 
-                    <div class="border border-gray-400 rounded-lg p-4 w-full max-w-md mx-auto group hover:border-purple-400 focus-within:border-purple-400 focus-within:outline-none focus-within:ring-1 focus-within:ring-purple-400 transition-shadow duration-200">
-                        <label class="block font-semibold mb-1">Interest Tags <span class="text-xs font-normal text-gray-400">(optional — sorts this event higher for beneficiaries with matching interests)</span></label>
+                    <div class="border border-line/30 rounded-lg p-4 w-full max-w-md mx-auto group hover:border-brand focus-within:border-brand focus-within:outline-none focus-within:ring-1 focus-within:ring-brand transition-shadow duration-200">
+                        <label class="block font-semibold mb-1">Interest Tags <span class="text-xs font-normal text-ink-soft">(optional — sorts this event higher for beneficiaries with matching interests)</span></label>
                         <div class="flex flex-wrap gap-2">
                             <button
                                 v-for="opt in INTEREST_TAG_OPTIONS"
@@ -156,71 +156,71 @@
                                 @click="toggleInterestTag(opt.value)"
                                 class="text-xs font-medium px-2.5 py-1 rounded-full border transition-colors"
                                 :class="form.interest_tags.includes(opt.value)
-                                    ? 'bg-purple-600 text-white border-purple-600'
-                                    : 'bg-white text-gray-600 border-gray-300 hover:border-purple-400'"
+                                    ? 'bg-brand text-white border-brand'
+                                    : 'bg-white text-ink-soft border-line/20 hover:border-brand'"
                             >{{ opt.label }}</button>
                         </div>
                     </div>
 
-                    <div ref="posterField" class="border border-gray-400 rounded-lg p-4 w-full max-w-md mx-auto group hover:border-purple-400 focus-within:border-purple-400 focus-within:outline-none focus-within:ring-1 focus-within:ring-purple-400 transition-shadow duration-200">
-                        <label class="block font-semibold mb-1">Poster <span v-if="isNew" class="text-red-400">*</span></label>
-                        <span class="block text-sm text-gray-500 mb-2">PNG up to 3MB.</span>
+                    <div ref="posterField" class="border border-line/30 rounded-lg p-4 w-full max-w-md mx-auto group hover:border-brand focus-within:border-brand focus-within:outline-none focus-within:ring-1 focus-within:ring-brand transition-shadow duration-200">
+                        <label class="block font-semibold mb-1">Poster <span v-if="isNew" class="text-coral-deep">*</span></label>
+                        <span class="block text-sm text-ink-soft mb-2">PNG up to 3MB.</span>
 
                         <!-- Inner box -->
-                        <div class="flex items-center justify-between px-3 py-2 border border-gray-300 rounded-md bg-gray-50">
-                            <span class="text-sm text-neutral-500 truncate max-w-[70%]">
+                        <div class="flex items-center justify-between px-3 py-2 border border-line/20 rounded-md bg-canvas">
+                            <span class="text-sm text-ink-soft truncate max-w-[70%]">
                                 {{ form.poster?.name || (form.posterPreview && !props.isNew ? 'Current poster' : 'No file chosen') }}
                             </span>
-                            <label for="posterInput" class="cursor-pointer px-2 py-1 border border-gray-300 rounded text-xs text-neutral-600 hover:bg-gray-100">
+                            <label for="posterInput" class="cursor-pointer px-2 py-1 border border-line/20 rounded text-xs text-ink-soft hover:bg-canvas-deep">
                               Upload
                             </label>
                         </div>
                         <input id="posterInput" type="file" accept="image/png" @change="handleFileUpload" class="hidden"/>
-                        <p v-if="errors.posterImage" class="text-red-500 text-sm mt-1">{{ errors.posterImage }}</p>
+                        <p v-if="errors.posterImage" class="text-coral-deep text-sm mt-1">{{ errors.posterImage }}</p>
                     </div>
 
-                    <div ref="maxNumField" class="border border-gray-400 rounded-lg p-4 w-full max-w-md mx-auto group hover:border-purple-400 focus-within:border-purple-400 focus-within:outline-none focus-within:ring-1 focus-within:ring-purple-400 transition-shadow duration-200">
-                        <label class="block font-semibold mb-1">Maximum Number of Sign Ups <span class="text-red-400">*</span></label>
-                        <input v-model.number="form.max_num" type="number" class="input border border-gray-400 rounded px-2 py-1 w-full"  />
-                        <p v-if="errors.max_num" class="text-red-500 text-sm mt-1">{{ errors.max_num }}</p>
+                    <div ref="maxNumField" class="border border-line/30 rounded-lg p-4 w-full max-w-md mx-auto group hover:border-brand focus-within:border-brand focus-within:outline-none focus-within:ring-1 focus-within:ring-brand transition-shadow duration-200">
+                        <label class="block font-semibold mb-1">Maximum Number of Sign Ups <span class="text-coral-deep">*</span></label>
+                        <input v-model.number="form.max_num" type="number" class="input border border-line/30 rounded px-2 py-1 w-full"  />
+                        <p v-if="errors.max_num" class="text-coral-deep text-sm mt-1">{{ errors.max_num }}</p>
                     </div>
 
-                    <div class="border border-gray-400 rounded-lg p-4 w-full max-w-md mx-auto group hover:border-purple-400 focus-within:border-purple-400 focus-within:outline-none focus-within:ring-1 focus-within:ring-purple-400 transition-shadow duration-200">
-                        <label class="block font-semibold mb-1">Volunteers Needed <span class="text-xs font-normal text-gray-400">(optional, 0 = not looking for volunteers)</span></label>
-                        <input v-model.number="form.max_volunteers" type="number" min="0" class="input border border-gray-400 rounded px-2 py-1 w-full" />
+                    <div class="border border-line/30 rounded-lg p-4 w-full max-w-md mx-auto group hover:border-brand focus-within:border-brand focus-within:outline-none focus-within:ring-1 focus-within:ring-brand transition-shadow duration-200">
+                        <label class="block font-semibold mb-1">Volunteers Needed <span class="text-xs font-normal text-ink-soft">(optional, 0 = not looking for volunteers)</span></label>
+                        <input v-model.number="form.max_volunteers" type="number" min="0" class="input border border-line/30 rounded px-2 py-1 w-full" />
                     </div>
 
-                    <div v-if="form.max_volunteers > 0" class="border border-gray-400 rounded-lg p-4 w-full max-w-md mx-auto space-y-3">
-                        <p class="text-xs text-gray-500">Used by the AI role-match score to rank volunteers for this event. Leave blank to accept anyone.</p>
+                    <div v-if="form.max_volunteers > 0" class="border border-line/30 rounded-lg p-4 w-full max-w-md mx-auto space-y-3">
+                        <p class="text-xs text-ink-soft">Used by the AI role-match score to rank volunteers for this event. Leave blank to accept anyone.</p>
                         <button
                             type="button"
                             :disabled="!form.description.trim() || autofilling"
                             @click="autofillDetails"
-                            class="text-sm font-medium text-purple-600 hover:text-purple-700 disabled:opacity-40 disabled:cursor-not-allowed"
+                            class="text-sm font-medium text-brand hover:text-brand-deep disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                             {{ autofilling ? 'Suggesting…' : '✨ Suggest skills & languages with AI' }}
                         </button>
-                        <p v-if="autofillError" class="text-red-500 text-sm">{{ autofillError }}</p>
+                        <p v-if="autofillError" class="text-coral-deep text-sm">{{ autofillError }}</p>
                         <div>
                             <label class="block font-semibold mb-1 text-sm">Skills Needed</label>
                             <div class="flex flex-wrap gap-2 mb-2">
-                                <span v-for="(s, i) in form.skills_needed" :key="i" class="inline-flex items-center gap-1 bg-purple-100 text-purple-700 text-xs px-2 py-0.5 rounded-full">
+                                <span v-for="(s, i) in form.skills_needed" :key="i" class="inline-flex items-center gap-1 bg-brand-tint text-brand-deep text-xs px-2 py-0.5 rounded-full">
                                     {{ s }}
-                                    <button type="button" @click="form.skills_needed.splice(i, 1)" class="hover:text-red-500">×</button>
+                                    <button type="button" @click="form.skills_needed.splice(i, 1)" class="hover:text-coral-deep">×</button>
                                 </span>
                             </div>
-                            <input v-model="skillNeededInput" type="text" placeholder="e.g. First Aid" class="w-full border border-gray-300 rounded-lg px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+                            <input v-model="skillNeededInput" type="text" placeholder="e.g. First Aid" class="w-full border border-line/20 rounded-lg px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
                                 @keydown.enter.prevent="addNeededTag('skills_needed')" @keydown.188.prevent="addNeededTag('skills_needed')" />
                         </div>
                         <div>
                             <label class="block font-semibold mb-1 text-sm">Languages Needed</label>
                             <div class="flex flex-wrap gap-2 mb-2">
-                                <span v-for="(l, i) in form.languages_needed" :key="i" class="inline-flex items-center gap-1 bg-blue-100 text-blue-700 text-xs px-2 py-0.5 rounded-full">
+                                <span v-for="(l, i) in form.languages_needed" :key="i" class="inline-flex items-center gap-1 bg-brand-tint text-brand text-xs px-2 py-0.5 rounded-full">
                                     {{ l }}
-                                    <button type="button" @click="form.languages_needed.splice(i, 1)" class="hover:text-red-500">×</button>
+                                    <button type="button" @click="form.languages_needed.splice(i, 1)" class="hover:text-coral-deep">×</button>
                                 </span>
                             </div>
-                            <input v-model="langNeededInput" type="text" placeholder="e.g. Mandarin" class="w-full border border-gray-300 rounded-lg px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+                            <input v-model="langNeededInput" type="text" placeholder="e.g. Mandarin" class="w-full border border-line/20 rounded-lg px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
                                 @keydown.enter.prevent="addNeededTag('languages_needed')" @keydown.188.prevent="addNeededTag('languages_needed')" />
                         </div>
                     </div>
@@ -238,27 +238,27 @@
             </div>
 
             <!-- Preview -->
-            <div class="bg-gray-50 rounded-xl p-4 overflow-y-auto max-h-[80vh] mt-4 md:mt-0">
-                <div class="bg-white rounded-2xl shadow p-6 max-w-md mx-auto">
-                    <span class="inline-flex items-center gap-2 text-xs font-medium text-neutral-700 mb-3">
+            <div class="bg-canvas rounded-xl p-4 overflow-y-auto max-h-[80vh] mt-4 md:mt-0">
+                <div class="ps-card !rounded-[1.75rem] p-6 max-w-md mx-auto">
+                    <span class="inline-flex items-center gap-2 text-xs font-medium text-ink-soft mb-3">
                         <span
                             class="h-2.5 w-2.5 rounded-full transition-colors duration-700 ease-in-out"
-                            :class="previewIsPublished ? 'bg-green-500' : 'bg-amber-400'"
+                            :class="previewIsPublished ? 'bg-lime-deep' : 'bg-sun'"
                         ></span>
                         {{ previewIsPublished ? 'Published' : 'Recruiting — not visible to beneficiaries yet' }}
                     </span>
                     <div class="relative mb-4">
-                        <div class="h-56 w-full bg-neutral-100 flex items-center justify-center text-neutral-400 rounded-lg overflow-hidden">
+                        <div class="h-56 w-full bg-canvas-deep flex items-center justify-center text-ink-soft rounded-lg overflow-hidden">
                             <img v-if="form.posterPreview" :src="form.posterPreview" alt="event poster" class="w-full h-full object-cover"/>
                             <span v-else>event poster</span>
                         </div>
                     </div>
                     <div class="mb-2">
                         <div class="flex items-start justify-between">
-                            <h2 class="text-2xl font-semibold leading-tight text-neutral-900 break-words overflow-hidden">
+                            <h2 class="text-2xl font-semibold leading-tight text-ink break-words overflow-hidden">
                             {{ form.event_name || '<Event Name>' }}
                             </h2>
-                            <button class="text-gray-400 transition ml-2 shrink-0">
+                            <button class="text-ink-soft transition ml-2 shrink-0">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
                                 stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
                                 <path stroke-linecap="round" stroke-linejoin="round"
@@ -266,38 +266,38 @@
                             </svg>
                             </button>
                         </div>
-                        <p class="text-neutral-500 mt-1 break-words overflow-hidden">{{ form.subheader || '<Subheader>' }}</p>
+                        <p class="text-ink-soft mt-1 break-words overflow-hidden">{{ form.subheader || '<Subheader>' }}</p>
                     </div>
 
-                    <ul class="mt-4 space-y-2 text-neutral-700 text-sm">
+                    <ul class="mt-4 space-y-2 text-ink-soft text-sm">
                         <li class="flex items-center gap-2">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-neutral-500">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-ink-soft">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 8.25h18M4.5 21h15A1.5 1.5 0 0021 19.5v-11.25A1.5 1.5 0 0019.5 6.75H4.5A1.5 1.5 0 003 8.25v11.25A1.5 1.5 0 004.5 21z" /></svg>
                             <span>{{ formattedStartDate || '<DD/MM/YYYY>' }} - {{ formattedEndDate || '<DD/MM/YYYY>' }}</span>
                         </li>
 
                         <li class="flex items-center gap-2">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-neutral-500">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-ink-soft">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                             <span>{{ formattedStartTime || '<hh:mm>' }} - {{ formattedEndTime || '<hh:mm>' }}</span>
                         </li>
 
                         <li class="flex items-center gap-2">
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 min-w-4 min-h-4 text-neutral-500" preserveAspectRatio="xMidYMid meet">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 min-w-4 min-h-4 text-ink-soft" preserveAspectRatio="xMidYMid meet">
                             <path d="M19.5 10.5c0 7.5-7.5 10.5-7.5 10.5S4.5 18 4.5 10.5a7.5 7.5 0 1 1 15 0z"/>
                             <circle cx="12" cy="10.5" r="2.25"/></svg>
                             <span class="break-words overflow-hidden">{{ form.location || '<Location>' }}</span>
                         </li>
 
                         <li class="flex items-center gap-2">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-neutral-500 flex-shrink-0">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-ink-soft flex-shrink-0">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14.75a8.25 8.25 0 00-8.25 8.25h16.5a8.25 8.25 0 00-8.25-8.25z" />
                             </svg>
                             <span>Organised by: <span class="font-medium">{{displayName}}</span></span>
-                            <button class="ml-auto px-2 py-1 rounded-md bg-purple-700 text-white text-sm whitespace-nowrap">+ Follow</button>
+                            <button class="ml-auto px-2 py-1 rounded-md bg-brand-deep text-white text-sm whitespace-nowrap">+ Follow</button>
                         </li>
-                        <li class="flex items-center gap-2 text-sm text-neutral-600 mt-1">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <li class="flex items-center gap-2 text-sm text-ink-soft mt-1">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-ink-soft" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M17 20h5v-2a3 3 0 00-3-3h-2M9 20H4v-2a3 3 0 013-3h2m6-4a4 4 0 100-8 4 4 0 000 8zm-6 0a4 4 0 100-8 4 4 0 000 8z" />
                             </svg>
@@ -305,20 +305,20 @@
                         </li>
                     </ul>
 
-                    <div class="text-neutral-700 text-sm leading-relaxed mb-4">
+                    <div class="text-ink-soft text-sm leading-relaxed mb-4">
                         <h3 class="mt-4 mb-2 font-semibold">About this event</h3>    
                         <div class="max-h-48 overflow-y-auto pr-2">
                             <p v-if="form.description" class="whitespace-pre-line break-words">
                             {{ form.description }}
                             </p>
-                            <p v-else class="text-neutral-400">Description will appear here.</p>
+                            <p v-else class="text-ink-soft">Description will appear here.</p>
                         </div>
                         <div class="flex items-center gap-3 mt-4 mb-2">
                             <CBD v-if="form.tag" :label="form.tag" class="text-xs" />
                         </div>                
                     </div>
                     <div class="flex justify-end mt-4 gap-2">
-                        <button class="rounded-full border border-purple-700 bg-background p-2 px-6 text-center font-semibold">
+                        <button type="button" class="ps-btn ps-btn-primary" disabled>
                             Sign up for the event
                         </button>
                     </div>

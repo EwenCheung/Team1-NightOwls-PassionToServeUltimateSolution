@@ -1,44 +1,49 @@
 <template>
-  <div class="min-h-screen bg-gray-50">
+  <div class="min-h-screen bg-canvas">
     <Header />
     <main class="max-w-3xl mx-auto px-4 py-8">
-      <h1 class="text-2xl font-bold text-gray-900 mb-1">Hours & Certificates</h1>
-      <p class="text-sm text-gray-500 mb-6">Your completed volunteer hours and issued certificates.</p>
+      <PageHero
+        eyebrow="Volunteer"
+        title="Hours &"
+        highlight="certificates"
+        lede="Every shift you've completed, and the certificates you've earned for them."
+        accent="sun"
+      />
 
       <div v-if="loading" class="flex justify-center py-20">
-        <div class="h-8 w-8 border-4 border-purple-500 border-t-transparent rounded-full animate-spin"></div>
+        <LoadingScreen />
       </div>
 
-      <div v-else-if="error" class="rounded-lg bg-red-50 border border-red-200 p-4 text-red-700 text-sm">{{ error }}</div>
+      <StateBlock v-else-if="error" variant="error" title="Something went wrong" :description="error" />
 
       <template v-else>
         <!-- Summary cards -->
         <div class="grid grid-cols-2 gap-4 mb-8">
-          <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5 text-center">
-            <p class="text-3xl font-bold text-purple-700">{{ summary.total_shifts ?? 0 }}</p>
-            <p class="text-sm text-gray-500 mt-1">Completed Shifts</p>
+          <div class="ps-card p-5 text-center">
+            <p class="ps-display text-5xl">{{ summary.total_shifts ?? 0 }}</p>
+            <p class="ps-eyebrow mt-2">Completed Shifts</p>
           </div>
-          <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5 text-center">
-            <p class="text-3xl font-bold text-purple-700">{{ summary.total_hours ?? 0 }}</p>
-            <p class="text-sm text-gray-500 mt-1">Total Hours</p>
+          <div class="ps-card p-5 text-center">
+            <p class="ps-display text-5xl">{{ summary.total_hours ?? 0 }}</p>
+            <p class="ps-eyebrow mt-2">Total Hours</p>
           </div>
         </div>
 
         <!-- Certificates list -->
-        <h2 class="font-semibold text-gray-700 mb-3">Certificates</h2>
+        <h2 class="ps-eyebrow mb-4 text-teal-deep">Certificates</h2>
 
-        <div v-if="certificates.length === 0" class="text-center py-12 text-gray-400 text-sm">
-          No certificates yet. Complete a shift to earn one.
-        </div>
+        <StateBlock v-if="certificates.length === 0"
+          title="No certificates yet"
+          description="Complete a volunteer shift and your certificate is issued here automatically — ready to download or print." />
 
         <div v-else class="space-y-3">
           <div
             v-for="cert in certificates"
             :key="cert.certificate_id"
-            class="bg-white rounded-xl border border-gray-100 shadow-sm p-4 flex items-center gap-4"
+            class="ps-card ps-hover-lift flex items-center gap-4 p-4"
           >
-            <div class="h-10 w-10 rounded-full bg-purple-100 flex items-center justify-center flex-shrink-0">
-              <svg class="h-5 w-5 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <div class="grid h-12 w-12 flex-shrink-0 place-items-center rounded-full border-2 border-line bg-lime">
+              <svg class="h-5 w-5 text-ink" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0
                      3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946
@@ -49,16 +54,16 @@
               </svg>
             </div>
             <div class="flex-1 min-w-0">
-              <p class="font-medium text-gray-900 text-sm truncate">{{ cert.title ?? 'Volunteer Certificate' }}</p>
-              <p class="text-xs text-gray-400">{{ cert.operator_name }} · {{ formatDate(cert.issued_at) }}</p>
-              <p v-if="cert.hours" class="text-xs text-purple-600">{{ cert.hours }}h</p>
+              <p class="ps-display truncate text-lg">{{ cert.title ?? 'Volunteer Certificate' }}</p>
+              <p class="mt-0.5 text-xs text-ink-soft">{{ cert.operator_name }} · {{ formatDate(cert.issued_at) }}</p>
+              <p v-if="cert.hours" class="ps-eyebrow mt-1 text-teal-deep">{{ cert.hours }}h</p>
             </div>
             <a
               v-if="cert.certificate_url"
               :href="cert.certificate_url"
               target="_blank"
               rel="noopener"
-              class="text-xs text-purple-600 hover:underline flex-shrink-0"
+              class="ps-btn ps-btn-ghost !min-h-10 flex-shrink-0 !text-xs"
             >Download</a>
           </div>
         </div>
@@ -70,6 +75,9 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import Header from '@/components/Header/Header.vue'
+import PageHero from '@/components/PageHero.vue'
+import StateBlock from '@/components/StateBlock.vue'
+import LoadingScreen from '@/components/LoadingScreen.vue'
 import { apiClient } from '@/utils/api'
 
 const certificates = ref([])

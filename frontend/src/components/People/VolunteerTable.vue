@@ -1,58 +1,60 @@
 <template>
   <div>
-    <div v-if="loading" class="text-center text-gray-500 py-6">Loading volunteers…</div>
+    <div v-if="loading" class="text-center text-ink-soft py-6">Loading volunteers…</div>
 
-    <div v-else-if="volunteers.length === 0" class="text-gray-500 text-center py-6">No volunteers yet</div>
+    <StateBlock v-else-if="volunteers.length === 0"
+      title="No volunteers yet"
+      description="Volunteers who sign up for this event will appear here, with their match score and assigned tasks." />
 
     <div v-else class="overflow-x-auto lg:overflow-x-hidden relative">
-      <table class="min-w-full border border-gray-200 divide-y divide-gray-200">
-        <thead class="bg-gray-50">
+      <table class="ps-table min-w-full">
+        <thead>
           <tr>
-            <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Name</th>
-            <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Phone</th>
-            <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Tasks</th>
-            <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Skills</th>
-            <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Languages</th>
-            <th class="px-4 py-2 text-center text-sm font-medium text-gray-700">Status</th>
-            <th class="px-4 py-2 text-center text-sm font-medium text-gray-700">Hours</th>
-            <th class="px-4 py-2 text-center text-sm font-medium text-gray-700">Assign Hours</th>
-            <th class="px-4 py-2 text-center text-sm font-medium text-gray-700"></th>
+            <th >Name</th>
+            <th >Phone</th>
+            <th >Tasks</th>
+            <th >Skills</th>
+            <th >Languages</th>
+            <th class="!text-center">Status</th>
+            <th class="!text-center">Hours</th>
+            <th class="!text-center">Assign Hours</th>
+            <th class="!text-center"></th>
           </tr>
         </thead>
-        <tbody class="bg-white divide-y divide-gray-200">
+        <tbody>
           <tr v-for="v in volunteers" :key="v.assignment_id">
-            <td class="px-4 py-2 text-sm text-gray-800">{{ v.volunteer_name }}</td>
-            <td class="px-4 py-2 text-sm text-gray-800">{{ v.volunteer_phone }}</td>
+            <td >{{ v.volunteer_name }}</td>
+            <td >{{ v.volunteer_phone }}</td>
             <td class="px-4 py-2 text-sm">
-              <span v-if="v.roles?.length" class="text-gray-800">{{ v.roles.join(', ') }}</span>
-              <span v-else class="text-gray-400 italic">Not assigned</span>
+              <span v-if="v.roles?.length" class="text-ink">{{ v.roles.join(', ') }}</span>
+              <span v-else class="text-ink-soft italic">Not assigned</span>
             </td>
-            <td class="px-4 py-2 text-sm text-gray-800">{{ (v.skills || []).join(', ') }}</td>
-            <td class="px-4 py-2 text-sm text-gray-800">{{ (v.languages || []).join(', ') }}</td>
-            <td class="px-4 py-2 text-sm text-gray-800 text-center capitalize">{{ v.status }}</td>
-            <td class="px-4 py-2 text-sm text-gray-800 text-center">{{ hoursByVolunteer[v.volunteer_id] || 0 }}</td>
-            <td class="px-4 py-2 text-center">
+            <td >{{ (v.skills || []).join(', ') }}</td>
+            <td >{{ (v.languages || []).join(', ') }}</td>
+            <td class="px-4 py-2 text-sm text-ink text-center capitalize">{{ v.status }}</td>
+            <td class="text-center">{{ hoursByVolunteer[v.volunteer_id] || 0 }}</td>
+            <td class="text-center">
               <div class="flex items-center justify-center gap-1">
                 <input
                   type="number"
                   min="0"
                   step="0.5"
                   v-model.number="hourInputs[v.volunteer_id]"
-                  class="w-16 border border-gray-300 rounded px-1 py-0.5 text-sm focus:outline-none focus:border-purple-400"
+                  class="w-16 border border-line/20 rounded px-1 py-0.5 text-sm focus:outline-none focus:border-brand"
                 />
                 <button
                   @click="assignHours(v)"
                   :disabled="!hourInputs[v.volunteer_id] || hourInputs[v.volunteer_id] <= 0 || assigning === v.volunteer_id"
-                  class="px-2 py-1 rounded bg-purple-600 text-white text-xs hover:bg-purple-700 disabled:opacity-50"
+                  class="px-2 py-1 rounded bg-brand text-white text-xs hover:bg-brand-deep disabled:opacity-50"
                 >Assign</button>
               </div>
             </td>
-            <td class="px-4 py-2 text-center">
+            <td class="text-center">
               <button
                 @click="confirmRemove(v)"
-                class="relative group text-gray-400 hover:text-red-500"
+                class="relative group text-ink-soft hover:text-coral-deep"
               >✕
-                <span class="absolute bottom-full mb-1 left-1/2 -translate-x-[60%] bg-gray-700 text-white text-xs rounded px-2 py-1 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+                <span class="absolute bottom-full mb-1 left-1/2 -translate-x-[60%] bg-ink text-white text-xs rounded-lg px-2.5 py-1.5 font-semibold opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
                   Remove</span>
               </button>
             </td>
@@ -74,6 +76,7 @@
 </template>
 
 <script setup>
+import StateBlock from '@/components/StateBlock.vue'
 import { reactive, ref, watch } from 'vue'
 import { apiClient } from '@/utils/api'
 import { useToast } from '@/composables/useToast'

@@ -1,52 +1,51 @@
 <template>
     <Header v-if="!loadingUser" />
 
-    <div v-if="loadingUser" class="p-4 text-sm text-neutral-500">
+    <div v-if="loadingUser" class="p-4 text-sm text-ink-soft">
       <LoadingScreen />
     </div>
 
-    <div v-else-if="authError" class="mx-auto max-w-[1200px] px-4 md:px-6 mt-8 text-red-600">
-      {{ authError }}
-    </div>
-
-    <div v-else-if="errorMsg" class="mx-auto max-w-[1200px] px-4 md:px-6 mt-8 text-red-600">
-      {{ errorMsg }}
+    <div v-else-if="authError || errorMsg" class="mx-auto max-w-[1200px] px-4 md:px-6 mt-8">
+      <StateBlock variant="error" title="We couldn't load announcements" :description="authError || errorMsg" />
     </div>
 
     <div v-else>
-    <!-- tabs -->
-    <nav class="flex items-center gap-3 text-md text-gray-600 ml-5 py-6 px-7 md:px-8">
-      <button
-        class="hover:text-gray-900"
-        :class="tab==='all' && 'font-medium text-gray-900'"
-        @click="tab='all'">All</button>
-      <span class="text-gray-300">|</span>
-      <!-- "Following" tab removed alongside the follow button — with a single
-           organisation posting events it would always match the All tab. -->
-      <button
-        class="hover:text-gray-900"
-        :class="tab==='mine' && 'font-medium text-gray-900'"
-        @click="tab='mine'">My Events</button>
+    <div class="mx-auto max-w-7xl px-4 pt-4 md:px-8">
+      <PageHero
+        eyebrow="Announcements"
+        title="News from"
+        highlight="the team"
+        lede="Updates, reminders and changes for the events you've signed up to."
+        accent="brand"
+      />
+    </div>
+    <!-- tabs. "Following" was removed alongside the follow button — with a
+         single organisation posting events it would always match All. -->
+    <nav class="ps-tabstrip w-fit mx-auto ml-4 md:ml-8 mb-6" role="tablist">
+      <button class="ps-navpill" :class="tab==='all' ? 'ps-navpill-active' : ''"
+        :aria-selected="tab==='all'" role="tab" @click="tab='all'">
+        <span v-if="tab==='all'" class="h-2 w-2 rounded-full bg-teal-deep" aria-hidden="true"></span>All
+      </button>
+      <button class="ps-navpill" :class="tab==='mine' ? 'ps-navpill-active' : ''"
+        :aria-selected="tab==='mine'" role="tab" @click="tab='mine'">
+        <span v-if="tab==='mine'" class="h-2 w-2 rounded-full bg-teal-deep" aria-hidden="true"></span>My Events
+      </button>
     </nav>
     <div class="px-12">
       <!-- Cards: centered -->
       <div class="flex justify-center">
         <div class="w-full max-w-7xl">
-          <h3 class="mb-2 text-xl">Announcement</h3>
-          <!-- the filter results -->
-            <div class="mb-2"> 
-              <span v-if="events.length > 0">
-                <p class="text-sm font-light">Showing {{events.length}} out of {{ totalResults }} announcements — Page {{ currentPage }} of {{totalPages}} ({{ tabLabel }})</p>
-              </span>
-            </div>
+          <p v-if="events.length > 0" class="ps-eyebrow mb-4">
+            Showing {{ events.length }} of {{ totalResults }} — page {{ currentPage }} of {{ totalPages }} ({{ tabLabel }})
+          </p>
   
               <div v-if="loading" class="py-8 flex justify-center">
                 <LoadingScreen />
               </div>
               <div v-else>
                 <div v-if="pagedEvents.length === 0" class="text-center py-16">
-                  <p class="text-gray-500 text-lg">{{ emptyStateMessage }}</p>
-                  <p class="text-gray-400 text-sm mt-2">{{ emptyStateHint }}</p>
+                  <p class="text-ink-soft text-lg">{{ emptyStateMessage }}</p>
+                  <p class="text-ink-soft text-sm mt-2">{{ emptyStateHint }}</p>
                 </div>
                 <TransitionGroup
                   tag="div"
@@ -71,9 +70,9 @@
   
   
               <!-- Pagination controls -->
-              <div class="mt-6 mb-6 flex items-center justify-center gap-2">
+              <nav v-if="totalPages > 1" class="mt-8 mb-6 flex flex-wrap items-center justify-center gap-2" aria-label="Pagination">
                   <button
-                  class="px-3 py-1 rounded border disabled:opacity-40"
+                  class="ps-btn ps-btn-ghost"
                   :disabled="currentPage === 1"
                   @click="currentPage--"
                   >
@@ -84,23 +83,22 @@
                   <button
                   v-for="p in totalPages"
                   :key="p"
-                  class="px-3 py-1 rounded border"
-                  :class="p === currentPage 
-                      ? 'bg-purple-600 text-white border-purple-600' 
-                      : 'bg-white border-gray-300 text-gray-700'"
+                  class="ps-btn !min-w-11 !px-3"
+                  :class="p === currentPage ? 'ps-btn-lime' : 'ps-btn-ghost'"
+                  :aria-current="p === currentPage ? 'page' : undefined"
                   @click="goTo(p)"
                   >
                   {{ p }}
                   </button>
   
                   <button
-                  class="px-3 py-1 rounded border disabled:opacity-40"
+                  class="ps-btn ps-btn-ghost"
                   :disabled="currentPage === totalPages"
                   @click="currentPage++"
                   >
                   Next
                   </button>
-              </div>
+              </nav>
           </div>
       </div>
       </div>
@@ -111,7 +109,9 @@
 import { ref, watch, onMounted, computed } from 'vue';
 import { useAuth } from '@/composables/useAuth';
 import { apiClient } from '@/utils/api';
-import Header from '@/components/Header/Header.vue';
+import Header from '@/components/Header/Header.vue'
+import PageHero from '@/components/PageHero.vue'
+import StateBlock from '@/components/StateBlock.vue';
 import AnnouncementCard from '@/components/Card/AnnouncementCard.vue';
 import LoadingScreen from '@/components/LoadingScreen.vue';
 import { markAnnouncementsRead } from '@/composables/useUnreadAnnouncements';

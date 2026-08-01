@@ -1,6 +1,6 @@
 <template>
   <div>
-    <div v-if="loading" class="text-center text-gray-500 py-8">Loading tasks…</div>
+    <div v-if="loading" class="text-center text-ink-soft py-8">Loading tasks…</div>
 
     <template v-else>
       <!-- There is deliberately no per-task privacy setting: a to-do list is
@@ -9,7 +9,7 @@
            secrets, it was writing something sensitive without realising who
            could read it. Saying so once here removes that surprise without
            taxing every task with a privacy decision. -->
-      <p class="flex items-center gap-1.5 text-xs text-gray-500 mb-3">
+      <p class="mb-4 flex w-fit items-center gap-2 rounded-full border-2 border-line/10 bg-canvas-deep/60 px-3.5 py-2 text-xs font-semibold text-ink-soft">
         <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
           <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
@@ -18,8 +18,12 @@
       </p>
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div v-for="col in COLUMNS" :key="col.status" class="bg-gray-50 rounded-xl p-3">
-          <h3 :class="['font-semibold mb-3', col.headerClass]">{{ col.label }}</h3>
+        <div v-for="col in COLUMNS" :key="col.status" class="rounded-2xl border-2 border-line/10 bg-canvas p-3">
+          <h3 class="ps-eyebrow mb-3 !text-ink">
+            <span class="h-2.5 w-2.5 rounded-full border border-line" :class="col.dotClass" aria-hidden="true"></span>
+            {{ col.label }}
+            <span class="ml-auto text-ink-soft">{{ columns[col.status].length }}</span>
+          </h3>
 
           <div v-if="col.status === 'todo'" class="space-y-2 mb-3">
             <div class="flex gap-2">
@@ -27,20 +31,20 @@
                 v-model="newTaskTitle"
                 @keydown.enter="addTask"
                 placeholder="Add a task…"
-                class="flex-1 min-w-0 border border-gray-300 rounded-lg px-2 py-1 text-sm focus:outline-none focus:border-purple-400"
+                class="ps-input !min-h-10 flex-1 min-w-0 !rounded-xl !px-3 text-sm"
               />
               <button
                 @click="addTask"
                 :disabled="!newTaskTitle.trim() || adding"
-                class="px-3 py-1 rounded-lg bg-purple-600 text-white text-sm hover:bg-purple-700 disabled:opacity-50"
+                class="ps-btn ps-btn-primary !min-h-10 !px-4"
               >Add</button>
             </div>
             <button
               @click="generateTasks"
               :disabled="generating"
-              class="w-full text-xs px-3 py-1.5 rounded-lg border border-purple-300 text-purple-700 hover:bg-purple-50 disabled:opacity-50 flex items-center justify-center gap-1.5"
+              class="ps-btn ps-btn-ghost !min-h-10 w-full !text-xs"
             >
-              <span v-if="generating" class="h-3 w-3 border-2 border-purple-400 border-t-transparent rounded-full animate-spin"></span>
+              <span v-if="generating" class="h-3 w-3 animate-spin rounded-full border-2 border-brand border-t-transparent"></span>
               {{ generating ? 'Generating…' : 'Generate tasks with AI' }}
             </button>
           </div>
@@ -66,7 +70,7 @@
             </template>
           </draggable>
 
-          <p v-if="columns[col.status].length === 0" class="text-xs text-gray-400 text-center mt-2">No tasks</p>
+          <p v-if="columns[col.status].length === 0" class="mt-3 text-center text-xs font-semibold text-ink-soft">No tasks</p>
         </div>
       </div>
     </template>
@@ -111,10 +115,13 @@ const props = defineProps({
 const { showError, showSuccess, showInfo } = useToast()
 const { displayName: operatorDisplayName } = useAuth()
 
+// The column is named in text and marked with a dot; the dot's colour is the
+// secondary signal, never the only one. "To Do" was previously coral, which
+// read as an error rather than a starting state.
 const COLUMNS = [
-  { status: 'todo', label: 'To Do', headerClass: 'text-red-600' },
-  { status: 'in_progress', label: 'In Progress', headerClass: 'text-orange-500' },
-  { status: 'done', label: 'Done', headerClass: 'text-green-600' },
+  { status: 'todo', label: 'To Do', dotClass: 'bg-white' },
+  { status: 'in_progress', label: 'In Progress', dotClass: 'bg-sun' },
+  { status: 'done', label: 'Done', dotClass: 'bg-lime' },
 ]
 
 const columns = reactive({ todo: [], in_progress: [], done: [] })

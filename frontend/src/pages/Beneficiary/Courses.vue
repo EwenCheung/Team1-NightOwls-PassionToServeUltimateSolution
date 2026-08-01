@@ -3,40 +3,40 @@
   <section class="mx-auto max-w-[1000px] px-4 md:px-6 mt-4">
     <PageTabs :tabs="learnTabs" class="mt-6" />
 
-    <div class="mb-6">
-      <h1 class="text-3xl font-bold text-gray-900">{{ t('courses.title') }}</h1>
-      <p class="text-base text-gray-600 mt-1.5">{{ t('courses.subtitle') }}</p>
-    </div>
+    <PageHero
+      eyebrow="Learn"
+      :title="t('courses.title')"
+      :lede="t('courses.subtitle')"
+      accent="teal"
+    />
 
     <div v-if="loading" class="py-12">
       <LoadingScreen />
     </div>
 
-    <div v-else-if="errorMsg" class="rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700">
-      {{ errorMsg }}
-    </div>
+    <StateBlock v-else-if="errorMsg" variant="error" title="We couldn't load your courses" :description="errorMsg" />
 
     <template v-else>
       <!-- What's next -->
       <div
         v-if="nextUp"
-        class="mb-8 rounded-xl border border-purple-200 bg-purple-50 px-5 py-4 flex items-center justify-between gap-4"
+        class="ps-card ps-hover-lift mb-8 flex items-center justify-between gap-4 px-5 py-5"
       >
         <div>
-          <p class="text-sm font-medium text-purple-600 uppercase tracking-wide">{{ t('courses.whatsNext') }}</p>
-          <p class="text-lg font-semibold text-gray-900 mt-0.5">{{ nextUp.title }}</p>
-          <p class="text-sm text-gray-500">{{ trackName(nextUp.track) }}</p>
+          <p class="ps-eyebrow text-teal-deep">{{ t('courses.whatsNext') }}</p>
+          <p class="ps-display mt-1.5 text-2xl">{{ nextUp.title }}</p>
+          <p class="mt-1 text-sm text-ink-soft">{{ trackName(nextUp.track) }}</p>
         </div>
         <RouterLink
           :to="`/courses/${nextUp.course_id}`"
-          class="shrink-0 inline-flex items-center justify-center min-h-[48px] rounded-lg bg-purple-600 text-white text-base font-medium px-5 hover:bg-purple-700"
+          class="ps-btn ps-btn-lime shrink-0"
         >
           {{ t('courses.start') }}
         </RouterLink>
       </div>
       <div
         v-else
-        class="mb-8 rounded-xl border border-green-200 bg-green-50 px-5 py-4 text-base text-green-800"
+        class="mb-8 rounded-xl border border-lime-deep/30 bg-lime-tint px-5 py-4 text-base text-lime-deep"
       >
         {{ t('courses.allCaughtUp') }}
       </div>
@@ -45,21 +45,21 @@
       <div class="space-y-10 pb-16">
         <div v-for="track in tracks" :key="track.track">
           <div class="flex items-center gap-2 flex-wrap">
-            <h2 class="text-xl font-semibold text-gray-900">{{ trackName(track.track) }}</h2>
+            <h2 class="text-xl font-semibold text-ink">{{ trackName(track.track) }}</h2>
             <span
               v-if="isTrackComplete(track)"
-              class="inline-flex items-center gap-1 text-sm font-medium px-2.5 py-1 rounded-full bg-amber-100 text-amber-800"
+              class="inline-flex items-center gap-1 text-sm font-medium px-2.5 py-1 rounded-full bg-sun/30 text-sun-deep"
             >
               🏆 {{ t('courses.trackComplete') }}
             </span>
           </div>
-          <p class="text-base text-gray-600 mb-4">{{ trackDescription(track.track) }}</p>
+          <p class="text-base text-ink-soft mb-4">{{ trackDescription(track.track) }}</p>
 
           <div class="grid gap-4 auto-rows-fr [grid-template-columns:repeat(auto-fill,minmax(260px,1fr))]">
             <div
               v-for="course in track.courses"
               :key="course.course_id"
-              class="rounded-xl border bg-white p-4 h-full flex flex-col justify-between"
+              class="ps-card ps-hover-lift flex h-full flex-col justify-between p-5"
               :class="course.status === 'locked' ? 'opacity-60' : 'hover:shadow-md transition-shadow'"
             >
               <div>
@@ -67,14 +67,14 @@
                   <span class="text-sm font-medium px-2.5 py-1 rounded-full" :class="badgeClass(course.status)">
                     {{ badgeLabel(course.status) }}
                   </span>
-                  <svg v-if="course.status === 'locked'" class="h-5 w-5 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <svg v-if="course.status === 'locked'" class="h-5 w-5 text-ink-soft" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <rect x="4" y="10" width="16" height="10" rx="2" />
                     <path d="M8 10V7a4 4 0 018 0v3" />
                   </svg>
                 </div>
-                <h3 class="font-semibold text-gray-900 text-base">{{ course.title }}</h3>
-                <p class="text-sm text-gray-600 mt-1">{{ course.description }}</p>
-                <p v-if="course.status === 'locked'" class="text-sm text-gray-400 mt-2 italic">
+                <h3 class="font-semibold text-ink text-base">{{ course.title }}</h3>
+                <p class="text-sm text-ink-soft mt-1">{{ course.description }}</p>
+                <p v-if="course.status === 'locked'" class="text-sm text-ink-soft mt-2 italic">
                   {{ t('courses.lockedHint') }}
                 </p>
               </div>
@@ -84,12 +84,12 @@
                 :to="`/courses/${course.course_id}`"
                 class="mt-4 inline-flex items-center justify-center min-h-[48px] rounded-lg text-base font-medium px-4"
                 :class="course.status === 'completed'
-                  ? 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                  : 'bg-purple-600 text-white hover:bg-purple-700'"
+                  ? 'bg-canvas-deep text-ink-soft hover:bg-canvas-deep'
+                  : 'bg-brand text-white hover:bg-brand-deep'"
               >
                 {{ course.status === 'completed' ? t('courses.review') : t('courses.start') }}
               </RouterLink>
-              <button v-else disabled class="mt-4 min-h-[48px] rounded-lg bg-gray-100 text-gray-400 text-base font-medium px-4 cursor-not-allowed">
+              <button v-else disabled class="mt-4 min-h-[48px] rounded-lg bg-canvas-deep text-ink-soft text-base font-medium px-4 cursor-not-allowed">
                 {{ t('courses.statusLocked') }}
               </button>
             </div>
@@ -104,6 +104,8 @@
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Header from '@/components/Header/Header.vue'
+import PageHero from '@/components/PageHero.vue'
+import StateBlock from '@/components/StateBlock.vue'
 import LoadingScreen from '@/components/LoadingScreen.vue'
 import PageTabs from '@/components/PageTabs.vue'
 import { apiClient } from '@/utils/api'
@@ -149,9 +151,9 @@ function badgeLabel(status) {
 }
 
 function badgeClass(status) {
-  if (status === 'completed') return 'bg-green-100 text-green-800'
-  if (status === 'locked') return 'bg-gray-100 text-gray-500'
-  return 'bg-purple-100 text-purple-700'
+  if (status === 'completed') return 'bg-lime-tint text-lime-deep'
+  if (status === 'locked') return 'bg-canvas-deep text-ink-soft'
+  return 'bg-brand-tint text-brand-deep'
 }
 
 function isTrackComplete(track) {
