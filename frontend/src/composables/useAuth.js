@@ -14,6 +14,10 @@ const user = ref(AUTH_DISABLED ? (DEV_USERS[DEV_ROLE] ?? DEV_USERS.beneficiary) 
 const loading = ref(false);
 const error = ref(null);
 let loadPromise = null;
+// The landing-page auth check can still be in flight when sign-in completes.
+// A monotonically increasing version prevents that older response from
+// overwriting the newer, authenticated state.
+let authRequestVersion = 0;
 
 const CACHE_KEY = 'auth_user_cache';
 
@@ -71,6 +75,7 @@ function clearCache() {
 }
 
 async function logout() {
+  authRequestVersion += 1;
   const { supabase } = await import('@/lib/supabase.js');
   await supabase.auth.signOut().catch(() => {});
   user.value = null;
@@ -88,7 +93,8 @@ function updateAvatar(newPictureUrl) {
 
 async function loadOnce() {
   if (AUTH_DISABLED) return user.value;
-  if (user.value || loading.value) return loadPromise;
+  if (user.value) return user.value;
+  if (loadPromise) return loadPromise;
 
   const cachedUser = loadFromCache();
   if (cachedUser) {
@@ -97,39 +103,56 @@ async function loadOnce() {
   loading.value = true;
   error.value = null;
 
-  loadPromise = apiClient.get('/auth/me')
+  const version = ++authRequestVersion;
+  const request = apiClient.get('/auth/me')
     .then((raw) => {
-      user.value = normalizeUser(raw);
-      saveToCache(user.value); // Cache for next time
-      return user.value;
+      const nextUser = normalizeUser(raw);
+      if (version === authRequestVersion) {
+        user.value = nextUser;
+        saveToCache(nextUser); // Cache for next time
+      }
+      return nextUser;
     })
     .catch((e) => {
-      error.value = e?.message || String(e);
-      user.value = null;
-      clearCache(); // Clear cache on auth failure
+      if (version === authRequestVersion) {
+        error.value = e?.message || String(e);
+        user.value = null;
+        clearCache(); // Clear cache on auth failure
+      }
       throw e;
     })
-    .finally(() => { loading.value = false });
-  return loadPromise;
+    .finally(() => {
+      if (loadPromise === request) loadPromise = null;
+      if (version === authRequestVersion) loading.value = false;
+    });
+  loadPromise = request;
+  return request;
 }
 
 async function refresh() {
   if (AUTH_DISABLED) return user.value;
+  const version = ++authRequestVersion;
+  loadPromise = null;
   loading.value = true;
   error.value = null;
 
   try {
     const raw = await apiClient.get('/auth/me');
-    user.value = normalizeUser(raw);
-    saveToCache(user.value); // Update cache
-    return user.value;
+    const nextUser = normalizeUser(raw);
+    if (version === authRequestVersion) {
+      user.value = nextUser;
+      saveToCache(nextUser); // Update cache
+    }
+    return nextUser;
   } catch (e) {
-    error.value = e?.message || String(e);
-    user.value = null;
-    clearCache(); // Clear cache on error
+    if (version === authRequestVersion) {
+      error.value = e?.message || String(e);
+      user.value = null;
+      clearCache(); // Clear cache on error
+    }
     throw e;
   } finally {
-    loading.value = false;
+    if (version === authRequestVersion) loading.value = false;
   }
 }
 
