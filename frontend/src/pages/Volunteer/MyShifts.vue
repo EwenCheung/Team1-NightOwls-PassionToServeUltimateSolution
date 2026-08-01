@@ -60,7 +60,7 @@
             </div>
             <p class="ps-eyebrow mt-1.5 text-teal-deep">{{ shift.operator_name }}</p>
             <p class="text-xs text-ink-soft mt-1">
-              {{ formatTime(shift.start_ts) }} – {{ formatTime(shift.end_ts) }}
+              {{ formatShiftTimeRange(shift.start_ts, shift.end_ts) }}
               <span v-if="shift.location"> · {{ shift.location }}</span>
             </p>
 
@@ -254,6 +254,22 @@ function recountDone(shift) {
 function monthShort(ts) { return new Date(ts).toLocaleDateString('en-SG', { month: 'short' }) }
 function dayNum(ts)      { return new Date(ts).getDate() }
 function formatTime(ts)  { return new Date(ts).toLocaleTimeString('en-SG', { hour: '2-digit', minute: '2-digit' }) }
+
+function formatShiftTimeRange(startTs, endTs) {
+  const start = new Date(startTs)
+  const end = new Date(endTs)
+  const sameDay = start.toLocaleDateString('en-CA') === end.toLocaleDateString('en-CA')
+
+  if (sameDay) return `${formatTime(startTs)} – ${formatTime(endTs)}`
+
+  const dateTime = (date) => date.toLocaleString('en-SG', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+  return `${dateTime(start)} – ${dateTime(end)}`
+}
 function capitalize(s)   { return s ? s[0].toUpperCase() + s.slice(1) : '' }
 
 function statusClass(status) {

@@ -71,7 +71,7 @@ This is a highly rewarding role for anyone who enjoys connecting with people fro
   },
   {
     title: 'Yoga & Wellness Session',
-    subheader: 'Wellness class for community mental and physical health',
+    subheader: 'Wellness class for community health and wellbeing',
     description: `Passion to Serve is organising a free yoga and wellness session for community members as part of our ongoing health and wellbeing programme.
 We need volunteer yoga instructors or fitness coaches who can lead a beginner-friendly 60–90 minute session.
 No teaching credentials required — just solid personal practice and the ability to clearly demonstrate poses and breathing techniques.

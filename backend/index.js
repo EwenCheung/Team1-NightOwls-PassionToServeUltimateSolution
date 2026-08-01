@@ -38,6 +38,21 @@ app.use(express.json());
 
 app.set('trust proxy', 1);
 
+const configuredOrigin = new URL(BASE_URL);
+const allowedOrigins = new Set([configuredOrigin.origin]);
+
+// Browsers treat localhost and 127.0.0.1 as different origins. Vite may use
+// either one in local development (for example when it is started with an
+// explicit --host), so accepting only BASE_URL makes a valid local login fail
+// after Supabase authentication succeeds. Keep production exact, while making
+// the two loopback spellings equivalent during development.
+if (process.env.NODE_ENV !== "production" && ["localhost", "127.0.0.1"].includes(configuredOrigin.hostname)) {
+  const alternateHostname = configuredOrigin.hostname === "localhost" ? "127.0.0.1" : "localhost";
+  const alternateOrigin = new URL(configuredOrigin.origin);
+  alternateOrigin.hostname = alternateHostname;
+  allowedOrigins.add(alternateOrigin.origin);
+}
+
 
 // cors must run before session: if session's DB-backed store throws (e.g. a
 // pool timeout), express skips straight to the error handler, and any
@@ -46,7 +61,10 @@ app.set('trust proxy', 1);
 // failure instead of the real error.
 app.use(
   cors({
-    origin: BASE_URL,
+    origin(origin, callback) {
+      // Requests without an Origin header are same-origin/non-browser clients.
+      callback(null, !origin || allowedOrigins.has(origin));
+    },
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],

@@ -79,7 +79,7 @@ INSERT INTO public.course_tracks (track, label, teaching_persona, teaching_notes
 (
     'financial_literacy', 'Financial literacy',
     'You are a patient teacher at a community centre in Singapore, teaching adults who work long hours and are studying in their free time.',
-    'Use Singapore dollars and amounts realistic for someone earning a migrant worker''s wage. Relate everything to sending money home, saving for family, and avoiding debt. Do not assume the learner has a credit card, an investment account, or an employer pension.'
+    'Use Singapore dollars and realistic everyday amounts. Relate examples to supporting family, saving for important goals, and avoiding debt. Do not assume the learner has a credit card, an investment account, or an employer pension.'
 ),
 (
     'digital_safety', 'Digital safety',
@@ -92,6 +92,15 @@ INSERT INTO public.course_tracks (track, label, teaching_persona, teaching_notes
     'Assume a shared dormitory kitchen with limited equipment — often one pot, a hotplate and no oven. Suggest ingredients available cheaply at wet markets and budget supermarkets. Keep quantities small and costs low, and mention when something keeps well for the next day.'
 )
 ON CONFLICT (track) DO NOTHING;
+
+-- This migration was already applied to the shared project before the product
+-- adopted community-first wording. Update only the untouched seeded sentence;
+-- an operator-authored teaching profile must never be overwritten.
+UPDATE public.course_tracks
+SET teaching_notes = 'Use Singapore dollars and realistic everyday amounts. Relate examples to supporting family, saving for important goals, and avoiding debt. Do not assume the learner has a credit card, an investment account, or an employer pension.',
+    updated_at = now()
+WHERE track = 'financial_literacy'
+  AND teaching_notes = 'Use Singapore dollars and amounts realistic for someone earning a migrant worker''s wage. Relate everything to sending money home, saving for family, and avoiding debt. Do not assume the learner has a credit card, an investment account, or an employer pension.';
 
 -- Any track that exists in courses but has no row above still gets one, so a
 -- track added by a future migration is never invisible to the settings screen.

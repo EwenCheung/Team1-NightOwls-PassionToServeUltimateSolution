@@ -95,7 +95,7 @@
             <div class="bg-brand-tint border border-brand/15 rounded-xl p-4">
               <p class="font-semibold text-ink text-sm">Passion to Serve</p>
               <p class="text-xs text-ink-soft mt-1 leading-relaxed">
-                Supporting migrant workers in Singapore through distribution, wellness, and skill-enhancement events.
+                Supporting our community in Singapore through distribution, wellness, and skill-enhancement events.
               </p>
             </div>
           </div>

@@ -107,7 +107,7 @@
               <span class="text-sm text-ink">
                 Use short sentences and common words, and avoid idioms
                 <span class="mt-0.5 block text-xs text-ink-soft">
-                  Applies to what beneficiaries read — event descriptions, announcements and sign-up
+                  Applies to what members read — event descriptions, announcements and sign-up
                   questions. Your own task boards are never changed.
                 </span>
               </span>
