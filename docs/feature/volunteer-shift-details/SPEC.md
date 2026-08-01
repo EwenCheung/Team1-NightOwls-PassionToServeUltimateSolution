@@ -16,7 +16,7 @@
 **Out — explicitly, so it isn't re-litigated**
 
 - **A per-task privacy flag.** Volunteers see every task on their event. See PLAN.md for why, and for the `is_private` design kept in reserve.
-- **The Kanban interface itself.** Volunteers get a checklist, not three drag-and-drop columns — they're on phones.
+- **The operator's board component.** Volunteers get their own three-column board (`VolunteerKanban.vue`) rather than a permission-flagged `KanbanBoard.vue`, so the operator board never grows role logic it has to carry through every future change.
 - **Editing task content.** No renaming, re-describing, deleting, or reordering. Claim and complete are the only writes.
 - **Assigning other people.** A volunteer can only ever assign a task to themselves.
 - **Un-claiming.** Once claimed, releasing a task is an operator action. Avoids claim/drop churn; revisit if it turns out to be needed.
@@ -132,7 +132,7 @@ Sections: event header (poster, title, subheader, status pill) → when/where �
 | Marking done | Optimistic — the task's status flips immediately, reverts with an error toast if the request fails (same pattern as `toggleNeedsHelp` in `KanbanBoard.vue`). |
 | Request fails | Error toast via `useToast`; modal stays open so the volunteer doesn't lose their place. |
 
-Completion is shown as a checkbox/toggle per task rather than drag-and-drop — the operator's board is a planning tool, the volunteer's list is a checklist, and they shouldn't be forced into the same interaction.
+Completion is by dragging a card between columns, the same gesture as the operator's board. Only the volunteer's own cards lift: the `:move` guard rejects the drag before it starts, so a locked card never appears to pick up and then snap back. The backend enforces the same rule independently, so a bypassed UI guard still fails with 403.
 
 ## AI behavior
 

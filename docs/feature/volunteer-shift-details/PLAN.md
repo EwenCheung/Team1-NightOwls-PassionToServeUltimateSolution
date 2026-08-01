@@ -56,7 +56,9 @@ The first version showed a volunteer only their own tasks plus ones flagged `nee
 
 The opt-in version was also worse on its own terms: it made "volunteers can't help" the default state and charged the operator a click per task to undo that — on a platform whose purpose is removing operator overhead.
 
-What differs between the roles is what you can **change**, not what you can see. Volunteers still only move tasks assigned to them and only claim tasks flagged `needs_help`. They also get a checklist rather than the Kanban itself, because they're on phones and three drag-and-drop columns is a laptop interaction.
+What differs between the roles is what you can **change**, not what you can see. Volunteers still only move tasks assigned to them and only claim tasks flagged `needs_help`.
+
+They get the same three-column board rather than a simplified checklist. A checklist was built first and rejected on review: the argument for it was that volunteers are on phones and can only tick things off, but plenty are on laptops, and dragging is how you say "I've started this" without inventing a second vocabulary for the same three states. The board is a separate component from the operator's, so the operator board never grows role-permission logic; the columns stack on phones.
 
 **Why there is no per-task privacy flag.** The counter-argument was that some tasks are sensitive. Mostly they aren't, and the ones that are usually aren't event logistics at all, so they'd never reach this board. The one category that genuinely survives is **tasks about people** — replacing a volunteer who keeps missing shifts, or raising lateness with someone: real work, event-scoped, and precisely what the person named shouldn't read.
 
