@@ -33,7 +33,11 @@
     </div>
 
     <div class="max-w-7xl mx-auto px-4 md:px-8 pt-8 pb-4">
-        <div v-if="!store.selectedEvent" class="text-center text-gray-500 mt-10">
+        <div v-if="loadingEvents" class="text-center text-gray-500 mt-10">
+            <LoadingScreen />
+        </div>
+
+        <div v-else-if="!store.selectedEvent" class="text-center text-gray-500 mt-10">
             You have no events created
         </div>
 
@@ -233,6 +237,7 @@
   const showConfirmModal = ref(false)
   const showDeleteEventModal = ref(false)
   const publishing = ref(false)
+  const loadingEvents = ref(true)
   const beneficiaryToDelete = ref(null)
   const queuedMessage = ref('')
   const queuedEventId = ref(null)
@@ -280,6 +285,7 @@
         store.setEvent(store.allEvents[0]);
       }
     } catch (e) { console.error('Error initializing OperatorEvents:', e); }
+    finally { loadingEvents.value = false; }
   })
 
   let suppressWatcher = false;
