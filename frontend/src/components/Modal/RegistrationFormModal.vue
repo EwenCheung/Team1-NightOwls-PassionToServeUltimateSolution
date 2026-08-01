@@ -133,7 +133,7 @@ const props = defineProps({
     default: ''
   },
   formId: {
-    type: String,
+    type: [String, Number],
     default: null
   },
   isUnregistering: {
