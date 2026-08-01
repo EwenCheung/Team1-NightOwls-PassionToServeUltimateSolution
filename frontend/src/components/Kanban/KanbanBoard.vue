@@ -65,6 +65,16 @@
       @toggle-needs-help="(val) => toggleNeedsHelp(activeTask, val)"
       @assign-volunteer="(selection) => assignTask(activeTask, selection)"
     />
+
+    <ConfirmUnregisterModal
+      :visible="showRegenerateConfirm"
+      title="Generate more tasks?"
+      :message="`This board already has <strong>${totalTasks}</strong> task${totalTasks === 1 ? '' : 's'}. Generating again <strong>adds to</strong> them rather than replacing them. Exact repeats are filtered out, but similar-sounding tasks can still slip through.`"
+      confirm-text="Generate more"
+      cancel-text="Cancel"
+      @confirm="confirmRegenerate"
+      @cancel="showRegenerateConfirm = false"
+    />
   </div>
 </template>
 
@@ -76,12 +86,13 @@ import { useToast } from '@/composables/useToast'
 import { useAuth } from '@/composables/useAuth'
 import TaskCard from './TaskCard.vue'
 import TaskDetailModal from './TaskDetailModal.vue'
+import ConfirmUnregisterModal from '@/components/Modal/ConfirmUnregisterModal.vue'
 
 const props = defineProps({
   eventId: { type: [Number, String], required: true }
 })
 
-const { showError, showSuccess } = useToast()
+const { showError, showSuccess, showInfo } = useToast()
 const { displayName: operatorDisplayName } = useAuth()
 
 const COLUMNS = [
@@ -95,6 +106,7 @@ const loading = ref(false)
 const newTaskTitle = ref('')
 const adding = ref(false)
 const generating = ref(false)
+const showRegenerateConfirm = ref(false)
 const volunteers = ref([])
 const activeTask = ref(null)
 
@@ -106,6 +118,10 @@ async function loadVolunteers() {
     console.error('Failed to load volunteers for assignment:', e)
   }
 }
+
+const totalTasks = computed(() =>
+  COLUMNS.reduce((n, col) => n + columns[col.status].length, 0)
+)
 
 const assignmentCounts = computed(() => {
   const counts = {}
@@ -156,11 +172,37 @@ async function addTask() {
   }
 }
 
-async function generateTasks() {
+// Generating on a board that already has tasks tops it up rather than
+// replacing it. The server drops exact repeats, but the model can still word
+// overlapping work differently enough to get through ("Set up laptops with
+// Figma installed" vs "Test Figma installation on laptops"), so the board
+// grows on every press. Confirming first turns an accidental double-press
+// into a deliberate one — and matches the repo rule that AI actions need
+// explicit human confirmation.
+function generateTasks() {
   if (generating.value) return
+  if (totalTasks.value > 0) {
+    showRegenerateConfirm.value = true
+    return
+  }
+  runGenerate()
+}
+
+function confirmRegenerate() {
+  showRegenerateConfirm.value = false
+  runGenerate()
+}
+
+async function runGenerate() {
   generating.value = true
   try {
     const created = await apiClient.post('/operator/tasks/generate', { event_id: props.eventId })
+    // The server drops suggestions that repeat what's already on the board, so
+    // a second press can legitimately come back with nothing to add.
+    if (!created?.length) {
+      showInfo('Nothing new to add — the board already covers this event')
+      return
+    }
     columns.todo.push(...created)
     showSuccess(`Added ${created.length} AI-generated task${created.length === 1 ? '' : 's'}`)
   } catch (e) {

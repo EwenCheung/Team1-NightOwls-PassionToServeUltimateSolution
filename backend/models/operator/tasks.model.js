@@ -2,6 +2,22 @@ import { sql } from '../../helpers/db.js';
 import { HttpError } from "../../helpers/HttpError.js";
 import { generateTasks as callAI } from "../../utils/generateTasks.js";
 
+// Arbitrary namespace for the two-key form of pg_advisory_xact_lock, so task
+// generation locks can't collide with an advisory lock taken anywhere else.
+const TASK_GEN_LOCK_CLASS = 4711;
+
+// Normalises a task title for duplicate detection. Case, surrounding and
+// internal whitespace runs, and trailing punctuation are all noise when
+// deciding "is this the same task?". Paraphrases ("Book venue" vs "Reserve the
+// hall") deliberately still count as different: a false negative costs the
+// operator one delete, a false positive silently swallows real work.
+const normaliseTitle = (t) =>
+  String(t ?? "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .replace(/[.!?,;:]+$/, "")
+    .trim();
+
 async function assertOwnsEvent(eventID, operatorID) {
   const event = await sql`
         SELECT operator_id FROM events
@@ -155,24 +171,65 @@ export const generateTasks = async (eventID, operatorID) => {
   const [event] = await sql`SELECT title, description, category FROM events WHERE event_id = ${eventID}`;
   if (!event) throw new HttpError(404, "No such event");
 
-  const drafts = await callAI({ title: event.title, description: event.description, category: event.category });
+  // Best-effort snapshot for the prompt, so a second press asks the model to
+  // fill gaps rather than restate the board. Authoritative de-duplication
+  // happens under the lock below — this read only improves the model's input.
+  const priorTitles = (
+    await sql`SELECT title FROM event_tasks WHERE event_id = ${eventID}`
+  ).map((r) => r.title);
+
+  const drafts = await callAI({
+    title: event.title,
+    description: event.description,
+    category: event.category,
+    existingTitles: priorTitles,
+  });
   if (drafts.length === 0) throw new HttpError(502, "AI didn't return any tasks — try again");
 
-  const [{ maxOrder }] = await sql`
-        SELECT COALESCE(MAX(sort_order), -1) AS "maxOrder"
-        FROM event_tasks
-        WHERE event_id = ${eventID} AND status = 'todo'`;
+  // Read-existing → filter → insert has to be atomic, otherwise two clicks
+  // racing each other (double-click, second tab, retry after a slow response)
+  // both read the same board and both insert a full set. The AI call is
+  // deliberately left outside the transaction: it can take 15s, and holding a
+  // pooled connection open that long is worse than the duplicate work two
+  // racing requests do before one of them gets filtered away here.
+  return sql.begin(async (tx) => {
+    await tx`SELECT pg_advisory_xact_lock(${TASK_GEN_LOCK_CLASS}, ${eventID})`;
 
-  const created = [];
-  for (let i = 0; i < drafts.length; i++) {
-    const { title, role, description } = drafts[i];
-    const [row] = await sql`
-          INSERT INTO event_tasks (event_id, title, description, role, sort_order)
-          VALUES (${eventID}, ${title}, ${description}, ${role}, ${maxOrder + 1 + i})
-          RETURNING *`;
-    created.push(row);
-  }
-  return created;
+    const existing = await tx`SELECT title FROM event_tasks WHERE event_id = ${eventID}`;
+    const seen = new Set(existing.map((r) => normaliseTitle(r.title)));
+
+    // Filters repeats of what's on the board and repeats within the model's
+    // own response.
+    const fresh = [];
+    for (const draft of drafts) {
+      const key = normaliseTitle(draft.title);
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      fresh.push(draft);
+    }
+
+    // An empty result here is a success, not a failure: it means everything
+    // the model suggested is already covered, which is exactly what pressing
+    // Generate a second time should do. The caller distinguishes this from a
+    // broken AI call (which threw above) by the empty array.
+    if (fresh.length === 0) return [];
+
+    const [{ maxOrder }] = await tx`
+          SELECT COALESCE(MAX(sort_order), -1) AS "maxOrder"
+          FROM event_tasks
+          WHERE event_id = ${eventID} AND status = 'todo'`;
+
+    const created = [];
+    for (let i = 0; i < fresh.length; i++) {
+      const { title, role, description } = fresh[i];
+      const [row] = await tx`
+            INSERT INTO event_tasks (event_id, title, description, role, sort_order)
+            VALUES (${eventID}, ${title}, ${description}, ${role}, ${maxOrder + 1 + i})
+            RETURNING *`;
+      created.push(row);
+    }
+    return created;
+  });
 };
 
 export const deleteTask = async (taskID, operatorID) => {
