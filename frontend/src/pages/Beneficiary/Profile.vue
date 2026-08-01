@@ -5,29 +5,26 @@
   <!-- Loading state -->
   <div
     v-if="loadingUser || loading"
-    class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 text-neutral-500"
+    class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 text-ink-soft"
   >
     <LoadingScreen />
   </div>
 
-  <!-- Auth Error -->
-  <div
-    v-else-if="authError"
-    class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 text-red-600"
-  >
-    {{ authError }}
-  </div>
-
-  <!-- Error -->
-  <div
-    v-else-if="errorMsg"
-    class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 text-red-600"
-  >
-    {{ errorMsg }}
+  <!-- Auth / load error -->
+  <div v-else-if="authError || errorMsg" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-10">
+    <StateBlock variant="error" title="We couldn't load your profile" :description="authError || errorMsg" />
   </div>
 
   <!-- Page content -->
   <div v-else class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+    <PageHero
+      eyebrow="Your account"
+      title="Profile &"
+      highlight="progress"
+      lede="Keep your details, interests and languages up to date so we can point you at the right events and courses."
+      accent="lime"
+      class="mt-4"
+    />
     <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-12">
       <!-- Sidebar -->
       <aside class="md:col-span-5 lg:col-span-5 md:sticky md:top-6 h-fit">
@@ -35,15 +32,15 @@
         <FlipCard :flipped="showQR" class="w-full h-auto" style="min-height: 500px">
           <template #default>
 
-            <section class="relative rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm h-full">
+            <section class="ps-card relative h-full p-5">
               <!-- QR button-->
                   <button
-                    class="absolute top-3 right-3 bg-white p-2 rounded-full shadow hover:bg-neutral-50 ring-1 ring-neutral-200 z-10"
+                    class="absolute top-3 right-3 bg-white p-2 rounded-full shadow hover:bg-canvas ring-1 ring-line/15 z-10"
                     aria-label="Show profile QR"
                     @click="showQR = true"
                   >
                     <!-- QR icon -->
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-neutral-700">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-ink-soft">
                       <rect x="3" y="3" width="6" height="6"></rect>
                       <rect x="15" y="3" width="6" height="6"></rect>
                       <rect x="3" y="15" width="6" height="6"></rect>
@@ -60,7 +57,7 @@
                     class="h-32 w-32 rounded-full object-cover"
                   />
                   <button
-                    class="absolute bottom-1 right-1 bg-white p-2 rounded-full shadow hover:bg-neutral-50 ring-1 ring-neutral-200"
+                    class="absolute bottom-1 right-1 bg-white p-2 rounded-full shadow hover:bg-canvas ring-1 ring-line/15"
                     aria-label="Change profile picture"
                     @click="showEdit = true"
                   >
@@ -68,7 +65,7 @@
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
                       fill="none" stroke="currentColor" stroke-width="2"
                       stroke-linecap="round" stroke-linejoin="round"
-                      class="w-4 h-4 text-neutral-700">
+                      class="w-4 h-4 text-ink-soft">
                       <path d="M12 20h9" />
                       <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>
                     </svg>
@@ -76,9 +73,9 @@
                 </div>
     
                 <div class="mt-3 text-center max-w-full">
-                  <p class="font-semibold text-neutral-900">{{ userData.name }}</p>
+                  <p class="font-semibold text-ink">{{ userData.name }}</p>
                   <p
-                    class="text-sm text-neutral-500 max-w-[220px] md:max-w-full truncate inline-block align-top"
+                    class="text-sm text-ink-soft max-w-[220px] md:max-w-full truncate inline-block align-top"
                     :title="userData.email"
                   >
                     {{ userData.email }}
@@ -98,7 +95,7 @@
                 @keydown.space.prevent="openPopup('events')"
                 aria-label="Open My Events"
               >
-                <dt class="text-xs text-neutral-500 whitespace-nowrap">Signed up</dt>
+                <dt class="text-xs text-ink-soft whitespace-nowrap">Signed up</dt>
                 <dd class="text-lg font-semibold">{{ counts.events }}</dd>
               </div>
 
@@ -112,7 +109,7 @@
                 @keydown.space.prevent="openPopup('faves')"
                 aria-label="Open Favourites"
               >
-                <dt class="text-xs text-neutral-500 whitespace-nowrap">Favourites</dt>
+                <dt class="text-xs text-ink-soft whitespace-nowrap">Favourites</dt>
                 <dd class="text-lg font-semibold">{{ counts.favourites }}</dd>
               </div>
 
@@ -126,7 +123,7 @@
                 @keydown.space.prevent="openPopup('follows')"
                 aria-label="Open Following"
               >
-                <dt class="text-xs text-neutral-500 whitespace-nowrap">Following</dt>
+                <dt class="text-xs text-ink-soft whitespace-nowrap">Following</dt>
                 <dd class="text-lg font-semibold">{{ counts.following }}</dd>
               </div>
             </dl>
@@ -138,7 +135,7 @@
                 <li class="md:hidden">
                   <button
                     type="button"
-                    class="w-full rounded-lg px-3 py-2 text-left hover:bg-neutral-50 flex items-center justify-between"
+                    class="w-full rounded-lg px-3 py-2 text-left hover:bg-canvas flex items-center justify-between"
                     @click="toggleBasics"
                     :aria-expanded="showBasics ? 'true' : 'false'"
                     aria-controls="basic-info-inline"
@@ -162,34 +159,34 @@
                     >
                       <div v-if="!editingBasics" class="space-y-3 text-sm">
                         <div class="grid grid-cols-3 gap-2">
-                          <span class="text-neutral-500">Name</span>
+                          <span class="text-ink-soft">Name</span>
                           <span class="col-span-2 break-words">{{ userData.name || '—' }}</span>
                         </div>
                         <div class="grid grid-cols-3 gap-2">
-                          <span class="text-neutral-500">Email</span>
+                          <span class="text-ink-soft">Email</span>
                           <span class="col-span-2 break-all">{{ userData.email || '—' }}</span>
                         </div>
                         <div class="grid grid-cols-3 gap-2">
-                          <span class="text-neutral-500">Telegram</span>
+                          <span class="text-ink-soft">Telegram</span>
                           <span class="col-span-2 break-words">{{ userData.telegram || '—' }}</span>
                         </div>
                         <div class="grid grid-cols-3 gap-2">
-                          <span class="text-neutral-500">Matric No.</span>
+                          <span class="text-ink-soft">Matric No.</span>
                           <span class="col-span-2 break-words">{{ userData.matri_number || '—' }}</span>
                         </div>
                         <div class="grid grid-cols-3 gap-2">
-                          <span class="text-neutral-500">Matric Year</span>
+                          <span class="text-ink-soft">Matric Year</span>
                           <span class="col-span-2 break-words">{{ userData.matri_year || '—' }}</span>
                         </div>
                         <div class="grid grid-cols-3 gap-2">
-                          <span class="text-neutral-500">Faculty</span>
+                          <span class="text-ink-soft">Faculty</span>
                           <span class="col-span-2 break-words">{{ userData.faculty || '—' }}</span>
                         </div>
     
                         <div class="pt-2 flex justify-end">
                           <button
                             type="button"
-                            class="rounded border bg-blue-100 text-blue-700 hover:bg-blue-200 text-sm px-3 py-1.5"
+                            class="rounded border bg-brand-tint text-brand hover:bg-brand-tint text-sm px-3 py-1.5"
                             @click="startInlineEdit"
                           >
                             Edit
@@ -210,14 +207,14 @@
                             <div class="mt-2 flex justify-end gap-2">
                               <button
                                 type="button"
-                                class="rounded-full border px-3 py-1.5 text-sm hover:bg-neutral-50"
+                                class="rounded-full border px-3 py-1.5 text-sm hover:bg-canvas"
                                 @click="cancelInlineEdit"
                               >
                                 Cancel
                               </button>
                               <button
                                 type="button"
-                                class="rounded-full bg-neutral-900 text-white text-sm px-3 py-1.5"
+                                class="rounded-full bg-ink text-white text-sm px-3 py-1.5"
                                 @click="save()"
                               >
                                 Save
@@ -233,7 +230,7 @@
                 <!-- My Events -> open popup -->
                 <li>
                   <a
-                    class="group block rounded-lg px-3 py-2 hover:bg-neutral-50 hover:cursor-pointer"
+                    class="group block rounded-lg px-3 py-2 hover:bg-canvas hover:cursor-pointer"
                     @click.prevent="openPopup('events')"
                   >
                     <div class="flex items-center justify-between">
@@ -245,7 +242,7 @@
                 <!-- Favourites -> open popup -->
                 <li>
                   <a
-                    class="group block rounded-lg px-3 py-2 hover:bg-neutral-50 hover:cursor-pointer"
+                    class="group block rounded-lg px-3 py-2 hover:bg-canvas hover:cursor-pointer"
                     @click.prevent="openPopup('faves')"
                   >
                     <div class="flex items-center justify-between">
@@ -257,7 +254,7 @@
                 <!-- Following -> open popup -->
                 <li>
                   <a
-                    class="group block rounded-lg px-3 py-2 hover:bg-neutral-50 hover:cursor-pointer"
+                    class="group block rounded-lg px-3 py-2 hover:bg-canvas hover:cursor-pointer"
                     @click.prevent="openPopup('follows')"
                   >
                     <div class="flex items-center justify-between">
@@ -284,11 +281,11 @@
         <Transition tag="div" name="fade" appear>
           <section
             id="basic-info"
-            class="hidden md:block mx-auto rounded-2xl border border-neutral-200 bg-white p-6 md:p-8 shadow-sm"
+            class="hidden md:block mx-auto rounded-2xl border border-line/15 bg-white p-6 md:p-8 shadow-sm"
           >
             <div class="mb-4">
-              <h2 class="text-base font-semibold text-neutral-900">Basic information</h2>
-              <p class="text-sm text-neutral-500">Update your profile details.</p>
+              <h2 class="text-base font-semibold text-ink">Basic information</h2>
+              <p class="text-sm text-ink-soft">Update your profile details.</p>
             </div>
             <ProfileDetails :items="userData" @save="onSaveBasics" />
           </section>
@@ -393,7 +390,9 @@ import { apiClient } from '@/utils/api';
 import { useAuth } from '@/composables/useAuth';
 import { useToast } from '@/composables/useToast';
 import { useModalScrollLock } from '@/composables/useModalScrollLock';
-import Header from '@/components/Header/Header.vue';
+import Header from '@/components/Header/Header.vue'
+import PageHero from '@/components/PageHero.vue'
+import StateBlock from '@/components/StateBlock.vue';
 import EditProfilePicture from '@/components/Modal/EditProfilePicture.vue';
 import ProfileDetails from '@/components/Card/ProfileDetails.vue';
 import LoadingScreen from '@/components/LoadingScreen.vue';

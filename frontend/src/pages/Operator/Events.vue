@@ -5,41 +5,37 @@
       <LoadingScreen />
     </div>
 
-    <div v-else-if="authError" class="mx-auto max-w-[1200px] px-8 mt-8 text-red-600">
-      {{ authError }}
-    </div>
-
-    <div v-else-if="errorMsg" class="mx-auto max-w-[1200px] px-8 mt-8 text-red-600">
-      {{ errorMsg }}
+    <div v-else-if="authError || errorMsg" class="mx-auto max-w-[1200px] px-8 mt-8">
+      <StateBlock variant="error" title="We couldn't load this event" :description="authError || errorMsg" />
     </div>
 
     <div v-else-if="notification.show"
           :class="[
-            'fixed px-4 py-3 rounded shadow flex flex-col z-50 w-80 max-w-[90%] top-20 left-1/2 -translate-x-1/2 lg:top-auto lg:left-auto lg:translate-x-0 lg:bottom-4 lg:right-4',
-            notification.type === 'success' ? 'bg-green-100 border border-green-400 text-green-800' : 'bg-red-100 border border-red-400 text-red-800'
+            'ps-card fixed flex flex-col z-50 w-80 max-w-[90%] px-4 py-3 top-20 left-1/2 -translate-x-1/2 lg:top-auto lg:left-auto lg:translate-x-0 lg:bottom-4 lg:right-4',
+            notification.type === 'success' ? '!bg-lime' : '!bg-coral'
           ]">
         <div class="flex items-center">
             <span class="flex-1">{{ notification.message }}</span>
             <button @click="closeNotification()"
-                    :class="['ml-4 font-bold', notification.type === 'success' ? 'text-green-800 hover:text-green-900' : 'text-red-800 hover:text-red-900']">
+                    class="ml-4 text-lg font-bold text-ink">
               &times;
             </button>
         </div>
-        <div :class="['w-full h-1 rounded mt-2 overflow-hidden', notification.type === 'success' ? 'bg-green-200' : 'bg-red-200']">
-            <div :class="['h-full transition-all duration-100 linear', notification.type === 'success' ? 'bg-green-600' : 'bg-red-600']"
+        <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-ink/15">
+            <div class="h-full bg-ink transition-all duration-100 linear"
                   :style="{ width: progressWidth + '%' }">
             </div>
         </div>
     </div>
 
     <div class="max-w-7xl mx-auto px-4 md:px-8 pt-8 pb-4">
-        <div v-if="loadingEvents" class="text-center text-gray-500 mt-10">
+        <div v-if="loadingEvents" class="text-center text-ink-soft mt-10">
             <LoadingScreen />
         </div>
 
-        <div v-else-if="!store.selectedEvent" class="text-center text-gray-500 mt-10">
-            You have no events created
-        </div>
+        <StateBlock v-else-if="!store.selectedEvent" class="mt-10"
+          title="No events yet"
+          description="Create your first event and the logistics board, sign-up list and volunteer roster all appear here." />
 
         <div v-else>
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
@@ -51,7 +47,7 @@
                     @click="publishEvent"
                     :disabled="publishing"
                     class="px-4 py-2 rounded-lg flex items-center justify-center gap-2 transition
-                           bg-purple-600 text-white hover:bg-purple-700 disabled:opacity-60 disabled:cursor-not-allowed">
+                           bg-brand text-white hover:bg-brand-deep disabled:opacity-60 disabled:cursor-not-allowed">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
                     </svg>
@@ -61,7 +57,7 @@
                     @click="unpublishEvent"
                     :disabled="publishing"
                     class="px-3 py-1.5 rounded-lg flex items-center justify-center gap-1.5 text-sm transition
-                           bg-white border border-gray-300 text-gray-500 hover:bg-gray-50 disabled:opacity-60 disabled:cursor-not-allowed">
+                           bg-white border border-line/20 text-ink-soft hover:bg-canvas disabled:opacity-60 disabled:cursor-not-allowed">
                     <span class="whitespace-nowrap">{{ publishing ? 'Unpublishing…' : 'Unpublish' }}</span>
                   </button>
                   <button @click="openEditForm"
@@ -69,8 +65,8 @@
                     :class="[
                       'px-4 py-2 rounded-lg flex items-center justify-center gap-2 transition',
                       hasEventStarted
-                        ? 'bg-gray-100 border border-gray-300 text-gray-400 cursor-not-allowed'
-                        : 'bg-white border border-purple-500 text-purple-600 hover:bg-purple-50'
+                        ? 'bg-canvas-deep border border-line/20 text-ink-soft cursor-not-allowed'
+                        : 'bg-white border border-brand text-brand hover:bg-brand-tint'
                     ]">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 20h9M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4 12.5-12.5z" />
@@ -82,8 +78,8 @@
                     :class="[
                       'px-4 py-2 rounded-lg flex items-center justify-center gap-2 transition',
                       hasEventStarted
-                        ? 'bg-gray-100 border border-gray-300 text-gray-400 cursor-not-allowed'
-                        : 'bg-white border border-red-500 text-red-600 hover:bg-red-50'
+                        ? 'bg-canvas-deep border border-line/20 text-ink-soft cursor-not-allowed'
+                        : 'bg-white border border-coral-deep text-coral-deep hover:bg-coral/10'
                     ]">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5-4h4m-4 0a1 1 0 00-1 1v1h6V4a1 1 0 00-1-1m-4 0h4" />
@@ -95,8 +91,8 @@
                     :class="[
                       'px-4 py-2 rounded-lg flex items-center justify-center gap-2 transition',
                       !beneficiaries || beneficiaries.length === 0
-                        ? 'bg-gray-100 border border-gray-300 text-gray-400 cursor-not-allowed'
-                        : 'bg-white border border-purple-500 text-purple-600 hover:bg-purple-50'
+                        ? 'bg-canvas-deep border border-line/20 text-ink-soft cursor-not-allowed'
+                        : 'bg-white border border-brand text-brand hover:bg-brand-tint'
                     ]">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -114,12 +110,12 @@
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
                 <section class="lg:col-span-9 space-y-6 animate-fade-in">
                     <ClubSummaryCard :event="eventWithPresentCount" />
-                    <div v-if="Array.isArray(beneficiaries) && beneficiaries.length === 0" class="text-gray-500 text-center lg:ml-50">
+                    <div v-if="Array.isArray(beneficiaries) && beneficiaries.length === 0" class="text-ink-soft text-center lg:ml-50">
                         No response yet
                     </div>
                     <RouterLink v-if="role === 'operator' && beneficiaries.length > 0"
                         :to="{ name: 'operatorattendance', query: { eventId: store.selectedEvent?.event_id } }"
-                        class="lg:hidden w-full h-12 bg-purple-500 shadow flex items-center justify-center text-white font-medium rounded-md hover:shadow-lg hover:bg-purple-600 transition-all duration-200"
+                        class="lg:hidden w-full h-12 bg-brand shadow flex items-center justify-center text-white font-medium rounded-md hover:shadow-lg hover:bg-brand transition-all duration-200"
                         :disabled="hasEventStarted">
                         Click to scan attendance
                     </RouterLink>
@@ -134,15 +130,15 @@
                           'hidden lg:flex relative -translate-y-2 w-40 aspect-square bg-white shadow-[0_0_15px_rgba(0,0,0,0.15)] flex-col items-center justify-center rounded-2xl transition-all duration-200',
                           hasEventEnded
                             ? 'opacity-50 cursor-not-allowed'
-                            : 'focus:outline-none focus:ring-2 focus:ring-purple-400 hover:scale-110 group'
+                            : 'focus:outline-none focus:ring-2 focus:ring-brand hover:scale-110 group'
                         ]">
-                        <div class="absolute top-0 left-0 w-6 h-6 border-t-4 border-l-4 border-purple-600 z-1"></div>
-                        <div class="absolute top-0 right-0 w-6 h-6 border-t-4 border-r-4 border-purple-600 z-1"></div>
-                        <div class="absolute bottom-0 left-0 w-6 h-6 border-b-4 border-l-4 border-purple-600 z-1"></div>
-                        <div class="absolute bottom-0 right-0 w-6 h-6 border-b-4 border-r-4 border-purple-600 z-1"></div>
-                        <div class="absolute inset-0 bg-purple-100/60 opacity-0 group-hover:opacity-100
+                        <div class="absolute top-0 left-0 w-6 h-6 border-t-4 border-l-4 border-brand z-1"></div>
+                        <div class="absolute top-0 right-0 w-6 h-6 border-t-4 border-r-4 border-brand z-1"></div>
+                        <div class="absolute bottom-0 left-0 w-6 h-6 border-b-4 border-l-4 border-brand z-1"></div>
+                        <div class="absolute bottom-0 right-0 w-6 h-6 border-b-4 border-r-4 border-brand z-1"></div>
+                        <div class="absolute inset-0 bg-brand-tint/60 opacity-0 group-hover:opacity-100
                                     transition-opacity duration-300 flex items-center justify-center">
-                            <span class="text-purple-600 font-medium text-center px-2 translate-y-4 group-hover:translate-y-0
+                            <span class="text-brand font-medium text-center px-2 translate-y-4 group-hover:translate-y-0
                             transition-transform duration-300">Click to scan attendance</span>
                         </div>
                     </component>
@@ -150,10 +146,10 @@
             </div>
 
             <div class="mt-1 animate-fade-in">
-                <div class="flex border-b border-gray-200 mb-4">
+                <div class="flex border-b border-line/15 mb-4">
                     <button v-for="tab in peopleTabs" :key="tab.key" @click="activeTab = tab.key"
                         :class="['px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors',
-                          activeTab === tab.key ? 'border-purple-600 text-purple-600' : 'border-transparent text-gray-500 hover:text-gray-700']">
+                          activeTab === tab.key ? 'border-brand text-brand' : 'border-transparent text-ink-soft hover:text-ink-soft']">
                         {{ tab.label }}
                     </button>
                 </div>
@@ -208,6 +204,8 @@
   import { useRoute } from 'vue-router'
 
   import Header from '@/components/Header/Header.vue'
+import PageHero from '@/components/PageHero.vue'
+import StateBlock from '@/components/StateBlock.vue'
   import ClubSelectEvent from '@/components/Button/ClubSelectEvent.vue'
   import ClubSummaryCard from '@/components/Card/ClubSummaryCard.vue'
   import ConfirmUnregisterModal from '@/components/Modal/ConfirmUnregisterModal.vue'

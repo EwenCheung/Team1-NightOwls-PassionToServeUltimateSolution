@@ -3,9 +3,9 @@
     <div class="flex flex-wrap gap-2 mb-2">
       <span v-for="(tag, i) in modelValue" :key="i"
         class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full"
-        :class="chipColor === 'blue' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700'">
+        :class="chipColor === 'blue' ? 'bg-brand-tint text-brand' : 'bg-brand-tint text-brand-deep'">
         {{ tag }}
-        <button type="button" @click="remove(i)" class="hover:text-red-500">×</button>
+        <button type="button" @click="remove(i)" class="hover:text-coral-deep">×</button>
       </span>
     </div>
 
@@ -13,7 +13,7 @@
       v-model="query"
       type="text"
       :placeholder="placeholder"
-      class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+      class="w-full border border-line/20 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
       @focus="focused = true"
       @blur="focused = false"
       @keydown.enter.prevent="commit"
@@ -21,9 +21,9 @@
     />
 
     <ul v-if="focused && filteredOptions.length"
-      class="absolute z-10 mt-1 w-full max-h-48 overflow-y-auto bg-white border border-gray-200 rounded-lg shadow-lg">
+      class="absolute z-10 mt-1 w-full max-h-48 overflow-y-auto bg-white border border-line/15 rounded-lg shadow-lg">
       <li v-for="opt in filteredOptions" :key="opt.value"
-        class="px-3 py-2 text-sm cursor-pointer hover:bg-purple-50"
+        class="px-3 py-2 text-sm cursor-pointer hover:bg-brand-tint"
         @mousedown.prevent="add(opt.value)">
         {{ opt.label }}
       </li>

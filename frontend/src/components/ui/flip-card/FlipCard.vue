@@ -19,7 +19,7 @@
       <div
         :class="
           cn(
-            'absolute inset-0 overflow-hidden rounded-2xl border bg-black/80 p-4 text-slate-200 [backface-visibility:hidden]',
+            'absolute inset-0 overflow-hidden rounded-2xl border bg-black/80 p-4 text-white [backface-visibility:hidden]',
             rotation[1],
           )
         "

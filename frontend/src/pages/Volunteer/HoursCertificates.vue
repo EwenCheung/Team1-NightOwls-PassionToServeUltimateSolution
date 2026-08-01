@@ -1,33 +1,33 @@
 <template>
-  <div class="min-h-screen bg-gray-50">
+  <div class="min-h-screen bg-canvas">
     <Header />
     <main class="max-w-3xl mx-auto px-4 py-8">
-      <h1 class="text-2xl font-bold text-gray-900 mb-1">Hours & Certificates</h1>
-      <p class="text-sm text-gray-500 mb-6">Your completed volunteer hours and issued certificates.</p>
+      <h1 class="text-2xl font-bold text-ink mb-1">Hours & Certificates</h1>
+      <p class="text-sm text-ink-soft mb-6">Your completed volunteer hours and issued certificates.</p>
 
       <div v-if="loading" class="flex justify-center py-20">
-        <div class="h-8 w-8 border-4 border-purple-500 border-t-transparent rounded-full animate-spin"></div>
+        <div class="h-8 w-8 border-4 border-brand border-t-transparent rounded-full animate-spin"></div>
       </div>
 
-      <div v-else-if="error" class="rounded-lg bg-red-50 border border-red-200 p-4 text-red-700 text-sm">{{ error }}</div>
+      <div v-else-if="error" class="rounded-lg bg-coral/10 border border-coral/30 p-4 text-coral-deep text-sm">{{ error }}</div>
 
       <template v-else>
         <!-- Summary cards -->
         <div class="grid grid-cols-2 gap-4 mb-8">
-          <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5 text-center">
-            <p class="text-3xl font-bold text-purple-700">{{ summary.total_shifts ?? 0 }}</p>
-            <p class="text-sm text-gray-500 mt-1">Completed Shifts</p>
+          <div class="bg-white rounded-xl border border-line/10 shadow-sm p-5 text-center">
+            <p class="text-3xl font-bold text-brand-deep">{{ summary.total_shifts ?? 0 }}</p>
+            <p class="text-sm text-ink-soft mt-1">Completed Shifts</p>
           </div>
-          <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5 text-center">
-            <p class="text-3xl font-bold text-purple-700">{{ summary.total_hours ?? 0 }}</p>
-            <p class="text-sm text-gray-500 mt-1">Total Hours</p>
+          <div class="bg-white rounded-xl border border-line/10 shadow-sm p-5 text-center">
+            <p class="text-3xl font-bold text-brand-deep">{{ summary.total_hours ?? 0 }}</p>
+            <p class="text-sm text-ink-soft mt-1">Total Hours</p>
           </div>
         </div>
 
         <!-- Certificates list -->
-        <h2 class="font-semibold text-gray-700 mb-3">Certificates</h2>
+        <h2 class="font-semibold text-ink-soft mb-3">Certificates</h2>
 
-        <div v-if="certificates.length === 0" class="text-center py-12 text-gray-400 text-sm">
+        <div v-if="certificates.length === 0" class="text-center py-12 text-ink-soft text-sm">
           No certificates yet. Complete a shift to earn one.
         </div>
 
@@ -35,10 +35,10 @@
           <div
             v-for="cert in certificates"
             :key="cert.certificate_id"
-            class="bg-white rounded-xl border border-gray-100 shadow-sm p-4 flex items-center gap-4"
+            class="bg-white rounded-xl border border-line/10 shadow-sm p-4 flex items-center gap-4"
           >
-            <div class="h-10 w-10 rounded-full bg-purple-100 flex items-center justify-center flex-shrink-0">
-              <svg class="h-5 w-5 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <div class="h-10 w-10 rounded-full bg-brand-tint flex items-center justify-center flex-shrink-0">
+              <svg class="h-5 w-5 text-brand" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0
                      3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946
@@ -49,16 +49,16 @@
               </svg>
             </div>
             <div class="flex-1 min-w-0">
-              <p class="font-medium text-gray-900 text-sm truncate">{{ cert.title ?? 'Volunteer Certificate' }}</p>
-              <p class="text-xs text-gray-400">{{ cert.operator_name }} · {{ formatDate(cert.issued_at) }}</p>
-              <p v-if="cert.hours" class="text-xs text-purple-600">{{ cert.hours }}h</p>
+              <p class="font-medium text-ink text-sm truncate">{{ cert.title ?? 'Volunteer Certificate' }}</p>
+              <p class="text-xs text-ink-soft">{{ cert.operator_name }} · {{ formatDate(cert.issued_at) }}</p>
+              <p v-if="cert.hours" class="text-xs text-brand">{{ cert.hours }}h</p>
             </div>
             <a
               v-if="cert.certificate_url"
               :href="cert.certificate_url"
               target="_blank"
               rel="noopener"
-              class="text-xs text-purple-600 hover:underline flex-shrink-0"
+              class="text-xs text-brand hover:underline flex-shrink-0"
             >Download</a>
           </div>
         </div>

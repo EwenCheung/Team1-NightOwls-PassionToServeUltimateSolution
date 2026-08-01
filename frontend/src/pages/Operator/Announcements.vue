@@ -4,34 +4,37 @@
     <LoadingScreen />
   </div>
 
-  <div v-else-if="authError" class="mx-auto max-w-[1200px] px-4 md:px-6 mt-8 text-red-600">
-    {{ authError }}
+  <div v-else-if="authError" class="mx-auto max-w-[1200px] px-4 md:px-6 mt-8">
+    <StateBlock variant="error" title="We couldn't load announcements" :description="authError" />
   </div>
 
-  <div v-else class="flex justify-center px-12 py-6">
+  <div v-else class="flex justify-center px-4 py-6 md:px-12">
     <div class="w-full max-w-7xl">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="text-xl">My Announcements</h3>
-
+      <PageHero
+        eyebrow="Operator"
+        title="Announcements"
+        lede="Post updates once and reach the right audience — no more re-typing the same message into three different threads."
+        accent="sun"
+      >
+        <template #actions>
         <button
           @click="createAnnouncement"
-          class="bg-purple-600 text-white p-3 md:px-4 md:py-2 md:rounded-lg rounded-full shadow-md md:shadow-none flex items-center justify-center md:gap-2 hover:bg-purple-700 transition"
+          class="ps-btn ps-btn-primary"
         >
           <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 md:h-4 md:w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
           </svg>
-          <span class="hidden md:inline">New Announcement</span>
+          <span>New Announcement</span>
         </button>
-      </div>
-      <div class="mb-2">
-        <span v-if="events.length > 0">
-          <p class="text-sm font-light">Showing {{events.length}} out of {{ totalResults }} announcements — Page {{ currentPage }} of {{totalPages}}</p>
-        </span>
-      </div>
+        </template>
+      </PageHero>
+      <p v-if="events.length > 0" class="ps-eyebrow mb-4">
+        Showing {{ events.length }} of {{ totalResults }} — page {{ currentPage }} of {{ totalPages }}
+      </p>
 
       <div v-if="events.length === 0" class="text-center py-16">
-        <p class="text-gray-500 text-lg">No announcements created yet</p>
-        <p class="text-gray-400 text-sm mt-2">Click "New Announcement" to create your first announcement</p>
+        <p class="text-ink-soft text-lg">No announcements created yet</p>
+        <p class="text-ink-soft text-sm mt-2">Click "New Announcement" to create your first announcement</p>
       </div>
 
       <TransitionGroup tag="div" name="fade" appear>
@@ -58,7 +61,7 @@
       <div class="mt-6 flex items-center justify-center gap-2">
         <button class="px-3 py-1 rounded border disabled:opacity-40" :disabled="currentPage === 1" @click="currentPage--">Prev</button>
         <button v-for="p in totalPages" :key="p" class="px-3 py-1 rounded border"
-          :class="p === currentPage ? 'bg-purple-600 text-white border-purple-600' : 'bg-white border-gray-300 text-gray-700'"
+          :class="p === currentPage ? 'bg-brand text-white border-brand' : 'bg-white border-line/20 text-ink-soft'"
           @click="goTo(p)">{{ p }}</button>
         <button class="px-3 py-1 rounded border disabled:opacity-40" :disabled="currentPage === totalPages" @click="currentPage++">Next</button>
       </div>
@@ -85,10 +88,10 @@
     <div class="absolute inset-0 bg-black/50"></div>
     <div class="relative bg-white rounded-lg shadow-xl p-6 max-w-md mx-4" @click.stop>
       <h3 class="text-lg font-semibold mb-2">Delete Announcement</h3>
-      <p class="text-gray-600 mb-6">Are you sure you want to delete "{{ announcementToDelete?.title }}"? This action cannot be undone.</p>
+      <p class="text-ink-soft mb-6">Are you sure you want to delete "{{ announcementToDelete?.title }}"? This action cannot be undone.</p>
       <div class="flex gap-3 justify-end">
-        <button @click="cancelDelete" class="px-4 py-2 border border-gray-300 rounded-md hover:bg-gray-50">Cancel</button>
-        <button @click="deleteAnnouncement" class="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700">Delete</button>
+        <button @click="cancelDelete" class="px-4 py-2 border border-line/20 rounded-md hover:bg-canvas">Cancel</button>
+        <button @click="deleteAnnouncement" class="px-4 py-2 bg-coral-deep text-white rounded-md hover:bg-coral-deep">Delete</button>
       </div>
     </div>
   </div>
@@ -108,7 +111,9 @@
 
 <script setup>
 import AnnouncementCard from '@/components/Card/AnnouncementCard.vue';
-import Header from '@/components/Header/Header.vue';
+import Header from '@/components/Header/Header.vue'
+import PageHero from '@/components/PageHero.vue'
+import StateBlock from '@/components/StateBlock.vue';
 import AnnouncementForm from '@/components/Modal/AnnouncementForm.vue';
 import LoadingScreen from '@/components/LoadingScreen.vue';
 import { ref, watch, onMounted, onBeforeUnmount, computed } from 'vue';

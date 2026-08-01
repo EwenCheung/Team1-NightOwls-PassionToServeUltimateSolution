@@ -1,69 +1,69 @@
 <template>
-  <div class="min-h-screen bg-gray-50">
+  <div class="min-h-screen bg-canvas">
     <Header />
     <main class="max-w-2xl mx-auto px-4 py-8">
-      <h1 class="text-2xl font-bold text-gray-900 mb-1">My Profile</h1>
-      <p class="text-sm text-gray-500 mb-6">Update your information, skills, and availability.</p>
+      <h1 class="text-2xl font-bold text-ink mb-1">My Profile</h1>
+      <p class="text-sm text-ink-soft mb-6">Update your information, skills, and availability.</p>
 
       <div v-if="loading" class="flex justify-center py-20">
-        <div class="h-8 w-8 border-4 border-purple-500 border-t-transparent rounded-full animate-spin"></div>
+        <div class="h-8 w-8 border-4 border-brand border-t-transparent rounded-full animate-spin"></div>
       </div>
 
-      <div v-else-if="loadError" class="rounded-lg bg-red-50 border border-red-200 p-4 text-red-700 text-sm">{{ loadError }}</div>
+      <div v-else-if="loadError" class="rounded-lg bg-coral/10 border border-coral/30 p-4 text-coral-deep text-sm">{{ loadError }}</div>
 
       <form v-else @submit.prevent="save" class="space-y-6">
         <!-- Avatar -->
         <div class="flex items-center gap-4">
           <img :src="profile.picture || defaultAvatar" class="h-16 w-16 rounded-full object-cover border" />
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Profile Photo</label>
-            <input type="file" accept="image/*" @change="onFile" class="text-sm text-gray-500" />
+            <label class="block text-sm font-medium text-ink-soft mb-1">Profile Photo</label>
+            <input type="file" accept="image/*" @change="onFile" class="text-sm text-ink-soft" />
           </div>
         </div>
 
         <!-- Name -->
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+          <label class="block text-sm font-medium text-ink-soft mb-1">Full Name</label>
           <input v-model="form.name" type="text" placeholder="Your name"
-            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
+            class="w-full border border-line/20 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" />
         </div>
 
         <!-- Email -->
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Email (optional)</label>
+          <label class="block text-sm font-medium text-ink-soft mb-1">Email (optional)</label>
           <input v-model="form.email" type="email" placeholder="you@example.com"
-            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
+            class="w-full border border-line/20 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" />
         </div>
 
         <!-- Background + AI skill suggestions -->
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">About you (optional)</label>
-          <p class="text-xs text-gray-400 mb-2">e.g. "I'm a CS student at NUS" — AI can suggest skills from this</p>
+          <label class="block text-sm font-medium text-ink-soft mb-1">About you (optional)</label>
+          <p class="text-xs text-ink-soft mb-2">e.g. "I'm a CS student at NUS" — AI can suggest skills from this</p>
           <textarea
             v-model="form.background"
             rows="2"
             placeholder="Tell us a bit about yourself…"
-            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+            class="w-full border border-line/20 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
           ></textarea>
           <button
             type="button"
             :disabled="!form.background.trim() || suggesting"
             @click="suggestSkills"
-            class="mt-2 text-sm font-medium text-purple-600 hover:text-purple-700 disabled:opacity-40 disabled:cursor-not-allowed"
+            class="mt-2 text-sm font-medium text-brand hover:text-brand-deep disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {{ suggesting ? 'Thinking…' : '✨ Suggest Skills' }}
           </button>
-          <p v-if="suggestError" class="text-red-500 text-xs mt-1">{{ suggestError }}</p>
+          <p v-if="suggestError" class="text-coral-deep text-xs mt-1">{{ suggestError }}</p>
 
           <div v-if="suggestedSkills.length" class="mt-3">
-            <p class="text-xs font-medium text-gray-500 mb-1">AI Suggested — click to add</p>
+            <p class="text-xs font-medium text-ink-soft mb-1">AI Suggested — click to add</p>
             <div class="flex flex-wrap gap-2">
               <button
                 v-for="skill in suggestedSkills"
                 :key="skill"
                 type="button"
                 @click="acceptSuggestion(skill)"
-                class="text-xs px-2 py-0.5 rounded-full border border-dashed border-purple-300 text-purple-600 hover:bg-purple-50"
+                class="text-xs px-2 py-0.5 rounded-full border border-dashed border-brand text-brand hover:bg-brand-tint"
               >
                 + {{ skill }}
               </button>
@@ -73,35 +73,35 @@
 
         <!-- Skills -->
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Skills</label>
+          <label class="block text-sm font-medium text-ink-soft mb-1">Skills</label>
           <TagCombobox v-model="form.skills" :options="VOLUNTEER_SKILL_OPTIONS" placeholder="e.g. First Aid" chip-color="purple" />
         </div>
 
         <!-- Languages -->
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Languages</label>
+          <label class="block text-sm font-medium text-ink-soft mb-1">Languages</label>
           <TagCombobox v-model="form.languages" :options="SPOKEN_LANGUAGE_OPTIONS" placeholder="e.g. English" chip-color="blue" />
         </div>
 
         <!-- Availability -->
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-2">Availability</label>
+          <label class="block text-sm font-medium text-ink-soft mb-2">Availability</label>
           <div class="grid grid-cols-3 gap-2">
             <label v-for="slot in availabilitySlots" :key="slot.key"
               class="flex items-center gap-2 text-sm cursor-pointer">
               <input type="checkbox" v-model="form.availability[slot.key]"
-                class="h-4 w-4 rounded border-gray-300 text-purple-600 focus:ring-purple-500" />
+                class="h-4 w-4 rounded border-line/20 text-brand focus:ring-brand" />
               {{ slot.label }}
             </label>
           </div>
         </div>
 
         <!-- Error / success -->
-        <p v-if="saveError" class="text-red-500 text-sm">{{ saveError }}</p>
-        <p v-if="saved" class="text-green-600 text-sm">Profile saved!</p>
+        <p v-if="saveError" class="text-coral-deep text-sm">{{ saveError }}</p>
+        <p v-if="saved" class="text-lime-deep text-sm">Profile saved!</p>
 
         <button type="submit" :disabled="saving"
-          class="w-full rounded-lg bg-purple-600 text-white py-2.5 font-medium hover:bg-purple-700 disabled:opacity-50">
+          class="w-full rounded-lg bg-brand text-white py-2.5 font-medium hover:bg-brand-deep disabled:opacity-50">
           {{ saving ? 'Saving…' : 'Save Profile' }}
         </button>
       </form>

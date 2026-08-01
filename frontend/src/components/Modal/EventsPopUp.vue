@@ -13,7 +13,7 @@
         <div class="relative w-full md:w-[1200px] max-h-[92dvh] md:max-h-[85vh]" @click.stop>
             <div class="bg-white rounded-t-2xl md:rounded-2xl shadow-xl flex flex-col min-h-0 max-h-[92dvh] md:max-h-[85vh] overflow-hidden">
             <!-- header -->
-            <div class="px-4 py-3 md:px-4 border-b border-neutral-200 flex items-center gap-2 shrink-0">
+            <div class="px-4 py-3 md:px-4 border-b border-line/15 flex items-center gap-2 shrink-0">
                 <h3 :id="titleId" class="text-base md:text-lg font-semibold flex-1 truncate">{{ title }}</h3>
                 <button class="p-2 -mr-2" @click="close" aria-label="Close">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 md:w-6 md:h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -33,12 +33,12 @@
                         v-model="localQuery"
                         type="search"
                         placeholder="Search events…"
-                        class="w-full rounded-lg border border-neutral-300 px-3 py-2 pr-9  hover:border-purple-400 focus-within:border-purple-400 focus-within:outline-none focus-within:ring-1 focus-within:ring-purple-400 transition-shadow duration-200"
+                        class="w-full rounded-lg border border-line/20 px-3 py-2 pr-9  hover:border-brand focus-within:border-brand focus-within:outline-none focus-within:ring-1 focus-within:ring-brand transition-shadow duration-200"
                         @input="$emit('search', localQuery)"
                     />
                     <svg
                         xmlns="http://www.w3.org/2000/svg"
-                        class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400"
+                        class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-soft"
                         fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"
                     >
                         <path stroke-linecap="round" stroke-linejoin="round"
@@ -49,14 +49,14 @@
                 <!-- skeleton -->
                 <div v-if="loading" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                     <div v-for="i in 6" :key="'skeleton-'+i" class="animate-pulse">
-                    <div class="aspect-[4/3] rounded-3xl bg-neutral-100"></div>
-                    <div class="mt-2 h-3 w-3/4 rounded bg-neutral-100"></div>
-                    <div class="mt-1 h-3 w-1/2 rounded bg-neutral-100"></div>
+                    <div class="aspect-[4/3] rounded-3xl bg-canvas-deep"></div>
+                    <div class="mt-2 h-3 w-3/4 rounded bg-canvas-deep"></div>
+                    <div class="mt-1 h-3 w-1/2 rounded bg-canvas-deep"></div>
                     </div>
                 </div>
 
                 <!-- empty -->
-                <div v-else-if="!filteredItems.length" class="text-center text-neutral-500 py-10">
+                <div v-else-if="!filteredItems.length" class="text-center text-ink-soft py-10">
                     No events found.
                 </div>
 

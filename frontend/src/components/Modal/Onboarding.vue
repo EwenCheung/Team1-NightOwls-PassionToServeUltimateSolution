@@ -5,31 +5,31 @@
         <transition name="fade" mode="out-in">
           <div :key="pageNum" :class="pageNum >= 2 && pageNum <= 4 ? 'min-h-[480px]' : ''">
             <div v-if="pageNum === 1" class="px-8 py-6">
-              <div class="font-bold text-3xl mb-4 text-center text-purple-600">Welcome!</div>
-              <p class="text-gray-600 text-sm mb-6 mt-6">
+              <div class="font-bold text-3xl mb-4 text-center text-brand">Welcome!</div>
+              <p class="text-ink-soft text-sm mb-6 mt-6">
                 Your all-in-one space to discover, join, and keep track of events. Build your profile to stay connected with what's happening.
               </p>
             </div>
 
             <div v-else-if="pageNum === 2" class="px-8 py-6">
-              <div class="font-bold text-3xl mb-4 text-center text-purple-600">
+              <div class="font-bold text-3xl mb-4 text-center text-brand">
                 Complete your profile
               </div>
 
-              <p class="text-gray-600 text-sm mb-6">
+              <p class="text-ink-soft text-sm mb-6">
                 This information helps operators validate your attendance for events.
               </p>
 
               <form class="space-y-4">
                 <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-1">Name</label>
-                  <div class="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-600">
+                  <label class="block text-sm font-medium text-ink-soft mb-1">Name</label>
+                  <div class="w-full rounded-lg border border-line/15 bg-canvas px-3 py-2 text-sm text-ink-soft">
                     {{ displayName }}
                   </div>
                 </div>
 
                 <div>
-                  <label for="phone" class="block text-sm font-medium text-gray-700 mb-1">
+                  <label for="phone" class="block text-sm font-medium text-ink-soft mb-1">
                     Phone Number
                   </label>
                   <input
@@ -37,35 +37,35 @@
                     v-model="form.phone"
                     id="phone"
                     placeholder="+65 1234 5678"
-                    :class="['w-full rounded-lg border hover:border-purple-400 px-3 py-2 focus:ring-2 focus:ring-purple-600 focus:outline-none text-sm', errors.phone ? 'border-red-500' : 'border-gray-300']"
+                    :class="['w-full rounded-lg border hover:border-brand px-3 py-2 focus:ring-2 focus:ring-brand focus:outline-none text-sm', errors.phone ? 'border-coral-deep' : 'border-line/20']"
                   />
-                  <p v-if="errors.phone" class="text-red-600 text-xs mt-1">{{ errors.phone }}</p>
+                  <p v-if="errors.phone" class="text-coral-deep text-xs mt-1">{{ errors.phone }}</p>
                 </div>
 
                 <div>
-                  <label for="picture" class="block text-sm font-medium text-gray-700 mb-1">
-                    Profile Photo <span class="text-gray-400 font-normal">(optional)</span>
+                  <label for="picture" class="block text-sm font-medium text-ink-soft mb-1">
+                    Profile Photo <span class="text-ink-soft font-normal">(optional)</span>
                   </label>
                   <input
                     type="file"
                     accept="image/*"
                     id="picture"
                     @change="onPictureChange"
-                    class="w-full text-sm text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-purple-100 file:text-purple-700 hover:file:bg-purple-200"
+                    class="w-full text-sm text-ink-soft file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-brand-tint file:text-brand-deep hover:file:bg-brand-tint"
                   />
                 </div>
               </form>
             </div>
 
             <div v-else-if="pageNum === 3" class="px-8 py-6 flex flex-col justify-center">
-              <div class="font-bold text-3xl mb-4 text-center text-purple-600">Almost there!</div>
-              <p class="text-gray-600 text-center text-sm mb-2">
+              <div class="font-bold text-3xl mb-4 text-center text-brand">Almost there!</div>
+              <p class="text-ink-soft text-center text-sm mb-2">
                 Choose what you're interested in!
               </p>
-              <p v-if="errors.interests" class="text-red-600 text-xs text-center mb-4">{{ errors.interests }}</p>
+              <p v-if="errors.interests" class="text-coral-deep text-xs text-center mb-4">{{ errors.interests }}</p>
 
               <div class="mb-6">
-                <p class="text-xs font-semibold text-gray-500 uppercase mb-2">Courses</p>
+                <p class="text-xs font-semibold text-ink-soft uppercase mb-2">Courses</p>
                 <div class="flex flex-wrap gap-3">
                   <CBD
                     v-for="track in courseTracks"
@@ -78,7 +78,7 @@
               </div>
 
               <div>
-                <p class="text-xs font-semibold text-gray-500 uppercase mb-2">Activities</p>
+                <p class="text-xs font-semibold text-ink-soft uppercase mb-2">Activities</p>
                 <div class="flex flex-wrap gap-3">
                   <CBD
                     v-for="tag in activityTags"
@@ -92,10 +92,10 @@
             </div>
 
             <div v-else-if="pageNum === 4" class="px-8 py-6">
-              <div class="font-bold text-3xl mb-4 text-center text-purple-600">Your goals</div>
+              <div class="font-bold text-3xl mb-4 text-center text-brand">Your goals</div>
 
               <div class="mb-5">
-                <label for="learning_goal" class="block text-sm font-medium text-gray-700 mb-1">
+                <label for="learning_goal" class="block text-sm font-medium text-ink-soft mb-1">
                   What do you want to learn?
                 </label>
                 <textarea
@@ -103,25 +103,25 @@
                   id="learning_goal"
                   rows="3"
                   placeholder="e.g. I want to learn basic computer skills to apply for jobs online"
-                  :class="['w-full rounded-lg border hover:border-purple-400 px-3 py-2 focus:ring-2 focus:ring-purple-600 focus:outline-none text-sm resize-none', errors.learning_goal ? 'border-red-500' : 'border-gray-300']"
+                  :class="['w-full rounded-lg border hover:border-brand px-3 py-2 focus:ring-2 focus:ring-brand focus:outline-none text-sm resize-none', errors.learning_goal ? 'border-coral-deep' : 'border-line/20']"
                 />
-                <p v-if="errors.learning_goal" class="text-red-600 text-xs mt-1">{{ errors.learning_goal }}</p>
+                <p v-if="errors.learning_goal" class="text-coral-deep text-xs mt-1">{{ errors.learning_goal }}</p>
               </div>
 
               <div v-if="selectedInterests.length">
-                <p class="block text-sm font-medium text-gray-700 mb-1">
-                  What do you already know? <span class="text-gray-400 font-normal">(optional)</span>
+                <p class="block text-sm font-medium text-ink-soft mb-1">
+                  What do you already know? <span class="text-ink-soft font-normal">(optional)</span>
                 </p>
                 <div class="space-y-3">
                   <div v-for="track in interestedTracks" :key="track.value">
-                    <p class="text-xs text-gray-600 mb-1">{{ track.label }}</p>
+                    <p class="text-xs text-ink-soft mb-1">{{ track.label }}</p>
                     <div class="flex flex-wrap gap-2">
                       <button
                         v-for="level in skillLevels"
                         :key="level.value"
                         type="button"
                         @click="setKnowledgeLevel(track.value, level.value)"
-                        :class="['text-xs rounded-full border px-3 py-1', form.starting_knowledge[track.value] === level.value ? 'bg-purple-500 text-white border-purple-500' : 'border-gray-300 text-gray-600 hover:border-purple-400']"
+                        :class="['text-xs rounded-full border px-3 py-1', form.starting_knowledge[track.value] === level.value ? 'bg-brand text-white border-brand' : 'border-line/20 text-ink-soft hover:border-brand']"
                       >
                         {{ level.label }}
                       </button>
@@ -132,11 +132,11 @@
             </div>
 
             <div v-else-if="pageNum === 5" class="px-8 py-6">
-              <div class="font-bold text-3xl mb-4 text-center text-purple-600">You're all set!</div>
-              <p class="text-gray-600 text-center text-sm mb-4">
+              <div class="font-bold text-3xl mb-4 text-center text-brand">You're all set!</div>
+              <p class="text-ink-soft text-center text-sm mb-4">
                 Welcome aboard! Start exploring events and make the most of your experience.
               </p>
-              <div v-if="generalError" class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded text-sm text-center">
+              <div v-if="generalError" class="bg-coral/10 border border-coral/30 text-coral-deep px-4 py-3 rounded text-sm text-center">
                 {{ generalError }}
               </div>
             </div>
@@ -146,7 +146,7 @@
         <div v-if="pageNum === 1" class="flex justify-center px-5 mt-2">
           <button
             @click="nextPage"
-            class="bg-purple-500 hover:bg-purple-700 text-white font-bold py-2 px-6 rounded mb-5"
+            class="bg-brand hover:bg-brand-deep text-white font-bold py-2 px-6 rounded mb-5"
           >
             Start
           </button>
@@ -156,7 +156,7 @@
           <button
             @click="nextPage"
             :disabled="loading"
-            class="bg-purple-500 hover:bg-purple-700 text-white font-bold py-2 px-6 rounded mb-5 disabled:bg-purple-300 disabled:cursor-not-allowed">
+            class="bg-brand hover:bg-brand-deep text-white font-bold py-2 px-6 rounded mb-5 disabled:bg-brand disabled:cursor-not-allowed">
             {{ loading ? 'Submitting...' : 'Finish' }}
           </button>
         </div>
@@ -164,7 +164,7 @@
         <div v-else class="flex justify-between items-center px-5 mt-2">
           <button
             @click="previousPage"
-            class="bg-purple-500 hover:bg-purple-700 text-white font-bold py-1 px-3 rounded mb-5 disabled:bg-purple-200 disabled:cursor-default"
+            class="bg-brand hover:bg-brand-deep text-white font-bold py-1 px-3 rounded mb-5 disabled:bg-brand-tint disabled:cursor-default"
             :disabled="pageNum===2"
           >
             Back
@@ -176,14 +176,14 @@
               :key="page"
               @click="navigateToPage(page + 1)"
               class="w-2.5 h-2.5 rounded-full transition-all duration-300 cursor-pointer"
-              :class="pageNum === page + 1 ? 'bg-purple-600 w-8' : 'bg-purple-300 hover:bg-purple-400'"
+              :class="pageNum === page + 1 ? 'bg-brand w-8' : 'bg-brand hover:bg-brand'"
               :aria-label="`Go to page ${page + 1}`"
             />
           </div>
 
           <button
             @click="nextPage"
-            class="bg-purple-500 hover:bg-purple-700 text-white font-bold py-1 px-3 rounded mb-5"
+            class="bg-brand hover:bg-brand-deep text-white font-bold py-1 px-3 rounded mb-5"
           >
             Next
           </button>

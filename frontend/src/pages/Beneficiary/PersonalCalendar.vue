@@ -3,26 +3,33 @@
 
   <div
     v-if="loadingUser"
-    class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 text-neutral-500"
+    class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 text-ink-soft"
   >
     <LoadingScreen />
   </div>
 
   <div
     v-else-if="authError"
-    class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 text-red-600"
+    class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 text-coral-deep"
   >
     {{ authError }}
   </div>
 
   <div
     v-else-if="errorMsg"
-    class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 text-red-600"
+    class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 text-coral-deep"
   >
     {{ errorMsg }}
   </div>
 
   <div class="px-2 pt-6 sm:px-6 lg:px-40">
+    <PageHero
+      eyebrow="Calendar"
+      title="Your"
+      highlight="schedule"
+      lede="Only the events you've signed up for, so you know exactly where to be."
+      accent="lime"
+    />
     <PageTabs :tabs="calendarTabs" />
   </div>
 
@@ -47,7 +54,7 @@
     z-index="z-[60]"
   >
     <div v-if="selectedEvent">
-      <div class="space-y-2 text-sm text-gray-700 text-justify leading-relaxed break-words">
+      <div class="space-y-2 text-sm text-ink-soft text-justify leading-relaxed break-words">
         <div><strong>Description:</strong> {{ selectedEvent.description }}</div>
         <div><strong>Start:</strong> {{ formatDate(selectedEvent.startDate) }} {{ selectedEvent.startTime }}</div>
         <div><strong>End:</strong> {{ formatDate(selectedEvent.endDate) }} {{ selectedEvent.endTime }}</div>
@@ -64,7 +71,7 @@
       @click.stop>
         <div class="flex items-center justify-between mb-4">
           <h2 class="text-xl font-bold">Events on {{ formatDate(openDayDate) }}</h2>
-          <button @click="openDayDate = null" class="text-gray-500 hover:text-black">
+          <button @click="openDayDate = null" class="text-ink-soft hover:text-black">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -76,12 +83,12 @@
             :key="event.id"
             class="p-3 rounded cursor-pointer hover:scale-101 flex items-center justify-between"
             @click="openEventDetails(event)"
-            :class="colorMap[event.color] || 'bg-purple-100'"
+            :class="colorMap[event.color] || 'bg-brand-tint'"
           >
             <div class="flex items-center space-x-2">
               <span
                 class="w-2 h-2 rounded-full flex-shrink-0"
-                :class="colorMap[event.color] || 'bg-purple-300'"
+                :class="colorMap[event.color] || 'bg-brand'"
               />
               <div>
                 <p class="font-medium">{{ event.startTime }} - {{ event.endTime }} | {{ event.title }}</p>
@@ -115,6 +122,7 @@ import { useToast } from "@/composables/useToast";
 import { useModalScrollLock } from "@/composables/useModalScrollLock";
 import Calendar from "@/components/Calendar/Calendar.vue";
 import Header from "@/components/Header/Header.vue";
+import PageHero from "@/components/PageHero.vue";
 import CalendarModal from "@/components/Modal/CalendarModal.vue";
 import LoadingScreen from "@/components/LoadingScreen.vue";
 import ConfirmUnregisterModal from "@/components/Modal/ConfirmUnregisterModal.vue";
@@ -161,9 +169,9 @@ function handleCancel() {
 }
 
 const colorMap = {
-  event: "bg-pink-100",
-  official_event: "bg-blue-100",
-  unofficial_event: "bg-purple-100",
+  event: "bg-coral/15",
+  official_event: "bg-brand-tint",
+  unofficial_event: "bg-brand-tint",
 };
 
 const selectedEvent = ref(null);

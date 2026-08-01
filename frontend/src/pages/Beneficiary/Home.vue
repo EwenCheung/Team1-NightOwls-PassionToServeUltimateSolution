@@ -4,34 +4,48 @@
     <LoadingScreen />
   </div>
 
-  <div v-else-if="authError" class="mx-auto max-w-[1200px] px-4 md:px-6 mt-8 text-red-600">
-    {{ authError }}
-  </div>
-
-  <div v-else-if="errorMsg" class="mx-auto max-w-[1200px] px-4 md:px-6 mt-8 text-red-600">
-    {{ errorMsg }}
+  <div v-else-if="authError || errorMsg" class="mx-auto max-w-[1200px] px-4 md:px-6 mt-8">
+    <StateBlock variant="error" title="We couldn't load your events" :description="authError || errorMsg">
+      <button class="ps-btn ps-btn-primary" @click="loadEvents()">Try again</button>
+    </StateBlock>
   </div>
 
   <section v-else class="mx-auto max-w-[1200px] px-4 md:px-6 mt-4">
-    <!-- Continue Learning -->
-    <RouterLink
-      v-if="continueLearning"
-      :to="`/courses/${continueLearning.course_id}`"
-      class="mt-8 mb-2 flex items-center justify-between gap-4 rounded-xl border border-purple-200 bg-purple-50 px-5 py-4 hover:bg-purple-100 transition-colors"
+    <PageHero
+      :eyebrow="$t('nav.home')"
+      title="What's on"
+      highlight="near you"
+      lede="Browse everything Passion to Serve is running — wellness sessions, item distributions and skills classes. Sign up in a couple of taps."
+      accent="lime"
     >
-      <div>
-        <p class="text-xs font-medium text-purple-600 uppercase tracking-wide">{{ $t('home.continueLearning') }}</p>
-        <p class="text-sm font-semibold text-gray-900 mt-0.5">{{ continueLearning.title }}</p>
-      </div>
-      <span class="shrink-0 rounded-lg bg-purple-600 text-white text-sm font-medium px-4 py-2">{{ $t('home.continue') }}</span>
-    </RouterLink>
+      <template #actions>
+        <!-- Continue Learning is promoted into the hero: it is the single
+             highest-value action for a returning beneficiary, and it used to
+             sit in a banner that scrolled away above the fold. -->
+        <RouterLink
+          v-if="continueLearning"
+          :to="`/courses/${continueLearning.course_id}`"
+          class="ps-card ps-hover-lift group flex max-w-xs items-center gap-4 !rounded-2xl p-4"
+        >
+          <span class="min-w-0">
+            <span class="ps-eyebrow text-teal-deep">{{ $t('home.continueLearning') }}</span>
+            <span class="mt-1 block truncate text-sm font-bold text-ink">{{ continueLearning.title }}</span>
+          </span>
+          <span class="ps-btn-circle shrink-0" aria-hidden="true">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14M13 6l6 6-6 6"/>
+            </svg>
+          </span>
+        </RouterLink>
+      </template>
+    </PageHero>
 
     <!-- Filter -->
-    <FilterCard class="mt-8 mb-6" v-model="filters" :tags="ALL_INTEREST_TAGS" :showFollowed="false"/>
+    <FilterCard class="mb-6" v-model="filters" :tags="ALL_INTEREST_TAGS" :showFollowed="false"/>
 
-    <span v-if="hasFilters && events.length > 0">
-      <p class="mb-5 font-light text-sm"> Showing {{ events.length }} out of {{ totalEvents }} results — Page {{ currentPage }} of {{totalPages}} </p> 
-    </span>
+    <p v-if="hasFilters && events.length > 0" class="ps-eyebrow mb-5">
+      Showing {{ events.length }} of {{ totalEvents }} — page {{ currentPage }} of {{ totalPages }}
+    </p>
 
     <!-- Cards grid -->
     <div 
@@ -109,10 +123,18 @@
     </Transition>
     <Onboarding v-if="showOnboarding" @close="showOnboarding = false" />
 
+    <!-- Empty state -->
+    <StateBlock
+      v-if="!showLoading && events.length === 0"
+      class="mt-6"
+      title="No events match your filters"
+      description="Try widening the date range, or clearing a few interest tags to see everything that's coming up."
+    />
+
     <!-- Pagination controls -->
-    <div class="flex items-center justify-center gap-2 mt-6 mb-6">
+    <nav v-if="totalPages > 1" class="mt-8 mb-6 flex flex-wrap items-center justify-center gap-2" aria-label="Pagination">
       <button
-        class="px-3 py-1 rounded border disabled:opacity-50"
+        class="ps-btn ps-btn-ghost"
         :disabled="currentPage === 1"
         @click="currentPage--"
       >
@@ -123,27 +145,21 @@
         v-for="p in totalPages"
         :key="p"
         @click="currentPage = p"
-        :class="[
-          'px-3 py-1 rounded border',
-          currentPage === p ? 'bg-purple-600 text-white border-purple-600' : ''
-        ]"
+        class="ps-btn !min-w-11 !px-3"
+        :class="currentPage === p ? 'ps-btn-lime' : 'ps-btn-ghost'"
+        :aria-current="currentPage === p ? 'page' : undefined"
       >
         {{ p }}
       </button>
 
       <button
-        class="px-3 py-1 rounded border disabled:opacity-50"
+        class="ps-btn ps-btn-ghost"
         :disabled="currentPage === totalPages || totalPages === 0"
         @click="currentPage++"
       >
         Next
       </button>
-    </div>
-
-    <!-- Empty state -->
-    <p v-if="events.length === 0" class="text-center text-gray-500 mt-6">
-      No events match your filters.
-    </p>
+    </nav>
     <!-- CBD Confetti Effect -->
     <CbdEffects 
       v-if="showConfetti && confettiCbd" 
@@ -163,6 +179,8 @@ import { isProfileComplete } from '@/composables/useProfileCompletion'
 import { ALL_INTEREST_TAGS } from '@/constants/interests'
 
 import Header from '@/components/Header/Header.vue'
+import PageHero from '@/components/PageHero.vue'
+import StateBlock from '@/components/StateBlock.vue'
 import EventCard from '@/components/Card/EventCard.vue'
 import FilterCard from '@/components/Card/FilterCard.vue'
 import LoadingScreen from '@/components/LoadingScreen.vue'

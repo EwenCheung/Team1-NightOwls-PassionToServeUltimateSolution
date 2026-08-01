@@ -4,8 +4,7 @@
 
     <!-- PANEL -->
     <div
-        class="relative mx-auto w-[min(94vw,1040px)] rounded-xl bg-white shadow-xl
-                dark:bg-gray-900 dark:text-gray-100 overflow-hidden max-h-[90vh] overflow-y-auto p-2"
+        class="relative mx-auto w-[min(94vw,1040px)] rounded-xl bg-white shadow-xl overflow-hidden max-h-[90vh] overflow-y-auto p-2"
         role="dialog" aria-modal="true"
         @click.stop
     >
@@ -34,8 +33,8 @@
                 <div class="relative">
                     <select
                         v-model="selectedEventTitle"
-                        class="w-full rounded-md border px-3 py-2 focus:outline-none focus:ring-1 focus:ring-purple-400 border-gray-300
-                        hover:border-purple-400 focus:border-purple-400 cursor-pointer transition-shadow duration-200 appearance-none"
+                        class="w-full rounded-md border px-3 py-2 focus:outline-none focus:ring-1 focus:ring-brand border-line/20
+                        hover:border-brand focus:border-brand cursor-pointer transition-shadow duration-200 appearance-none"
                         aria-label="Select event"
                     >
                         <option disabled value="">Select event</option>
@@ -48,21 +47,21 @@
                         </option>
                     </select>
                     <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 pt-1">
-                        <svg class="h-5 w-5 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
+                        <svg class="h-5 w-5 text-ink-soft" viewBox="0 0 20 20" fill="currentColor">
                         <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
                         </svg>
                     </div>
                 </div>
 
-                <div v-if="selectedEventObj" class="text-[11px] text-gray-500 mt-1">
+                <div v-if="selectedEventObj" class="text-[11px] text-ink-soft mt-1">
                 Organiser:
-                <span class="font-medium text-gray-700 dark:text-gray-300">
+                <span class="font-medium text-ink-soft">
                     {{ selectedEventObj.organizer || '—' }}
                 </span>
                 </div>
             </div>
 
-        <div class="mt-4 block md:hidden relative h-56 rounded-md overflow-hidden bg-gray-100 dark:bg-gray-800 m-6">
+        <div class="mt-4 block md:hidden relative h-56 rounded-md overflow-hidden bg-canvas-deep m-6">
             <img
                 v-if="selectedEventTitle"
                 :src="displayImage"
@@ -70,7 +69,7 @@
                 class="absolute inset-0 h-full w-full object-cover"
             />
             <div v-else class="absolute inset-0 grid place-items-center text-center">
-                <div class="space-y-1 text-gray-600 dark:text-gray-300">
+                <div class="space-y-1 text-ink-soft">
                     <p class="text-sm font-medium">Select an event to preview its image</p>
                     <p class="text-xs">Image will appear once you choose an event</p>
                 </div>
@@ -87,11 +86,11 @@
             :class="[
                 'text-base border rounded-md py-2 px-3 w-full focus:outline-none focus:ring-1 transition-shadow duration-200 mb-1',
                 title_counter >= MAX_TITLE_LENGTH
-                    ? 'border-red-500 focus:border-red-500 focus:ring-red-500 hover:border-red-600'
-                    : 'border-gray-300 hover:border-purple-400 focus:border-purple-400 focus:ring-purple-400'
+                    ? 'border-coral-deep focus:border-coral-deep focus:ring-coral-deep hover:border-coral-deep'
+                    : 'border-line/20 hover:border-brand focus:border-brand focus:ring-brand'
             ]"
         /><br/>
-        <span :class="title_counter >= MAX_TITLE_LENGTH ? 'text-xs text-red-500 font-semibold' : 'text-xs text-gray-500'">
+        <span :class="title_counter >= MAX_TITLE_LENGTH ? 'text-xs text-coral-deep font-semibold' : 'text-xs text-ink-soft'">
             {{ title_counter }}/{{ MAX_TITLE_LENGTH }} Characters
         </span>
         </div>
@@ -106,11 +105,11 @@
             :class="[
                 'w-full h-full min-h-[180px] rounded-md border p-3 resize-none focus:outline-none focus:ring-1 transition-shadow duration-200',
                 desc_counter >= MAX_DESC_LENGTH
-                    ? 'border-red-500 focus:border-red-500 focus:ring-red-500 hover:border-red-600'
-                    : 'border-gray-300 hover:border-purple-400 focus:border-purple-400 focus:ring-purple-400'
+                    ? 'border-coral-deep focus:border-coral-deep focus:ring-coral-deep hover:border-coral-deep'
+                    : 'border-line/20 hover:border-brand focus:border-brand focus:ring-brand'
             ]"
         />
-        <span :class="desc_counter >= MAX_DESC_LENGTH ? 'text-xs text-red-500 font-semibold block mt-1' : 'text-xs text-gray-500 block mt-1'">
+        <span :class="desc_counter >= MAX_DESC_LENGTH ? 'text-xs text-coral-deep font-semibold block mt-1' : 'text-xs text-ink-soft block mt-1'">
             {{ desc_counter }}/{{ MAX_DESC_LENGTH }} Characters
         </span>
         </div>
@@ -123,9 +122,9 @@
                 <button
                 ref="audienceBtnRef"
                 type="button"
-                class="w-full rounded-md border px-3 py-2 text-sm bg-white text-gray-900 border-gray-300 dark:bg-gray-800 dark:text-gray-100 dark:border-gray-700 flex items-center justify-between gap-2
-                hover:border-purple-400 focus:border-purple-400
-                focus:outline-none focus:ring-1 focus:ring-purple-400 cursor-pointer transition-shadow duration-200 min-w-[140px]
+                class="w-full rounded-md border px-3 py-2 text-sm bg-white text-ink border-line/20 flex items-center justify-between gap-2
+                hover:border-brand focus:border-brand
+                focus:outline-none focus:ring-1 focus:ring-brand cursor-pointer transition-shadow duration-200 min-w-[140px]
                 "
                 @click="toggleAudience"
                 aria-haspopup="listbox"
@@ -141,7 +140,7 @@
                 <ul
                 v-if="audienceOpen"
                 ref="audienceListRef"
-                class="absolute bottom-full mb-1 z-50 w-full rounded-md border bg-white dark:bg-gray-800 dark:border-gray-700 shadow-lg overflow-hidden"
+                class="absolute bottom-full mb-1 z-50 w-full rounded-md border bg-white shadow-lg overflow-hidden"
                 role="listbox"
                 >
                 <li
@@ -149,7 +148,7 @@
                     :key="opt"
                     :class="[
                     'px-3 py-2 text-sm cursor-pointer flex items-center justify-between',
-                    i === audienceActiveIndex ? 'bg-gray-100 dark:bg-gray-700' : '',
+                    i === audienceActiveIndex ? 'bg-canvas-deep' : '',
                     audience === opt ? 'font-semibold' : ''
                     ]"
                     role="option"
@@ -170,8 +169,8 @@
                 <button
                 ref="statusBtnRef"
                 type="button"
-                class="hover:border-purple-400 focus:border-purple-400 border-gray-300
-                        focus:outline-none focus:ring-1 focus:ring-purple-400 transition-shadow duration-200 min-w-[140px]"
+                class="hover:border-brand focus:border-brand border-line/20
+                        focus:outline-none focus:ring-1 focus:ring-brand transition-shadow duration-200 min-w-[140px]"
                 :class="statusBtnClasses + ' w-full'"
                 @click="toggleStatus"
                 aria-haspopup="listbox"
@@ -187,7 +186,7 @@
                 <ul
                 v-if="statusOpen"
                 ref="statusListRef"
-                class="absolute bottom-full mb-1 z-50 w-full rounded-md border bg-white dark:bg-gray-800 dark:border-gray-700 shadow-lg overflow-hidden"
+                class="absolute bottom-full mb-1 z-50 w-full rounded-md border bg-white shadow-lg overflow-hidden"
                 role="listbox"
                 >
                 <li
@@ -195,7 +194,7 @@
                     :key="opt"
                     :class="[
                     'px-3 py-2 text-sm cursor-pointer flex items-center justify-between',
-                    i === statusActiveIndex ? 'bg-gray-100 dark:bg-gray-700' : '',
+                    i === statusActiveIndex ? 'bg-canvas-deep' : '',
                     status === opt ? 'font-semibold' : ''
                     ]"
                     role="option"
@@ -208,10 +207,10 @@
                     <span
                         class="inline-block h-3 w-3 rounded-full"
                         :class="{
-                        'bg-red-600': opt === 'cancelled',
-                        'bg-amber-600': opt === 'rescheduled',
-                        'bg-purple-600': opt === 'update',
-                        'bg-green-600': opt === 'new_event'
+                        'bg-coral-deep': opt === 'cancelled',
+                        'bg-sun-deep': opt === 'rescheduled',
+                        'bg-brand': opt === 'update',
+                        'bg-lime-deep': opt === 'new_event'
                         }"
                     />
                     {{ statusLabels[opt] || opt }}
@@ -227,7 +226,7 @@
             <button
             type="submit"
             :disabled="!canPost"
-            class="w-full md:w-full lg:w-auto px-4 py-2 rounded-md bg-purple-600 text-white hover:bg-purple-700
+            class="w-full md:w-full lg:w-auto px-4 py-2 rounded-md bg-brand text-white hover:bg-brand-deep
                     disabled:opacity-30 disabled:cursor-not-allowed"
             @click="submit"
             >
@@ -238,7 +237,7 @@
     </div>
 
     <!-- IMAGE PANEL (hidden on <md) -->
-    <div class="order-2 md:order-1 relative bg-gray-100 dark:bg-gray-800 md:h-full h-64 hidden md:block">
+    <div class="order-2 md:order-1 relative bg-canvas-deep md:h-full h-64 hidden md:block">
         <img
         v-if="selectedEventTitle"
         :src="displayImage"
@@ -246,7 +245,7 @@
         class="absolute inset-0 h-full w-full object-cover"
         />
         <div v-else class="absolute inset-0 grid place-items-center text-center p-6">
-        <div class="space-y-1 text-gray-600 dark:text-gray-300">
+        <div class="space-y-1 text-ink-soft">
             <p class="text-sm font-medium">Select an event to preview its image</p>
             <p class="text-xs">Image will appear once you choose an event</p>
         </div>
@@ -323,14 +322,14 @@ const statusListRef = ref(null)
 const statusActiveIndex = ref(-1)
 
 const statusColorMap = {
-    cancelled:   'bg-red-600 text-white border-red-600',
-    rescheduled: 'bg-amber-600 text-white border-amber-600',
-    update:      'bg-purple-500 text-white border-purple-400',
-    new_event: 'bg-green-600 text-white border-green-600',
+    cancelled:   'bg-coral-deep text-white border-coral-deep',
+    rescheduled: 'bg-sun-deep text-white border-amber-600',
+    update:      'bg-brand text-white border-brand',
+    new_event: 'bg-lime-deep text-white border-line',
 }
 const statusBtnClasses = computed(() => {
     const base = 'rounded-md border px-3 py-2 text-sm transition-colors flex items-center justify-between gap-2'
-    const neutral = 'bg-white text-gray-900 border-gray-300 dark:bg-gray-800 dark:text-gray-100 dark:border-gray-700'
+    const neutral = 'bg-white text-ink border-line/20'
     return `${base} ${status.value ? statusColorMap[status.value] : neutral}`
 })
 

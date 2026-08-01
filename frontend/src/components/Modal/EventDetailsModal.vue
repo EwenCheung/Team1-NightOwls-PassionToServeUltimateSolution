@@ -11,14 +11,14 @@
         >
           <!-- Poster + close (non-scrolling header) -->
           <div class="relative shrink-0">
-            <div class="w-full h-40 sm:h-56 md:h-64 bg-neutral-100 flex items-center justify-center text-neutral-400">
+            <div class="w-full h-40 sm:h-56 md:h-64 bg-canvas-deep flex items-center justify-center text-ink-soft">
               <img v-if="event?.poster" :src="event.poster" class="w-full h-full object-cover" alt="" />
               <span v-else>event poster</span>
             </div>
 
             <button
               class="absolute top-3 right-3 sm:top-4 sm:right-4 bg-white rounded-full shadow flex items-center justify-center
-                      w-9 h-9 hover:bg-gray-100 transition"
+                      w-9 h-9 hover:bg-canvas-deep transition"
               aria-label="Close"
               @click="handleClose"
             >
@@ -29,7 +29,7 @@
                    stroke-width="2"
                    stroke-linecap="round"
                    stroke-linejoin="round"
-                   class="w-4 h-4 text-gray-700">
+                   class="w-4 h-4 text-ink-soft">
                 <path d="M6 6l12 12M6 18L18 6" />
               </svg>
             </button>
@@ -37,7 +37,7 @@
             <!-- Registered chip -->
             <span
               v-if="event?.registered"
-              class="absolute top-3 left-3 px-3 py-1 rounded-md text-xs font-medium bg-purple-600 text-neutral-100"
+              class="absolute top-3 left-3 px-3 py-1 rounded-md text-xs font-medium bg-brand text-white"
             >
               Registered
             </span>
@@ -50,17 +50,17 @@
                 <!-- Title row with fav -->
                 <div class="flex items-start justify-between gap-3 fade-in-scoll">
                   <div>
-                    <h2 class="text-2xl font-semibold leading-tight text-neutral-900">
+                    <h2 class="text-2xl font-semibold leading-tight text-ink">
                       {{ event?.title }}
                     </h2>
-                    <p class="text-neutral-500 mt-1">
+                    <p class="text-ink-soft mt-1">
                       {{ event?.subheader }}
                     </p>
                   </div>
 
                   <!-- Fave button -->
                   <button
-                    class="shrink-0 p-2 rounded-full hover:bg-neutral-100 leading-none"
+                    class="shrink-0 p-2 rounded-full hover:bg-canvas-deep leading-none"
                     :aria-pressed="!!event?.isFavorite"
                     aria-label="Toggle favourite"
                     @click="$emit('toggle-fav')"
@@ -74,7 +74,7 @@
                         stroke-width="1.5"
                         stroke-linecap="round"
                         stroke-linejoin="round"
-                        class="w-6 h-6 text-neutral-300 inline-block align-middle"
+                        class="w-6 h-6 text-ink-soft inline-block align-middle"
                         preserveAspectRatio="xMidYMid meet">
                       <path d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"/>
                     </svg>
@@ -84,7 +84,7 @@
                         xmlns="http://www.w3.org/2000/svg"
                         viewBox="0 0 24 24"
                         fill="currentColor"
-                        class="w-6 h-6 text-rose-500 inline-block align-middle"
+                        class="w-6 h-6 text-coral-deep inline-block align-middle"
                         preserveAspectRatio="xMidYMid meet">
                       <path d="M12.001 4.529c2.349-3.532 8.999-2.037 8.999 3.72 0 5.151-5.4 8.86-8.242 10.513a1.5 1.5 0 0 1-1.514 0C8.402 17.109 3 13.4 3 8.249c0-5.756 6.651-7.251 9.001-3.72z"/>
                     </svg>
@@ -92,12 +92,12 @@
                 </div>
 
                 <!-- Meta list -->
-                <ul class="mt-4 space-y-2 text-neutral-700 text-sm fade-in-scroll">
+                <ul class="mt-4 space-y-2 text-ink-soft text-sm fade-in-scroll">
                   <!-- Date -->
                   <li class="flex items-center gap-2">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none"
                         viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"
-                        class="w-4 h-4 text-neutral-500">
+                        class="w-4 h-4 text-ink-soft">
                       <path stroke-linecap="round" stroke-linejoin="round"
                             d="M6.75 3v2.25M17.25 3v2.25M3 8.25h18M4.5 21h15A1.5 1.5 0 0021 19.5v-11.25A1.5 1.5 0 0019.5 6.75H4.5A1.5 1.5 0 003 8.25v11.25A1.5 1.5 0 004.5 21z" />
                     </svg>
@@ -108,7 +108,7 @@
                   <li class="flex items-center gap-2">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none"
                         viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"
-                        class="w-4 h-4 text-neutral-500">
+                        class="w-4 h-4 text-ink-soft">
                       <path stroke-linecap="round" stroke-linejoin="round"
                             d="M12 6v6l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
@@ -125,7 +125,7 @@
                       stroke-width="1.5"
                       stroke-linecap="round"
                       stroke-linejoin="round"
-                      class="w-4 h-4 text-neutral-500 flex-shrink-0 inline-block align-middle"
+                      class="w-4 h-4 text-ink-soft flex-shrink-0 inline-block align-middle"
                       preserveAspectRatio="xMidYMid meet">
                       <path d="M19.5 10.5c0 7.5-7.5 10.5-7.5 10.5S4.5 18 4.5 10.5a7.5 7.5 0 1 1 15 0z"/>
                       <circle cx="12" cy="10.5" r="2.25"/>
@@ -138,7 +138,7 @@
                     <div class="flex items-center gap-2">
                       <svg xmlns="http://www.w3.org/2000/svg" fill="none"
                            viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"
-                           class="w-4 h-4 text-neutral-500">
+                           class="w-4 h-4 text-ink-soft">
                         <path stroke-linecap="round" stroke-linejoin="round"
                               d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14.75a8.25 8.25 0 00-8.25 8.25h16.5a8.25 8.25 0 00-8.25-8.25z" />
                       </svg>
@@ -153,7 +153,7 @@
                   </li>
 
                   <li class="flex items-center gap-2">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-ink-soft" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M17 20h5v-2a3 3 0 00-3-3h-2M9 20H4v-2a3 3 0 013-3h2m6-4a4 4 0 100-8 4 4 0 000 8zm-6 0a4 4 0 100-8 4 4 0 000 8z" />
                     </svg>
@@ -168,11 +168,11 @@
               <div class="md:col-span-12 px-6 pb-6 fade-in-scroll">
                 <h3 class="mt-4 mb-2 font-semibold">About this event</h3>
                 <!-- Let the overall middle area scroll; remove inner fixed height -->
-                <div class="pr-2 text-neutral-700 text-sm leading-relaxed">
+                <div class="pr-2 text-ink-soft text-sm leading-relaxed">
                   <p v-if="event?.description" class="whitespace-pre-line">
                     {{ event.description }}
                   </p>
-                  <p v-else class="text-neutral-400">No description provided.</p>
+                  <p v-else class="text-ink-soft">No description provided.</p>
                 </div>
 
                 <!-- Tag + tiny member avatar -->

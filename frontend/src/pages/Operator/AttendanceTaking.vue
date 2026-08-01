@@ -5,11 +5,11 @@
     <LoadingScreen />
   </div>
 
-  <div v-else-if="authError" class="max-w-7xl mx-auto px-4 mt-8 text-red-600">
+  <div v-else-if="authError" class="max-w-7xl mx-auto px-4 mt-8 text-coral-deep">
     {{ authError }}
   </div>
 
-  <div v-else-if="errorMsg" class="max-w-7xl mx-auto px-4 mt-8 text-red-600">
+  <div v-else-if="errorMsg" class="max-w-7xl mx-auto px-4 mt-8 text-coral-deep">
     {{ errorMsg }}
   </div>
 
@@ -17,7 +17,7 @@
     <div class="max-w-7xl mx-auto px-4 mt-4">
     <RouterLink v-if="role === 'operator'"
       :to="{ name: 'operatorevents' }"
-      class="flex items-center gap-2 text-purple-600 font-semibold hover:text-purple-800 transition active:text-purple-950">
+      class="flex items-center gap-2 text-brand font-semibold hover:text-brand-deep transition active:text-brand-deep">
       ← Back to My Events
     </RouterLink>
   </div>
@@ -31,13 +31,13 @@
         </div>
 
         <div class="flex items-center mt-3">
-          <button v-if="canFlip" @click="flipCamera" class="px-3 py-2 border rounded-md bg-white hover:bg-gray-50">Flip</button>
-          <div class="text-gray-600 text-sm ml-auto">{{ currentDateTime }}</div>
+          <button v-if="canFlip" @click="flipCamera" class="px-3 py-2 border rounded-md bg-white hover:bg-canvas">Flip</button>
+          <div class="text-ink-soft text-sm ml-auto">{{ currentDateTime }}</div>
         </div>
       </section>
 
       <section class="bg-white p-4 rounded-lg shadow-md">
-        <h1 class="text-3xl font-bold mb-2 text-center text-purple-600">{{ store.selectedEvent?.title || 'Attendance' }}</h1>
+        <h1 class="ps-display mb-2 text-center text-[clamp(1.75rem,5vw,2.75rem)]">{{ store.selectedEvent?.title || 'Attendance' }}</h1>
         <div class="overflow-x-auto">
           <table class="w-full table-auto border-collapse">
             <thead>
@@ -50,12 +50,12 @@
                 <td v-for="value in [row.id, row.name, row.time]" :key="value" class="py-2 text-sm md:text-base">{{ value }}</td>
                 <td class="py-2">
                     <div class="flex justify-center items-center h-full">
-                        <button @click="deleteRecord(row.id)" class="text-gray-600 hover:text-gray-800 font-bold">✕</button>
+                        <button @click="deleteRecord(row.id)" class="text-ink-soft hover:text-ink font-bold">✕</button>
                     </div>
                 </td>
               </tr>
               <tr v-if="scanned.length === 0">
-                <td colspan="3" class="py-4 text-center text-gray-500">No scans yet</td>
+                <td colspan="3" class="py-4 text-center text-ink-soft">No scans yet</td>
               </tr>
             </tbody>
           </table>

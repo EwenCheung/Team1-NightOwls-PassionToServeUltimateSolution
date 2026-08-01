@@ -1,9 +1,9 @@
 <template>
   <div>
-    <div v-if="loading" class="text-center text-gray-500 py-8">Loading tasks…</div>
+    <div v-if="loading" class="text-center text-ink-soft py-8">Loading tasks…</div>
 
     <div v-else class="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <div v-for="col in COLUMNS" :key="col.status" class="bg-gray-50 rounded-xl p-3">
+      <div v-for="col in COLUMNS" :key="col.status" class="bg-canvas rounded-xl p-3">
         <h3 :class="['font-semibold mb-3', col.headerClass]">{{ col.label }}</h3>
 
         <div v-if="col.status === 'todo'" class="space-y-2 mb-3">
@@ -12,20 +12,20 @@
               v-model="newTaskTitle"
               @keydown.enter="addTask"
               placeholder="Add a task…"
-              class="flex-1 min-w-0 border border-gray-300 rounded-lg px-2 py-1 text-sm focus:outline-none focus:border-purple-400"
+              class="flex-1 min-w-0 border border-line/20 rounded-lg px-2 py-1 text-sm focus:outline-none focus:border-brand"
             />
             <button
               @click="addTask"
               :disabled="!newTaskTitle.trim() || adding"
-              class="px-3 py-1 rounded-lg bg-purple-600 text-white text-sm hover:bg-purple-700 disabled:opacity-50"
+              class="px-3 py-1 rounded-lg bg-brand text-white text-sm hover:bg-brand-deep disabled:opacity-50"
             >Add</button>
           </div>
           <button
             @click="generateTasks"
             :disabled="generating"
-            class="w-full text-xs px-3 py-1.5 rounded-lg border border-purple-300 text-purple-700 hover:bg-purple-50 disabled:opacity-50 flex items-center justify-center gap-1.5"
+            class="w-full text-xs px-3 py-1.5 rounded-lg border border-brand text-brand-deep hover:bg-brand-tint disabled:opacity-50 flex items-center justify-center gap-1.5"
           >
-            <span v-if="generating" class="h-3 w-3 border-2 border-purple-400 border-t-transparent rounded-full animate-spin"></span>
+            <span v-if="generating" class="h-3 w-3 border-2 border-brand border-t-transparent rounded-full animate-spin"></span>
             {{ generating ? 'Generating…' : 'Generate tasks with AI' }}
           </button>
         </div>
@@ -51,7 +51,7 @@
           </template>
         </draggable>
 
-        <p v-if="columns[col.status].length === 0" class="text-xs text-gray-400 text-center mt-2">No tasks</p>
+        <p v-if="columns[col.status].length === 0" class="text-xs text-ink-soft text-center mt-2">No tasks</p>
       </div>
     </div>
 
@@ -85,9 +85,9 @@ const { showError, showSuccess } = useToast()
 const { displayName: operatorDisplayName } = useAuth()
 
 const COLUMNS = [
-  { status: 'todo', label: 'To Do', headerClass: 'text-red-600' },
-  { status: 'in_progress', label: 'In Progress', headerClass: 'text-orange-500' },
-  { status: 'done', label: 'Done', headerClass: 'text-green-600' },
+  { status: 'todo', label: 'To Do', headerClass: 'text-coral-deep' },
+  { status: 'in_progress', label: 'In Progress', headerClass: 'text-sun-deep' },
+  { status: 'done', label: 'Done', headerClass: 'text-lime-deep' },
 ]
 
 const columns = reactive({ todo: [], in_progress: [], done: [] })

@@ -18,7 +18,7 @@
 
     <div class="p-4">
       <div class="flex flex-col sm:flex-row gap-4">
-        <div class="w-[120px] h-[120px] md:w-[178px] md:h-[178px] bg-gray-100 overflow-hidden flex-shrink-0">
+        <div class="w-[120px] h-[120px] md:w-[178px] md:h-[178px] bg-canvas-deep overflow-hidden flex-shrink-0">
           <img
             v-if="displayImage && !imageLoadError"
             :src="displayImage"
@@ -26,17 +26,17 @@
             alt="Event photo"
             class="h-full w-full object-cover"
           />
-          <div v-else class="h-full w-full grid place-items-center text-xs text-gray-500">
+          <div v-else class="h-full w-full grid place-items-center text-xs text-ink-soft">
             Event photo
           </div>
         </div>
 
         <div class="min-w-0 flex-1">
-          <h3 class="break-words text-base font-semibold text-gray-900">
+          <h3 class="break-words text-base font-semibold text-ink">
             {{ title }}
           </h3>
 
-          <ul class="mt-1.5 flex flex-col text-xs text-gray-500">
+          <ul class="mt-1.5 flex flex-col text-xs text-ink-soft">
             <li class="flex items-center gap-1.5 mb-2">
               <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"
@@ -50,14 +50,14 @@
             </li>
           </ul>
 
-          <p class="hidden md:block mt-3 text-sm leading-6 text-gray-700 whitespace-pre-line break-words">
+          <p class="hidden md:block mt-3 text-sm leading-6 text-ink-soft whitespace-pre-line break-words">
             {{ body }}
           </p>
         </div>
       </div>
       
-      <hr class="md:hidden text-gray-400 mt-3">
-      <p class="md:hidden mt-3 text-sm leading-6 text-gray-700 whitespace-pre-line break-words">
+      <hr class="md:hidden text-ink-soft mt-3">
+      <p class="md:hidden mt-3 text-sm leading-6 text-ink-soft whitespace-pre-line break-words">
         {{ body }}
       </p>
     </div>
@@ -119,12 +119,12 @@ const relativeTime = computed(() => {
 // badge color by status
 const statusClasses = computed(() => {
   const map = {
-    Cancelled: 'bg-red-600',
-    Rescheduled: 'bg-amber-600',
-    Update:   'bg-purple-400',
-    'New Event' : 'bg-green-600',
+    Cancelled: 'bg-coral-deep',
+    Rescheduled: 'bg-sun-deep',
+    Update:   'bg-brand',
+    'New Event' : 'bg-lime-deep',
   }
-  return map[props.status] || 'bg-gray-600'
+  return map[props.status] || 'bg-ink-soft'
 })
 
 // Check if event has started

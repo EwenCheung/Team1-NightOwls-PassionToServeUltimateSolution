@@ -33,7 +33,7 @@
             />
             <button
               type="button"
-              class="px-3 py-2 text-sm rounded-md border border-neutral-300 hover:bg-neutral-50"
+              class="px-3 py-2 text-sm rounded-md border border-line/20 hover:bg-canvas"
               @click="fileInput?.click()"
             >
               Choose image
@@ -41,7 +41,7 @@
 
             <!-- drag & drop area (optional but nice) -->
             <div
-              class="w-full mt-2 rounded-lg border-2 border-dashed border-neutral-300 p-4 text-center text-xs text-neutral-600"
+              class="w-full mt-2 rounded-lg border-2 border-dashed border-line/20 p-4 text-center text-xs text-ink-soft"
               @dragover.prevent
               @drop.prevent="onDrop"
             >
@@ -49,20 +49,20 @@
             </div>
 
             <!-- hint / error -->
-            <p v-if="error" class="text-xs text-red-600">{{ error }}</p>
-            <p class="text-xs text-neutral-500">PNG up to 3MB.</p>
+            <p v-if="error" class="text-xs text-coral-deep">{{ error }}</p>
+            <p class="text-xs text-ink-soft">PNG up to 3MB.</p>
           </div>
         </div>
 
         <div class="flex justify-end gap-2 border-t px-6 py-3">
           <button
-            class="px-3 py-2 rounded-md text-sm border border-neutral-300 hover:bg-neutral-50"
+            class="px-3 py-2 rounded-md text-sm border border-line/20 hover:bg-canvas"
             @click="handleClose"
           >
             Cancel
           </button>
           <button
-            class="px-3 py-2 rounded-md text-sm text-white bg-neutral-900 hover:bg-neutral-800 disabled:opacity-50 disabled:hover:bg-neutral-900 disabled:cursor-not-allowed"
+            class="px-3 py-2 rounded-md text-sm text-white bg-ink hover:bg-ink disabled:opacity-50 disabled:hover:bg-ink disabled:cursor-not-allowed"
             :disabled="!file"
             @click="save"
           >

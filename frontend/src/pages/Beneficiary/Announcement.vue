@@ -1,32 +1,35 @@
 <template>
     <Header v-if="!loadingUser" />
 
-    <div v-if="loadingUser" class="p-4 text-sm text-neutral-500">
+    <div v-if="loadingUser" class="p-4 text-sm text-ink-soft">
       <LoadingScreen />
     </div>
 
-    <div v-else-if="authError" class="mx-auto max-w-[1200px] px-4 md:px-6 mt-8 text-red-600">
-      {{ authError }}
-    </div>
-
-    <div v-else-if="errorMsg" class="mx-auto max-w-[1200px] px-4 md:px-6 mt-8 text-red-600">
-      {{ errorMsg }}
+    <div v-else-if="authError || errorMsg" class="mx-auto max-w-[1200px] px-4 md:px-6 mt-8">
+      <StateBlock variant="error" title="We couldn't load announcements" :description="authError || errorMsg" />
     </div>
 
     <div v-else>
-    <!-- tabs -->
-    <nav class="flex items-center gap-3 text-md text-gray-600 ml-5 py-6 px-7 md:px-8">
-      <button
-        class="hover:text-gray-900"
-        :class="tab==='all' && 'font-medium text-gray-900'"
-        @click="tab='all'">All</button>
-      <span class="text-gray-300">|</span>
-      <!-- "Following" tab removed alongside the follow button — with a single
-           organisation posting events it would always match the All tab. -->
-      <button
-        class="hover:text-gray-900"
-        :class="tab==='mine' && 'font-medium text-gray-900'"
-        @click="tab='mine'">My Events</button>
+    <div class="mx-auto max-w-7xl px-4 pt-4 md:px-8">
+      <PageHero
+        eyebrow="Announcements"
+        title="News from"
+        highlight="the team"
+        lede="Updates, reminders and changes for the events you've signed up to."
+        accent="brand"
+      />
+    </div>
+    <!-- tabs. "Following" was removed alongside the follow button — with a
+         single organisation posting events it would always match All. -->
+    <nav class="mx-auto flex max-w-7xl gap-1 rounded-full border-2 border-line/10 bg-white/70 p-1 px-1 backdrop-blur-xl md:px-1 w-fit ml-4 md:ml-8 mb-6" role="tablist">
+      <button class="ps-navpill" :class="tab==='all' ? 'ps-navpill-active' : ''"
+        :aria-selected="tab==='all'" role="tab" @click="tab='all'">
+        <span v-if="tab==='all'" class="h-2 w-2 rounded-full bg-teal-deep" aria-hidden="true"></span>All
+      </button>
+      <button class="ps-navpill" :class="tab==='mine' ? 'ps-navpill-active' : ''"
+        :aria-selected="tab==='mine'" role="tab" @click="tab='mine'">
+        <span v-if="tab==='mine'" class="h-2 w-2 rounded-full bg-teal-deep" aria-hidden="true"></span>My Events
+      </button>
     </nav>
     <div class="px-12">
       <!-- Cards: centered -->
@@ -45,8 +48,8 @@
               </div>
               <div v-else>
                 <div v-if="pagedEvents.length === 0" class="text-center py-16">
-                  <p class="text-gray-500 text-lg">{{ emptyStateMessage }}</p>
-                  <p class="text-gray-400 text-sm mt-2">{{ emptyStateHint }}</p>
+                  <p class="text-ink-soft text-lg">{{ emptyStateMessage }}</p>
+                  <p class="text-ink-soft text-sm mt-2">{{ emptyStateHint }}</p>
                 </div>
                 <TransitionGroup
                   tag="div"
@@ -85,8 +88,8 @@
                   :key="p"
                   class="px-3 py-1 rounded border"
                   :class="p === currentPage 
-                      ? 'bg-purple-600 text-white border-purple-600' 
-                      : 'bg-white border-gray-300 text-gray-700'"
+                      ? 'bg-brand text-white border-brand' 
+                      : 'bg-white border-line/20 text-ink-soft'"
                   @click="goTo(p)"
                   >
                   {{ p }}
@@ -110,7 +113,9 @@
 import { ref, watch, onMounted, computed } from 'vue';
 import { useAuth } from '@/composables/useAuth';
 import { apiClient } from '@/utils/api';
-import Header from '@/components/Header/Header.vue';
+import Header from '@/components/Header/Header.vue'
+import PageHero from '@/components/PageHero.vue'
+import StateBlock from '@/components/StateBlock.vue';
 import AnnouncementCard from '@/components/Card/AnnouncementCard.vue';
 import LoadingScreen from '@/components/LoadingScreen.vue';
 

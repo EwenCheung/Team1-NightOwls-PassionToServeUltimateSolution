@@ -24,7 +24,7 @@
           <header v-if="title" class="px-4 sm:px-6 pt-4 sm:pt-6 flex items-start justify-between">
             <h2 class="text-2xl font-bold pr-8">{{ title }}</h2>
             <button
-              class="text-gray-500 hover:text-black rounded-full p-1"
+              class="text-ink-soft hover:text-black rounded-full p-1"
               @click="handleClose"
               aria-label="Close dialog"
               :disabled="props.disableCloseButton"

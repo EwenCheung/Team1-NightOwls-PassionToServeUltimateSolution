@@ -1,7 +1,7 @@
 <template>
   <button
     type="button"
-    :class="['chip-base', variantClass, active ? 'ring-2 ring-purple-400' : 'hover:ring-2 hover:ring-purple-400']"
+    :class="['chip-base', variantClass, active ? 'chip-active' : '']"
     @click="emit('click')"
     :aria-pressed="active ? 'true' : 'false'"
   >
