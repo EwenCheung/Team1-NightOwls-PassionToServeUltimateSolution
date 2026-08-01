@@ -117,18 +117,24 @@
                     <div v-if="Array.isArray(beneficiaries) && beneficiaries.length === 0" class="text-gray-500 text-center lg:ml-50">
                         No response yet
                     </div>
-                    <RouterLink v-if="role === 'operator' && beneficiaries.length > 0"
-                        :to="{ name: 'operatorattendance', query: { eventId: store.selectedEvent?.event_id } }"
-                        class="lg:hidden w-full h-12 bg-purple-500 shadow flex items-center justify-center text-white font-medium rounded-md hover:shadow-lg hover:bg-purple-600 transition-all duration-200"
-                        :disabled="hasEventStarted">
+                    <component
+                        :is="hasEventEnded ? 'div' : 'RouterLink'"
+                        v-if="role === 'operator' && beneficiaries.length >= 0"
+                        :to="hasEventEnded ? undefined : { name: 'operatorattendance', query: { eventId: store.selectedEvent?.event_id } }"
+                        :class="[
+                          'lg:hidden w-full h-12 shadow flex items-center justify-center text-white font-medium rounded-md transition-all duration-200',
+                          hasEventEnded
+                            ? 'bg-gray-300 cursor-not-allowed'
+                            : 'bg-purple-500 hover:shadow-lg hover:bg-purple-600'
+                        ]">
                         Click to scan attendance
-                    </RouterLink>
+                    </component>
                 </section>
 
                 <section class="lg:col-span-3 flex lg:flex-col items-center justify-center space-y-10 animate-fade-in">
                     <component
                         :is="hasEventEnded ? 'div' : 'RouterLink'"
-                        v-if="role === 'operator' && beneficiaries.length > 0"
+                        v-if="role === 'operator' && beneficiaries.length >= 0"
                         :to="hasEventEnded ? undefined : { name: 'operatorattendance', query: { eventId: store.selectedEvent?.event_id } }"
                         :class="[
                           'hidden lg:flex relative -translate-y-2 w-40 aspect-square bg-white shadow-[0_0_15px_rgba(0,0,0,0.15)] flex-col items-center justify-center rounded-2xl transition-all duration-200',
