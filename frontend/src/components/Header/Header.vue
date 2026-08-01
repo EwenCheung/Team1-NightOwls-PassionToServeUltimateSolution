@@ -17,7 +17,14 @@
                 $route.path.startsWith('/operatorevents') && item.href === '/operatorevents' ? '!text-black font-medium' : ''
               ]"
               active-class="!text-black font-medium"
-            >{{ item.name }}</RouterLink>
+            >
+              {{ item.name }}
+              <span
+                v-if="item.badgeCount > 0"
+                class="ml-1.5 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-purple-600 text-white text-xs font-semibold"
+                :title="$t('announcements.unreadTitle', { count: item.badgeCount })"
+              >{{ item.badgeCount }}</span>
+            </RouterLink>
           </li>
         </ul>
       </nav>
@@ -146,7 +153,13 @@
                 $route.path.startsWith('/operatorevents') && item.href === '/operatorevents' ? '!text-black font-medium' : ''
               ]"
               active-class="!text-black font-medium"
-              >{{ item.name }}</RouterLink>
+              >
+                {{ item.name }}
+                <span
+                  v-if="item.badgeCount > 0"
+                  class="ml-2 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-purple-600 text-white text-xs font-semibold"
+                >{{ item.badgeCount }}</span>
+              </RouterLink>
             </li>
           </ul>
         </nav>
@@ -166,6 +179,10 @@
                 @click="open = false"
               >
                 {{ item.name }}
+                <span
+                  v-if="item.badgeCount > 0"
+                  class="ml-2 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-purple-600 text-white text-xs font-semibold"
+                >{{ item.badgeCount }}</span>
               </RouterLink>
             </li>
 
@@ -205,6 +222,7 @@ import { useI18n } from 'vue-i18n';
 import { useAuth } from '@/composables/useAuth';
 import { setLocale } from '@/i18n';
 import { SUPPORTED_LANGUAGES } from '@/data/languages';
+import { useUnreadAnnouncements } from '@/composables/useUnreadAnnouncements';
 
 const { displayName, avatarUrl, role, logout } = useAuth();
 const { t, locale } = useI18n();
@@ -212,6 +230,12 @@ const { t, locale } = useI18n();
 function onLocaleChange(e) {
   setLocale(e.target.value);
 }
+
+// Unread announcement badge. Module-level state shared with the
+// Announcements page, so marking things read there updates this badge
+// without an event bus. Beneficiaries only — operators and volunteers
+// have their own announcement surfaces (or none yet).
+const { unreadCount, refreshUnreadCount } = useUnreadAnnouncements();
 
 const props = defineProps({
   showLogo:           { type: Boolean, default: true },
@@ -228,7 +252,9 @@ const navItems = computed(() => {
     { name: t('nav.home'), href: '/home'},
     { name: t('nav.courses'), href: '/courses'},
     { name: t('nav.calendar'), href: '/eventcalendar'},
-    { name: t('nav.announcement'), href: '/announcement'},
+    // badgeCount is rendered as a small pill next to the label; only the
+    // Announcements entry uses it today.
+    { name: t('nav.announcement'), href: '/announcement', badgeCount: unreadCount },
   ];
 
   if (role.value === 'operator') {
@@ -243,6 +269,7 @@ const navItems = computed(() => {
     return [
       { name: 'Opportunities', href: '/volunteer/opportunities' },
       { name: 'My Shifts',     href: '/volunteer/shifts' },
+      { name: 'Announcements', href: '/volunteer/announcements', badgeCount: unreadCount },
       { name: 'Hours & Certs', href: '/volunteer/certificates' },
     ];
   }
@@ -312,6 +339,13 @@ function onDocClick(e) {
 onMounted(() => {
   window.addEventListener('keydown', onEscape);
   document.addEventListener('click', onDocClick, true); // capture for reliability
+
+  // Only beneficiaries have an announcements surface with read tracking so
+  // far; volunteers get theirs in stage 2. Fails silently — no badge is a
+  // better outcome than an error for supplementary UI.
+  // Beneficiaries and volunteers both receive announcements; operators
+  // post them rather than receive them, so the composable no-ops for them.
+  refreshUnreadCount(role.value);
 })
 
 onBeforeUnmount(() => {
