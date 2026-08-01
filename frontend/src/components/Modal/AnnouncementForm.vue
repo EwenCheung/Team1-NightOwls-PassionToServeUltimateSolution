@@ -4,8 +4,8 @@
 
     <!-- PANEL -->
     <div
-        class="relative mx-auto w-[min(94vw,1040px)] rounded-xl bg-white shadow-xl
-                dark:bg-gray-900 dark:text-gray-100 overflow-hidden max-h-[90vh] overflow-y-auto p-2"
+        class="relative mx-auto w-[min(96vw,1280px)] rounded-xl bg-white shadow-xl
+                dark:bg-gray-900 dark:text-gray-100 overflow-hidden max-h-[92vh] overflow-y-auto p-2"
         role="dialog" aria-modal="true"
         @click.stop
     >
@@ -17,7 +17,7 @@
     aria-label="Close"
     >×</button>
 
-    <div class="grid md:grid-cols-[1fr_1.2fr] md:h-[560px]">
+    <div class="grid md:grid-cols-[1fr_1.2fr] md:h-[680px]">
 
         <div class="order-1 md:order-2 flex flex-col">
             <!-- profile -->
@@ -82,37 +82,49 @@
         <input
             v-model="title"
             type="text"
-            :maxlength="MAX_TITLE_LENGTH"
             placeholder="Title"
-            :class="[
-                'text-base border rounded-md py-2 px-3 w-full focus:outline-none focus:ring-1 transition-shadow duration-200 mb-1',
-                title_counter >= MAX_TITLE_LENGTH
-                    ? 'border-red-500 focus:border-red-500 focus:ring-red-500 hover:border-red-600'
-                    : 'border-gray-300 hover:border-purple-400 focus:border-purple-400 focus:ring-purple-400'
-            ]"
-        /><br/>
-        <span :class="title_counter >= MAX_TITLE_LENGTH ? 'text-xs text-red-500 font-semibold' : 'text-xs text-gray-500'">
-            {{ title_counter }}/{{ MAX_TITLE_LENGTH }} Characters
-        </span>
+            class="text-base border rounded-md py-2 px-3 w-full focus:outline-none focus:ring-1 transition-shadow duration-200 mb-1
+                   border-gray-300 hover:border-purple-400 focus:border-purple-400 focus:ring-purple-400"
+        />
         </div>
 
         <!-- body -->
         <div class="px-6 mt-2 flex-1">
+        <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="text-xs text-gray-500">Announcement</span>
+            <div class="flex items-center gap-2 text-sm shrink-0">
+                <button
+                    type="button"
+                    :disabled="!body.trim() || rewriting"
+                    @click="rewriteWithAI"
+                    class="font-medium text-purple-600 hover:text-purple-700 disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                    {{ rewriting ? 'Rewriting…' : '✨ Rewrite with AI' }}
+                </button>
+                <button v-if="rewriteStash !== null" type="button" @click="undoRewrite" class="text-gray-500 hover:text-gray-700 underline">
+                    Undo
+                </button>
+            </div>
+        </div>
         <textarea
             v-model="body"
-            rows="8"
-            :maxlength="MAX_DESC_LENGTH"
+            rows="10"
             placeholder="Write your announcement here..."
-            :class="[
-                'w-full h-full min-h-[180px] rounded-md border p-3 resize-none focus:outline-none focus:ring-1 transition-shadow duration-200',
-                desc_counter >= MAX_DESC_LENGTH
-                    ? 'border-red-500 focus:border-red-500 focus:ring-red-500 hover:border-red-600'
-                    : 'border-gray-300 hover:border-purple-400 focus:border-purple-400 focus:ring-purple-400'
-            ]"
+            class="w-full h-full min-h-[220px] rounded-md border p-3 resize-none focus:outline-none focus:ring-1 transition-shadow duration-200
+                   border-gray-300 hover:border-purple-400 focus:border-purple-400 focus:ring-purple-400"
         />
-        <span :class="desc_counter >= MAX_DESC_LENGTH ? 'text-xs text-red-500 font-semibold block mt-1' : 'text-xs text-gray-500 block mt-1'">
-            {{ desc_counter }}/{{ MAX_DESC_LENGTH }} Characters
-        </span>
+        <p v-if="rewriteError" class="text-red-500 text-sm mt-1">{{ rewriteError }}</p>
+
+        <button
+            type="button"
+            :disabled="!body.trim() || autofilling"
+            @click="autofillWithAI"
+            class="mt-2 text-sm font-medium text-purple-600 hover:text-purple-700 disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+            {{ autofilling ? 'Filling in…' : '🪄 Fill in details with AI' }}
+        </button>
+        <p class="text-xs text-gray-400 mt-0.5">Suggests title, audience and type from what you've written — only fills fields that are still empty.</p>
+        <p v-if="autofillError" class="text-red-500 text-sm mt-1">{{ autofillError }}</p>
         </div>
 
         <!-- ===== FOOTER ===== -->
@@ -302,6 +314,12 @@ const loading = ref(false);
 const submitting = ref(false);
 const errorMsg = ref(null);
 
+const rewriting = ref(false);
+const rewriteError = ref('');
+const rewriteStash = ref(null);
+const autofilling = ref(false);
+const autofillError = ref('');
+
 const eventsNormalized = computed(() => events.value);
 
 const selectedEventObj = computed(() =>
@@ -436,12 +454,6 @@ const statusLabels = {
     new_event: 'New Event',
 }
 
-const MAX_TITLE_LENGTH = 30;
-const MAX_DESC_LENGTH = 250;
-
-const desc_counter = computed(() => body.value.length);
-const title_counter = computed(() => title.value.length);
-
 // call API get events by club
 async function getEvents() {
     try {
@@ -504,6 +516,50 @@ onMounted(async () => {
         }
     }
 })
+
+async function rewriteWithAI() {
+    if (!body.value.trim()) return;
+    rewriteError.value = '';
+    rewriting.value = true;
+    try {
+        const json = await apiClient.post('/operator/announcements/rewrite-description', {
+            title: title.value,
+            body: body.value,
+            eventTitle: selectedEventTitle.value,
+        });
+        rewriteStash.value = body.value;
+        body.value = json.description;
+    } catch {
+        rewriteError.value = "Couldn't rewrite, try again";
+    } finally {
+        rewriting.value = false;
+    }
+}
+
+function undoRewrite() {
+    if (rewriteStash.value === null) return;
+    body.value = rewriteStash.value;
+    rewriteStash.value = null;
+}
+
+async function autofillWithAI() {
+    if (!body.value.trim()) return;
+    autofillError.value = '';
+    autofilling.value = true;
+    try {
+        const json = await apiClient.post('/operator/announcements/autofill-details', {
+            body: body.value,
+            eventSelected: !!selectedEventObj.value,
+        });
+        if (!title.value.trim() && json.title) title.value = json.title;
+        if (!audience.value && json.audience) audience.value = json.audience;
+        if (!status.value && json.type) status.value = json.type;
+    } catch {
+        autofillError.value = "Couldn't fill in details, try again";
+    } finally {
+        autofilling.value = false;
+    }
+}
 
 async function submit() {
     if (!canPost.value) return;
