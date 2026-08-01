@@ -39,7 +39,7 @@ export const verify = async (req, res) => {
     } else if (role === "beneficiary") {
       const email = supabaseUser.email;
       if (!email) {
-        return res.status(400).json({ error: "Beneficiary account has no email address" });
+        return res.status(400).json({ error: "Member account has no email address" });
       }
       const name =
         supabaseUser.user_metadata?.full_name ||

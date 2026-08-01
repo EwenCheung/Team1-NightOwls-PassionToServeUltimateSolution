@@ -26,3 +26,6 @@ __pycache__/
 .playwright-mcp/
 .superpowers/
 .playwright-cli/
+
+# Playwright/test run artifacts (screenshots, traces)
+output/

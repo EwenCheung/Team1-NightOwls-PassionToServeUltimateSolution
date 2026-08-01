@@ -68,14 +68,35 @@ CREATE TABLE IF NOT EXISTS public.ai_settings (
 INSERT INTO public.ai_settings (id, org_context, house_rules, tone, beneficiary_reading_level)
 VALUES (
     1,
-    'Passion to Serve is a nonprofit in Singapore that runs events for migrant workers. '
-    || 'We run three kinds of programme: distribution of pre-loved items, wellness sessions '
-    || '(yoga, zumba, meditation), and skill-enhancement courses (computer literacy, language '
-    || 'literacy, financial literacy). Our beneficiaries are migrant workers, many of whom are '
-    || 'reading in their second or third language. Our volunteers join for a certificate, a school '
-    || 'requirement, or personal interest.',
+    'Passion to Serve is a nonprofit in Singapore that runs events with and for its community '
+    || '- the workers who help build and care for this city. We run three kinds of programme: '
+    || 'distribution of pre-loved items, wellness sessions (yoga, zumba, meditation), and '
+    || 'skill-enhancement courses (computer literacy, language literacy, financial literacy). '
+    || 'Many community members are reading in their second or third language. Our volunteers '
+    || 'join for a certificate, a school requirement, or personal interest.',
     NULL,
     'warm',
     'simple'
 )
 ON CONFLICT (id) DO NOTHING;
+
+-- The seed above cannot fix an existing row (ON CONFLICT DO NOTHING), and this
+-- table was already applied to the shared project with the earlier wording:
+-- "runs events for migrant workers ... Our beneficiaries are migrant workers".
+-- That text is fed into every AI call site, so leaving it would have quietly
+-- reinstated vocabulary the platform deliberately stopped using - naming the
+-- people served by deficit rather than by belonging.
+--
+-- Guarded on the old phrasing so it only ever rewrites the untouched seed. If
+-- an operator has since written their own description, they keep it: their
+-- words are theirs, and silently overwriting them would be worse than the
+-- wording we are fixing.
+UPDATE public.ai_settings
+SET org_context = 'Passion to Serve is a nonprofit in Singapore that runs events with and for its community '
+    || '- the workers who help build and care for this city. We run three kinds of programme: '
+    || 'distribution of pre-loved items, wellness sessions (yoga, zumba, meditation), and '
+    || 'skill-enhancement courses (computer literacy, language literacy, financial literacy). '
+    || 'Many community members are reading in their second or third language. Our volunteers '
+    || 'join for a certificate, a school requirement, or personal interest.'
+WHERE id = 1
+  AND org_context LIKE '%migrant workers%';

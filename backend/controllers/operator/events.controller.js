@@ -255,7 +255,7 @@ Based on it, suggest values for the event's other fields.
 
 Category meanings: distribution = giving away pre-loved items; wellness = yoga/zumba/meditation/fitness sessions; skill_enhancement = teaching computer/language/financial literacy.
 Only include interest_tags that clearly match the description's actual content — an empty array is fine if nothing clearly matches.
-skills_needed and languages_needed describe what the VOLUNTEERS need (to help run/teach the event), not what beneficiaries will learn.`;
+skills_needed and languages_needed describe what the VOLUNTEERS need (to help run/teach the event), not what community members will learn.`;
 
   const CONTRACT = `Respond with ONLY raw JSON, no markdown, in this exact shape:
 {
@@ -264,7 +264,7 @@ skills_needed and languages_needed describe what the VOLUNTEERS need (to help ru
   "category": "<one of: distribution, wellness, skill_enhancement — or null if genuinely unclear>",
   "interest_tags": [<0 or more of: computer_literacy, language_literacy, financial_literacy, sports_fitness, health_wellness, social_activities, arts_creativity>],
   "skills_needed": [<0-4 short skill labels a VOLUNTEER helping run this specific event would need, e.g. "Teaching", "Translation", "First Aid", "Event Setup", "Patience with Beginners" — grounded in what this event actually involves, not generic filler>],
-  "languages_needed": [<0 or more specific languages, ONLY if the description clearly implies volunteers need to speak a particular language to help beneficiaries — leave empty if there's no such signal, don't guess>]
+  "languages_needed": [<0 or more specific languages, ONLY if the description clearly implies volunteers need to speak a particular language to help community members — leave empty if there's no such signal, don't guess>]
 }`;
 
   const prompt = await composePrompt("event_autofill", { task, contract: CONTRACT });

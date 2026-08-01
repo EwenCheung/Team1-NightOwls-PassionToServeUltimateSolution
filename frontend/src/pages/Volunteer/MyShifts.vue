@@ -20,7 +20,21 @@
         No upcoming shifts. <RouterLink to="/volunteer/opportunities" class="text-brand hover:underline">Browse opportunities →</RouterLink>
       </div>
 
-      <div v-else class="space-y-4">
+      <template v-else>
+        <!-- Volunteers are the one role without a calendar page, so this is
+             how a shift reaches the calendar app they actually check. -->
+        <div class="mb-4 flex justify-end">
+          <button
+            @click="exportShifts"
+            :disabled="exporting"
+            class="ps-btn ps-btn-ghost !min-h-9 !text-xs"
+            title="Download your shifts as a calendar file (.ics)"
+          >
+            {{ exporting ? 'Exporting…' : 'Add to calendar (.ics)' }}
+          </button>
+        </div>
+
+      <div class="space-y-4">
         <div
           v-for="shift in shifts"
           :key="shift.assignment_id"
@@ -67,6 +81,7 @@
           </div>
         </div>
       </div>
+      </template>
     </main>
 
     <ShiftDetailModal
@@ -89,6 +104,7 @@ import StateBlock from '@/components/StateBlock.vue'
 import LoadingScreen from '@/components/LoadingScreen.vue'
 import ShiftDetailModal from '@/components/Modal/ShiftDetailModal.vue'
 import { apiClient } from '@/utils/api'
+import { downloadIcs } from '@/utils/downloadIcs'
 import { useToast } from '@/composables/useToast'
 
 const shifts = ref([])
@@ -96,6 +112,7 @@ const loading = ref(true)
 const error = ref('')
 const activeShift = ref(null)
 const busyTaskId = ref(null)
+const exporting = ref(false)
 
 const { showSuccess, showError, showInfo } = useToast()
 
@@ -114,6 +131,20 @@ onMounted(async () => {
 // count as the quieter fallback.
 function helpCount(shift) {
   return (shift.open_tasks ?? []).filter(t => t.needs_help).length
+}
+
+async function exportShifts() {
+  if (exporting.value) return
+  exporting.value = true
+  try {
+    await downloadIcs('/volunteer/shifts/export', 'my_shifts.ics')
+    showSuccess('Shifts downloaded — open the file to add them to your calendar')
+  } catch (e) {
+    console.error('Failed to export shifts:', e)
+    showError(e.message || 'Could not export your shifts')
+  } finally {
+    exporting.value = false
+  }
 }
 
 function summaryLine(shift) {

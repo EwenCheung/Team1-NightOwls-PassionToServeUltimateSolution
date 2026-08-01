@@ -19,7 +19,7 @@ const PLAYBOOKS = {
 - Establish collection venue and schedule with each supporting entity (email)
 - Coordinate collection schedule with the transport company (email + WhatsApp)
 - Arrange a warehouse to hold collected items (email + WhatsApp)
-- Notify migrant worker beneficiaries (WhatsApp, email, notice boards) and post updates (WhatsApp, Facebook, LinkedIn)
+- Notify community members (WhatsApp, email, notice boards) and post updates (WhatsApp, Facebook, LinkedIn)
 - Open volunteer registration (giving.sg, email, WhatsApp)
 Execution:
 - Sort the collected items
@@ -35,7 +35,7 @@ Post-execution:
     reference: `Planning:
 - Initiate team discussion on holding the event (WhatsApp)
 - Book the venue (email)
-- Notify migrant worker beneficiaries (WhatsApp, email, notice boards)
+- Notify community members (WhatsApp, email, notice boards)
 - Engage a yoga/zumba/meditation teacher volunteer (email + WhatsApp)
 Execution:
 - Set up the audio system
@@ -50,7 +50,7 @@ Post-execution:
     reference: `Planning:
 - Initiate team discussion on holding the event (WhatsApp)
 - Coordinate a venue with the right infrastructure — computer labs for computer literacy, classroom seating for language/financial literacy (email + WhatsApp)
-- Notify migrant worker beneficiaries (WhatsApp, email, notice boards) and post updates (WhatsApp, Facebook, LinkedIn)
+- Notify community members (WhatsApp, email, notice boards) and post updates (WhatsApp, Facebook, LinkedIn)
 - Coordinate with the course administrator/instructor (email + WhatsApp)
 - Open volunteer registration (giving.sg, email, WhatsApp)
 Execution:

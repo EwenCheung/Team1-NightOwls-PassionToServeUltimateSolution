@@ -24,7 +24,7 @@
     </div>
     <div class="relative mb-4 w-full max-w-md">
       <label for="beneficiary-select" class="ps-label">
-        Select Beneficiary
+        Select Member
       </label>
       <select
         id="beneficiary-select"
@@ -32,7 +32,7 @@
         @change="onSelectBeneficiary"
         class="ps-input cursor-pointer appearance-none pr-10"
       >
-        <option disabled value="">-- Choose a beneficiary --</option>
+        <option disabled value="">-- Choose a member --</option>
         <option v-for="b in beneficiaries" :key="b.beneficiary_id" :value="b.beneficiary_id">
           {{ b.name }}
         </option>

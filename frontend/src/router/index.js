@@ -212,7 +212,7 @@ router.beforeEach(async (to) => {
   }
 
   // Check if route requires completed profile
-  if (to.meta?.requiresProfile) {
+  if (to.meta?.requiresProfile && import.meta.env.VITE_AUTH_DISABLED !== 'true') {
     try {
       // Right after login the session cookie can lose a narrow race
       // against this call (browser hasn't committed Set-Cookie yet),

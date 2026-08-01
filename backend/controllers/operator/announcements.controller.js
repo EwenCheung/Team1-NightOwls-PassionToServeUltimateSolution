@@ -69,7 +69,7 @@ export const autofillDetails = async (req, res) => {
 
 Based on it, suggest values for the announcement's other fields.
 
-Audience meanings: all_beneficiaries = every beneficiary; all_volunteers = every volunteer; everyone = both.${eventSelected ? " event_participants = beneficiaries registered for the attached event; event_volunteers = volunteers assigned to the attached event." : ""}
+Audience meanings: all_beneficiaries = every community member; all_volunteers = every volunteer; everyone = both.${eventSelected ? " event_participants = community members registered for the attached event; event_volunteers = volunteers assigned to the attached event." : ""}
 Type meanings: update = a general update; cancelled = the event/activity is being called off; rescheduled = date/time changed; new_event = announcing a newly published event.
 Only suggest a type if the wording clearly implies it — an ordinary update should map to "update", not be left null just because it's not exciting.`;
 

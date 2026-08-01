@@ -64,7 +64,7 @@
                         :disabled="publishing"
                         class="h-5 w-5 rounded-md border-2 border-line/25 accent-[var(--color-brand)]"
                       />
-                      Announce to beneficiaries
+                      Announce to members
                     </label>
                   </div>
                   <button v-else
@@ -110,7 +110,7 @@
                     <ClubSummaryCard :event="eventWithPresentCount" />
                     <StateBlock v-if="Array.isArray(beneficiaries) && beneficiaries.length === 0"
                         title="No sign-ups yet"
-                        description="Once this event is published, beneficiaries who register will appear here with their form responses." />
+                        description="Once this event is published, members who register will appear here with their form responses." />
                     <!-- Scanning is available for any event the operator owns,
                          regardless of sign-up count, and stays available right
                          up until the event ends — walk-ins get registered at
@@ -225,7 +225,7 @@ import StateBlock from '@/components/StateBlock.vue'
   import KanbanBoard from '@/components/Kanban/KanbanBoard.vue'
 
   const peopleTabs = [
-    { key: 'beneficiaries', label: 'Beneficiaries' },
+    { key: 'beneficiaries', label: 'Members' },
     { key: 'volunteers', label: 'Volunteers' },
     { key: 'logistics', label: 'Logistics' },
   ]
@@ -382,8 +382,8 @@ import StateBlock from '@/components/StateBlock.vue'
       store.setEvent({ ...store.selectedEvent, is_published: true });
       showSuccess(
         announceOnPublish.value
-          ? 'Event published and announced to beneficiaries.'
-          : 'Event published — beneficiaries can now sign up.'
+          ? 'Event published and announced to members.'
+          : 'Event published — members can now sign up.'
       );
       announceOnPublish.value = false;
     } catch (e) {
@@ -401,7 +401,7 @@ import StateBlock from '@/components/StateBlock.vue'
     try {
       await apiClient.patch(`/operator/events/${eventId}/unpublish`);
       store.setEvent({ ...store.selectedEvent, is_published: false });
-      showSuccess('Event moved back to recruiting — no longer visible to beneficiaries.');
+      showSuccess('Event moved back to recruiting — no longer visible to members.');
     } catch (e) {
       console.error('Error unpublishing event:', e);
       showError('Failed to unpublish event. Please try again.');
@@ -439,12 +439,12 @@ import StateBlock from '@/components/StateBlock.vue'
       if (data) store.setEvent({ ...store.selectedEvent, num_signups: data.num_signups || 0 });
       showConfirmModal.value = false;
       beneficiaryToDelete.value = null;
-      showSuccess('Beneficiary unregistered successfully!');
+      showSuccess('Member unregistered successfully!');
     } catch (e) {
       console.error('Error unregistering beneficiary:', e);
       showConfirmModal.value = false;
       beneficiaryToDelete.value = null;
-      showError('Failed to unregister beneficiary');
+      showError('Failed to unregister member');
     }
   }
 

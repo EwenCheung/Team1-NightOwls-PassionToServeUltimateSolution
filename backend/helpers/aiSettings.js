@@ -73,16 +73,22 @@ export const READING_LEVELS = ["simple", "standard"];
 // un-migrated database.
 export const DEFAULT_SETTINGS = {
   org_context:
-    "Passion to Serve is a nonprofit in Singapore that runs events for migrant workers. " +
-    "We run three kinds of programme: distribution of pre-loved items, wellness sessions " +
-    "(yoga, zumba, meditation), and skill-enhancement courses (computer literacy, language " +
-    "literacy, financial literacy). Our beneficiaries are migrant workers, many of whom are " +
+    "Passion to Serve is a nonprofit in Singapore that runs events with and for its community " +
+    "- the workers who help build and care for this city. We run three kinds of programme: " +
+    "distribution of pre-loved items, wellness sessions (yoga, zumba, meditation), and " +
+    "skill-enhancement courses (computer literacy, language literacy, financial literacy). " +
+    // Describes the people served by what they do, not by what they lack. The
+    // earlier wording ("runs events for migrant workers ... our beneficiaries
+    // are migrant workers") fed a deficit framing into every AI call site.
+    // "Reading in their second or third language" is kept deliberately: that
+    // is the part that makes the model write plainly, and it is a fact about
+    // the reading, not a label for the reader.
+    "Many community members are reading in their second or third language. " +
     // Deliberately says nothing about how to write. Voice belongs to the Tone
     // and reading-level controls — an earlier version of this ended with "we
     // are warm and practical", which quietly overrode an operator who chose
     // the formal tone and made that control look broken.
-    "reading in their second or third language. Our volunteers join for a certificate, a school " +
-    "requirement, or personal interest.",
+    "Our volunteers join for a certificate, a school requirement, or personal interest.",
   house_rules: null,
   tone: "warm",
   beneficiary_reading_level: "simple",
