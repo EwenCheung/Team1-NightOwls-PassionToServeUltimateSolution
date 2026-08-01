@@ -1,5 +1,5 @@
 <template>
-  <div class="relative border border-line/15 bg-brand-tint p-0 shadow-sm overflow-hidden">
+  <div class="ps-card relative overflow-hidden p-0">
     <!-- Subtle grey scrim while the event is still recruiting-only -->
     <div
       class="pointer-events-none absolute inset-0 bg-ink transition-opacity duration-700 ease-in-out"
@@ -7,20 +7,20 @@
     ></div>
 
     <header class="px-6 pt-5 pb-3">
-      <span class="inline-flex items-center gap-2 text-xs font-medium text-ink-soft">
+      <span class="ps-eyebrow" :class="event.is_published ? 'text-lime-deep' : 'text-sun-deep'">
         <span
-          class="h-2.5 w-2.5 rounded-full transition-colors duration-700 ease-in-out"
-          :class="event.is_published ? 'bg-lime-deep' : 'bg-sun'"
+          class="h-2.5 w-2.5 rounded-full border border-line transition-colors duration-700 ease-in-out"
+          :class="event.is_published ? 'bg-lime' : 'bg-sun'"
         ></span>
         {{ event.is_published ? 'Published' : 'Recruiting' }}
       </span>
     </header>
     <div class="px-6 pb-6">
-      <div class="rounded-xl border border-line/15 bg-canvas/60">
+      <div class="ps-dots rounded-2xl border-2 border-line/12 bg-canvas/70">
         <div class="flex flex-col md:flex-row">
           <!-- left: info -->
           <div class="flex-1 p-5">
-            <h3 class="font-semibold text-ink break-words overflow-y-hidden">{{ event.title }}</h3>
+            <h3 class="ps-display break-words text-2xl">{{ event.title }}</h3>
             <ul class="mt-3 space-y-1.5 text-sm text-ink-soft">
               <li class="flex items-center gap-2">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
@@ -47,18 +47,18 @@
           </div>
 
           <!-- right: stats -->
-          <div :class="['border-t md:border-t-0 md:border-l border-line/15', event.present !== undefined ? 'grid grid-cols-3 md:w-96' : 'grid grid-cols-2 md:w-64']">
+          <div :class="['border-t md:border-t-0 md:border-l-2 border-line/12', event.present !== undefined ? 'grid grid-cols-3 md:w-96' : 'grid grid-cols-2 md:w-64']">
             <div class="p-5 flex flex-col items-center justify-center">
-                <div class="text-5xl font-semibold leading-none"><NumberTicker :value="event.num_signups" :decimalPlaces="0" direction="up"/></div>
-                <div class="text-sm text-ink-soft mt-1 whitespace-nowrap">Sign Ups</div>
+                <div class="ps-display text-5xl"><NumberTicker :value="event.num_signups" :decimalPlaces="0" direction="up"/></div>
+                <div class="ps-eyebrow mt-2 whitespace-nowrap">Sign Ups</div>
             </div>
-            <div class="p-5 flex flex-col items-center justify-center border-l border-line/15">
-                <div class="text-5xl font-semibold leading-none"><NumberTicker :value="event.num_favourites" :decimalPlaces="0" direction="up"/></div>
-                <div class="text-sm text-ink-soft mt-1">Favourited</div>
+            <div class="p-5 flex flex-col items-center justify-center border-l-2 border-line/12">
+                <div class="ps-display text-5xl"><NumberTicker :value="event.num_favourites" :decimalPlaces="0" direction="up"/></div>
+                <div class="ps-eyebrow mt-2">Favourited</div>
             </div>
-            <div v-if="event.present !== undefined" class="p-5 flex flex-col items-center justify-center border-l border-line/15">
-                <div class="text-5xl font-semibold leading-none">{{ event.present }}</div>
-                <div class="text-sm text-ink-soft mt-1">Present</div>
+            <div v-if="event.present !== undefined" class="p-5 flex flex-col items-center justify-center border-l-2 border-line/12">
+                <div class="ps-display text-5xl">{{ event.present }}</div>
+                <div class="ps-eyebrow mt-2">Present</div>
             </div>
           </div>
         </div>

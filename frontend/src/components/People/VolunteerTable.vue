@@ -5,33 +5,33 @@
     <div v-else-if="volunteers.length === 0" class="text-ink-soft text-center py-6">No volunteers yet</div>
 
     <div v-else class="overflow-x-auto lg:overflow-x-hidden relative">
-      <table class="min-w-full border border-line/15 divide-y divide-line/15">
-        <thead class="bg-canvas">
+      <table class="ps-table min-w-full">
+        <thead>
           <tr>
-            <th class="px-4 py-2 text-left text-sm font-medium text-ink-soft">Name</th>
-            <th class="px-4 py-2 text-left text-sm font-medium text-ink-soft">Phone</th>
-            <th class="px-4 py-2 text-left text-sm font-medium text-ink-soft">Tasks</th>
-            <th class="px-4 py-2 text-left text-sm font-medium text-ink-soft">Skills</th>
-            <th class="px-4 py-2 text-left text-sm font-medium text-ink-soft">Languages</th>
-            <th class="px-4 py-2 text-center text-sm font-medium text-ink-soft">Status</th>
-            <th class="px-4 py-2 text-center text-sm font-medium text-ink-soft">Hours</th>
-            <th class="px-4 py-2 text-center text-sm font-medium text-ink-soft">Assign Hours</th>
-            <th class="px-4 py-2 text-center text-sm font-medium text-ink-soft"></th>
+            <th >Name</th>
+            <th >Phone</th>
+            <th >Tasks</th>
+            <th >Skills</th>
+            <th >Languages</th>
+            <th class="!text-center">Status</th>
+            <th class="!text-center">Hours</th>
+            <th class="!text-center">Assign Hours</th>
+            <th class="!text-center"></th>
           </tr>
         </thead>
-        <tbody class="bg-white divide-y divide-line/15">
+        <tbody>
           <tr v-for="v in volunteers" :key="v.assignment_id">
-            <td class="px-4 py-2 text-sm text-ink">{{ v.volunteer_name }}</td>
-            <td class="px-4 py-2 text-sm text-ink">{{ v.volunteer_phone }}</td>
+            <td >{{ v.volunteer_name }}</td>
+            <td >{{ v.volunteer_phone }}</td>
             <td class="px-4 py-2 text-sm">
               <span v-if="v.roles?.length" class="text-ink">{{ v.roles.join(', ') }}</span>
               <span v-else class="text-ink-soft italic">Not assigned</span>
             </td>
-            <td class="px-4 py-2 text-sm text-ink">{{ (v.skills || []).join(', ') }}</td>
-            <td class="px-4 py-2 text-sm text-ink">{{ (v.languages || []).join(', ') }}</td>
+            <td >{{ (v.skills || []).join(', ') }}</td>
+            <td >{{ (v.languages || []).join(', ') }}</td>
             <td class="px-4 py-2 text-sm text-ink text-center capitalize">{{ v.status }}</td>
-            <td class="px-4 py-2 text-sm text-ink text-center">{{ hoursByVolunteer[v.volunteer_id] || 0 }}</td>
-            <td class="px-4 py-2 text-center">
+            <td class="text-center">{{ hoursByVolunteer[v.volunteer_id] || 0 }}</td>
+            <td class="text-center">
               <div class="flex items-center justify-center gap-1">
                 <input
                   type="number"
@@ -47,12 +47,12 @@
                 >Assign</button>
               </div>
             </td>
-            <td class="px-4 py-2 text-center">
+            <td class="text-center">
               <button
                 @click="confirmRemove(v)"
                 class="relative group text-ink-soft hover:text-coral-deep"
               >✕
-                <span class="absolute bottom-full mb-1 left-1/2 -translate-x-[60%] bg-ink text-white text-xs rounded px-2 py-1 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+                <span class="absolute bottom-full mb-1 left-1/2 -translate-x-[60%] bg-ink text-white text-xs rounded-lg px-2.5 py-1.5 font-semibold opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
                   Remove</span>
               </button>
             </td>
@@ -74,6 +74,7 @@
 </template>
 
 <script setup>
+import StateBlock from '@/components/StateBlock.vue'
 import { reactive, ref, watch } from 'vue'
 import { apiClient } from '@/utils/api'
 import { useToast } from '@/composables/useToast'

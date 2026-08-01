@@ -2,48 +2,53 @@
   <div class="min-h-screen bg-canvas">
     <Header />
     <main class="max-w-2xl mx-auto px-4 py-8">
-      <h1 class="text-2xl font-bold text-ink mb-1">My Profile</h1>
-      <p class="text-sm text-ink-soft mb-6">Update your information, skills, and availability.</p>
+      <PageHero
+        eyebrow="Volunteer"
+        title="Your"
+        highlight="profile"
+        lede="The better we know your skills, languages and availability, the better we can match you to the roles that need them."
+        accent="brand"
+      />
 
       <div v-if="loading" class="flex justify-center py-20">
-        <div class="h-8 w-8 border-4 border-brand border-t-transparent rounded-full animate-spin"></div>
+        <LoadingScreen />
       </div>
 
-      <div v-else-if="loadError" class="rounded-lg bg-coral/10 border border-coral/30 p-4 text-coral-deep text-sm">{{ loadError }}</div>
+      <StateBlock v-else-if="loadError" variant="error" title="Something went wrong" :description="loadError" />
 
       <form v-else @submit.prevent="save" class="space-y-6">
         <!-- Avatar -->
         <div class="flex items-center gap-4">
           <img :src="profile.picture || defaultAvatar" class="h-16 w-16 rounded-full object-cover border" />
           <div>
-            <label class="block text-sm font-medium text-ink-soft mb-1">Profile Photo</label>
+            <label class="ps-label">Profile Photo</label>
             <input type="file" accept="image/*" @change="onFile" class="text-sm text-ink-soft" />
           </div>
         </div>
 
         <!-- Name -->
         <div>
-          <label class="block text-sm font-medium text-ink-soft mb-1">Full Name</label>
+          <label class="ps-label">Full Name</label>
           <input v-model="form.name" type="text" placeholder="Your name"
-            class="w-full border border-line/20 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" />
+            class="ps-input" />
         </div>
 
         <!-- Email -->
         <div>
-          <label class="block text-sm font-medium text-ink-soft mb-1">Email (optional)</label>
+          <label class="ps-label">Email (optional)</label>
           <input v-model="form.email" type="email" placeholder="you@example.com"
-            class="w-full border border-line/20 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" />
+            class="ps-input" />
         </div>
 
         <!-- Background + AI skill suggestions -->
         <div>
-          <label class="block text-sm font-medium text-ink-soft mb-1">About you (optional)</label>
+          <label class="ps-label">About you (optional)</label>
           <p class="text-xs text-ink-soft mb-2">e.g. "I'm a CS student at NUS" — AI can suggest skills from this</p>
           <textarea
             v-model="form.background"
             rows="2"
             placeholder="Tell us a bit about yourself…"
-            class="w-full border border-line/20 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+            class="ps-input"
           ></textarea>
           <button
             type="button"
@@ -73,13 +78,13 @@
 
         <!-- Skills -->
         <div>
-          <label class="block text-sm font-medium text-ink-soft mb-1">Skills</label>
+          <label class="ps-label">Skills</label>
           <TagCombobox v-model="form.skills" :options="VOLUNTEER_SKILL_OPTIONS" placeholder="e.g. First Aid" chip-color="purple" />
         </div>
 
         <!-- Languages -->
         <div>
-          <label class="block text-sm font-medium text-ink-soft mb-1">Languages</label>
+          <label class="ps-label">Languages</label>
           <TagCombobox v-model="form.languages" :options="SPOKEN_LANGUAGE_OPTIONS" placeholder="e.g. English" chip-color="blue" />
         </div>
 
@@ -112,6 +117,9 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import Header from '@/components/Header/Header.vue'
+import PageHero from '@/components/PageHero.vue'
+import StateBlock from '@/components/StateBlock.vue'
+import LoadingScreen from '@/components/LoadingScreen.vue'
 import TagCombobox from '@/components/Form/TagCombobox.vue'
 import { apiClient, api } from '@/utils/api'
 import defaultAvatar from '@/assets/profile_picture.png'

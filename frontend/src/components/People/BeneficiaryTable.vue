@@ -1,47 +1,49 @@
 <template>
   <div>
-    <div v-if="beneficiaries.length === 0" class="text-ink-soft text-center py-6">No response yet</div>
+    <StateBlock v-if="beneficiaries.length === 0"
+      title="No sign-ups yet"
+      description="Beneficiaries who register for this event will appear here, with their form responses and attendance." />
 
     <div v-else class="overflow-x-auto lg:overflow-x-hidden relative">
-      <table class="min-w-full border border-line/15 divide-y divide-line/15">
-        <thead class="bg-canvas">
+      <table class="ps-table min-w-full">
+        <thead>
           <tr>
-            <th class="px-4 py-2 text-left text-sm font-medium text-ink-soft">Name</th>
-            <th class="px-4 py-2 text-left text-sm font-medium text-ink-soft">Telegram</th>
-            <th class="px-4 py-2 text-left text-sm font-medium text-ink-soft">Email</th>
-            <th class="px-4 py-2 text-center text-sm font-medium text-ink-soft">Present?</th>
-            <th class="px-4 py-2 text-center text-sm font-medium text-ink-soft">Response</th>
-            <th class="px-4 py-2 text-center text-sm font-medium text-ink-soft"></th>
+            <th >Name</th>
+            <th >Telegram</th>
+            <th >Email</th>
+            <th class="!text-center">Present?</th>
+            <th class="!text-center">Response</th>
+            <th class="!text-center"></th>
           </tr>
         </thead>
-        <tbody class="bg-white divide-y divide-line/15">
+        <tbody>
           <tr v-for="b in beneficiaries" :key="b.id">
-            <td class="px-4 py-2 text-sm text-ink">{{ b.name }}</td>
-            <td class="px-4 py-2 text-sm text-ink">{{ b.telegram }}</td>
-            <td class="px-4 py-2 text-sm text-ink">{{ b.email }}</td>
-            <td class="px-4 py-2 text-sm text-ink text-center align-middle">
+            <td >{{ b.name }}</td>
+            <td >{{ b.telegram }}</td>
+            <td >{{ b.email }}</td>
+            <td class="text-center align-middle">
               <input
                 type="checkbox"
                 v-model="b.present"
                 @change="$emit('mark-attendance', b)"
                 :disabled="hasEventEnded"
-                :class="['h-4 w-4', hasEventEnded ? 'cursor-not-allowed opacity-50' : 'accent-[var(--color-brand)] cursor-pointer']"
+                :class="['h-5 w-5 rounded-md', hasEventEnded ? 'cursor-not-allowed opacity-50' : 'accent-[var(--color-brand)] cursor-pointer']"
               />
             </td>
-            <td class="px-4 py-2 text-sm text-ink text-center">
+            <td class="text-center">
               <RouterLink :to="{ name: 'operatorresponse', params: { eventId }, query: { studentId: b.id } }"
                 class="text-brand hover:underline hover:text-brand-deep transition-colors">
                 View
               </RouterLink>
             </td>
-            <td class="px-4 py-2 text-center">
+            <td class="text-center">
               <button
                 @click="$emit('unregister', b)"
                 :disabled="hasEventEnded"
                 :class="['relative group', hasEventEnded ? 'text-ink-soft cursor-not-allowed' : 'text-ink-soft hover:text-coral-deep']"
               >✕
                 <span v-if="!hasEventEnded"
-                  class="absolute bottom-full mb-1 left-1/2 -translate-x-[60%] bg-ink text-white text-xs rounded px-2 py-1 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+                  class="absolute bottom-full mb-1 left-1/2 -translate-x-[60%] bg-ink text-white text-xs rounded-lg px-2.5 py-1.5 font-semibold opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
                   Unregister</span>
               </button>
             </td>
@@ -53,6 +55,7 @@
 </template>
 
 <script setup>
+import StateBlock from '@/components/StateBlock.vue'
 defineProps({
   beneficiaries: { type: Array, required: true },
   hasEventEnded: { type: Boolean, default: false },

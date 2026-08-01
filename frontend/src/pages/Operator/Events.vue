@@ -46,8 +46,7 @@
                   <button v-if="!store.selectedEvent?.is_published"
                     @click="publishEvent"
                     :disabled="publishing"
-                    class="px-4 py-2 rounded-lg flex items-center justify-center gap-2 transition
-                           bg-brand text-white hover:bg-brand-deep disabled:opacity-60 disabled:cursor-not-allowed">
+                    class="ps-btn ps-btn-primary">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
                     </svg>
@@ -56,18 +55,12 @@
                   <button v-else
                     @click="unpublishEvent"
                     :disabled="publishing"
-                    class="px-3 py-1.5 rounded-lg flex items-center justify-center gap-1.5 text-sm transition
-                           bg-white border border-line/20 text-ink-soft hover:bg-canvas disabled:opacity-60 disabled:cursor-not-allowed">
+                    class="ps-btn ps-btn-ghost">
                     <span class="whitespace-nowrap">{{ publishing ? 'Unpublishing…' : 'Unpublish' }}</span>
                   </button>
                   <button @click="openEditForm"
                     :disabled="hasEventStarted"
-                    :class="[
-                      'px-4 py-2 rounded-lg flex items-center justify-center gap-2 transition',
-                      hasEventStarted
-                        ? 'bg-canvas-deep border border-line/20 text-ink-soft cursor-not-allowed'
-                        : 'bg-white border border-brand text-brand hover:bg-brand-tint'
-                    ]">
+                    class="ps-btn ps-btn-ghost">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 20h9M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4 12.5-12.5z" />
                     </svg>
@@ -75,12 +68,7 @@
                   </button>
                   <button @click="confirmDeleteEvent"
                     :disabled="hasEventStarted"
-                    :class="[
-                      'px-4 py-2 rounded-lg flex items-center justify-center gap-2 transition',
-                      hasEventStarted
-                        ? 'bg-canvas-deep border border-line/20 text-ink-soft cursor-not-allowed'
-                        : 'bg-white border border-coral-deep text-coral-deep hover:bg-coral/10'
-                    ]">
+                    class="ps-btn ps-btn-ghost !text-coral-deep hover:!bg-coral hover:!text-ink">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5-4h4m-4 0a1 1 0 00-1 1v1h6V4a1 1 0 00-1-1m-4 0h4" />
                     </svg>
@@ -88,12 +76,7 @@
                   </button>
                   <button @click="exportAttendance"
                     :disabled="!beneficiaries || beneficiaries.length === 0"
-                    :class="[
-                      'px-4 py-2 rounded-lg flex items-center justify-center gap-2 transition',
-                      !beneficiaries || beneficiaries.length === 0
-                        ? 'bg-canvas-deep border border-line/20 text-ink-soft cursor-not-allowed'
-                        : 'bg-white border border-brand text-brand hover:bg-brand-tint'
-                    ]">
+                    class="ps-btn ps-btn-ghost">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                     </svg>
@@ -110,12 +93,12 @@
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
                 <section class="lg:col-span-9 space-y-6 animate-fade-in">
                     <ClubSummaryCard :event="eventWithPresentCount" />
-                    <div v-if="Array.isArray(beneficiaries) && beneficiaries.length === 0" class="text-ink-soft text-center lg:ml-50">
-                        No response yet
-                    </div>
+                    <StateBlock v-if="Array.isArray(beneficiaries) && beneficiaries.length === 0"
+                        title="No sign-ups yet"
+                        description="Once this event is published, beneficiaries who register will appear here with their form responses." />
                     <RouterLink v-if="role === 'operator' && beneficiaries.length > 0"
                         :to="{ name: 'operatorattendance', query: { eventId: store.selectedEvent?.event_id } }"
-                        class="lg:hidden w-full h-12 bg-brand shadow flex items-center justify-center text-white font-medium rounded-md hover:shadow-lg hover:bg-brand transition-all duration-200"
+                        class="ps-btn ps-btn-primary lg:hidden w-full !min-h-12"
                         :disabled="hasEventStarted">
                         Click to scan attendance
                     </RouterLink>
@@ -127,10 +110,8 @@
                         v-if="role === 'operator' && beneficiaries.length > 0"
                         :to="hasEventEnded ? undefined : { name: 'operatorattendance', query: { eventId: store.selectedEvent?.event_id } }"
                         :class="[
-                          'hidden lg:flex relative -translate-y-2 w-40 aspect-square bg-white shadow-[0_0_15px_rgba(0,0,0,0.15)] flex-col items-center justify-center rounded-2xl transition-all duration-200',
-                          hasEventEnded
-                            ? 'opacity-50 cursor-not-allowed'
-                            : 'focus:outline-none focus:ring-2 focus:ring-brand hover:scale-110 group'
+                          'ps-card hidden lg:flex relative w-40 aspect-square flex-col items-center justify-center overflow-hidden',
+                          hasEventEnded ? 'opacity-50 cursor-not-allowed' : 'ps-hover-lift group'
                         ]">
                         <div class="absolute top-0 left-0 w-6 h-6 border-t-4 border-l-4 border-brand z-1"></div>
                         <div class="absolute top-0 right-0 w-6 h-6 border-t-4 border-r-4 border-brand z-1"></div>
@@ -146,10 +127,12 @@
             </div>
 
             <div class="mt-1 animate-fade-in">
-                <div class="flex border-b border-line/15 mb-4">
+                <div class="mb-5 inline-flex gap-1 rounded-full border-2 border-line/10 bg-white/70 p-1 backdrop-blur-xl" role="tablist">
                     <button v-for="tab in peopleTabs" :key="tab.key" @click="activeTab = tab.key"
-                        :class="['px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors',
-                          activeTab === tab.key ? 'border-brand text-brand' : 'border-transparent text-ink-soft hover:text-ink-soft']">
+                        role="tab" :aria-selected="activeTab === tab.key"
+                        class="ps-navpill"
+                        :class="activeTab === tab.key ? 'ps-navpill-active' : ''">
+                        <span v-if="activeTab === tab.key" class="h-2 w-2 shrink-0 rounded-full bg-teal-deep" aria-hidden="true"></span>
                         {{ tab.label }}
                     </button>
                 </div>

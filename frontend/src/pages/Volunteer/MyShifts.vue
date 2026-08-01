@@ -2,14 +2,19 @@
   <div class="min-h-screen bg-canvas">
     <Header />
     <main class="max-w-3xl mx-auto px-4 py-8">
-      <h1 class="text-2xl font-bold text-ink mb-1">My Shifts</h1>
-      <p class="text-sm text-ink-soft mb-6">Your upcoming and pending volunteer assignments.</p>
+      <PageHero
+        eyebrow="Volunteer"
+        title="My"
+        highlight="shifts"
+        lede="What you've signed up for, when it starts, and the tasks you're holding. Tap a shift to see its board."
+        accent="teal"
+      />
 
       <div v-if="loading" class="flex justify-center py-20">
-        <div class="h-8 w-8 border-4 border-brand border-t-transparent rounded-full animate-spin"></div>
+        <LoadingScreen />
       </div>
 
-      <div v-else-if="error" class="rounded-lg bg-coral/10 border border-coral/30 p-4 text-coral-deep text-sm">{{ error }}</div>
+      <StateBlock v-else-if="error" variant="error" title="Something went wrong" :description="error" />
 
       <div v-else-if="shifts.length === 0" class="text-center py-20 text-ink-soft">
         No upcoming shifts. <RouterLink to="/volunteer/opportunities" class="text-brand hover:underline">Browse opportunities →</RouterLink>
@@ -75,6 +80,9 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import Header from '@/components/Header/Header.vue'
+import PageHero from '@/components/PageHero.vue'
+import StateBlock from '@/components/StateBlock.vue'
+import LoadingScreen from '@/components/LoadingScreen.vue'
 import ShiftDetailModal from '@/components/Modal/ShiftDetailModal.vue'
 import { apiClient } from '@/utils/api'
 import { useToast } from '@/composables/useToast'

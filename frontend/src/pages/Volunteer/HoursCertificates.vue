@@ -2,25 +2,30 @@
   <div class="min-h-screen bg-canvas">
     <Header />
     <main class="max-w-3xl mx-auto px-4 py-8">
-      <h1 class="text-2xl font-bold text-ink mb-1">Hours & Certificates</h1>
-      <p class="text-sm text-ink-soft mb-6">Your completed volunteer hours and issued certificates.</p>
+      <PageHero
+        eyebrow="Volunteer"
+        title="Hours &"
+        highlight="certificates"
+        lede="Every shift you've completed, and the certificates you've earned for them."
+        accent="sun"
+      />
 
       <div v-if="loading" class="flex justify-center py-20">
-        <div class="h-8 w-8 border-4 border-brand border-t-transparent rounded-full animate-spin"></div>
+        <LoadingScreen />
       </div>
 
-      <div v-else-if="error" class="rounded-lg bg-coral/10 border border-coral/30 p-4 text-coral-deep text-sm">{{ error }}</div>
+      <StateBlock v-else-if="error" variant="error" title="Something went wrong" :description="error" />
 
       <template v-else>
         <!-- Summary cards -->
         <div class="grid grid-cols-2 gap-4 mb-8">
-          <div class="bg-white rounded-xl border border-line/10 shadow-sm p-5 text-center">
-            <p class="text-3xl font-bold text-brand-deep">{{ summary.total_shifts ?? 0 }}</p>
-            <p class="text-sm text-ink-soft mt-1">Completed Shifts</p>
+          <div class="ps-card p-5 text-center">
+            <p class="ps-display text-5xl">{{ summary.total_shifts ?? 0 }}</p>
+            <p class="ps-eyebrow mt-2">Completed Shifts</p>
           </div>
-          <div class="bg-white rounded-xl border border-line/10 shadow-sm p-5 text-center">
-            <p class="text-3xl font-bold text-brand-deep">{{ summary.total_hours ?? 0 }}</p>
-            <p class="text-sm text-ink-soft mt-1">Total Hours</p>
+          <div class="ps-card p-5 text-center">
+            <p class="ps-display text-5xl">{{ summary.total_hours ?? 0 }}</p>
+            <p class="ps-eyebrow mt-2">Total Hours</p>
           </div>
         </div>
 
@@ -70,6 +75,9 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import Header from '@/components/Header/Header.vue'
+import PageHero from '@/components/PageHero.vue'
+import StateBlock from '@/components/StateBlock.vue'
+import LoadingScreen from '@/components/LoadingScreen.vue'
 import { apiClient } from '@/utils/api'
 
 const certificates = ref([])
