@@ -9,3 +9,7 @@ export const router = Router();
 // this isn't per-operator.
 router.get("/", aiSettingsController.getAiSettings);
 router.put("/", aiSettingsController.updateAiSettings);
+
+// Takes unsaved values and returns what they'd produce — see the controller
+// for why this runs a real model call rather than faking one.
+router.post("/preview", aiSettingsController.previewAiSettings);

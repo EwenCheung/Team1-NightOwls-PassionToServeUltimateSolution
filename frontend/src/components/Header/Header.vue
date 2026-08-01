@@ -309,6 +309,7 @@ const navItems = computed(() => {
       { name: 'My Events',    href: '/operatorevents' },
       { name: 'Event Calendar', href: '/operatorcalendar' },
       { name: 'Announcement', href: '/operatorannouncement' },
+      { name: 'AI Settings',  href: '/operatoraisettings' },
     ];
   }
   if (role.value === 'volunteer') {

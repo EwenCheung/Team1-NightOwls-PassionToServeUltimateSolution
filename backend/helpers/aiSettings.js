@@ -77,17 +77,32 @@ export const DEFAULT_SETTINGS = {
     "We run three kinds of programme: distribution of pre-loved items, wellness sessions " +
     "(yoga, zumba, meditation), and skill-enhancement courses (computer literacy, language " +
     "literacy, financial literacy). Our beneficiaries are migrant workers, many of whom read " +
+    // Deliberately says nothing about how to write. Voice belongs to the Tone
+    // and reading-level controls — an earlier version of this ended with "we
+    // are warm and practical", which quietly overrode an operator who chose
+    // the formal tone and made that control look broken.
     "limited English. Our volunteers join for a certificate, a school requirement, or personal " +
-    "interest. We are warm and practical, never corporate or bureaucratic.",
+    "interest.",
   house_rules: null,
   tone: "warm",
   beneficiary_reading_level: "simple",
 };
 
+// Phrased as concrete do/don't instructions rather than adjectives. "Write in
+// a formal tone" alone was too weak to survive a task body whose job is to
+// make an event sound appealing — the model produced enthusiastic marketing
+// copy regardless, which made the Tone control look decorative.
 const TONE_INSTRUCTION = {
-  warm: "Write in a warm, friendly, encouraging tone — like a person inviting a friend, not a brochure.",
-  neutral: "Write in a clear, neutral, matter-of-fact tone.",
-  formal: "Write in a professional, formal tone suitable for official communications.",
+  warm:
+    "Write in a warm, friendly, encouraging tone — like a person inviting a friend, not a brochure. " +
+    "Exclamation marks and contractions are welcome.",
+  neutral:
+    "Write in a clear, neutral, matter-of-fact tone. State what is happening without selling it. " +
+    "Do not use exclamation marks or promotional adjectives.",
+  formal:
+    "Write in a professional, formal tone suitable for official communications. " +
+    "Do not use exclamation marks, contractions, slang, or promotional adjectives such as " +
+    "'exciting', 'amazing' or 'invigorating'. Do not address the reader as 'let's'.",
 };
 
 const READING_LEVEL_INSTRUCTION = {
@@ -165,7 +180,18 @@ function stripNulls(row) {
  * @param {string} [opts.contract] the caller's output-format requirement — always placed last
  */
 export async function composePrompt(featureKey, { task, contract = "" }) {
-  const settings = await getAiSettings();
+  return buildPrompt(await getAiSettings(), featureKey, { task, contract });
+}
+
+/**
+ * The pure half of composePrompt: same assembly, but against settings handed
+ * in rather than read from the database.
+ *
+ * This exists for the settings screen's preview, which has to show what the
+ * operator's UNSAVED edits would produce. Preview that rendered the saved row
+ * would show the one thing the operator isn't asking about.
+ */
+export function buildPrompt(settings, featureKey, { task, contract = "" }) {
   const feature = FEATURE_BY_KEY[featureKey];
 
   const blocks = [];

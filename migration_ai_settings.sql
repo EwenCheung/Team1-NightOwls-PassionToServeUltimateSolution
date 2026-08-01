@@ -73,7 +73,7 @@ VALUES (
     || '(yoga, zumba, meditation), and skill-enhancement courses (computer literacy, language '
     || 'literacy, financial literacy). Our beneficiaries are migrant workers, many of whom read '
     || 'limited English. Our volunteers join for a certificate, a school requirement, or personal '
-    || 'interest. We are warm and practical, never corporate or bureaucratic.',
+    || 'interest.',
     NULL,
     'warm',
     'simple'

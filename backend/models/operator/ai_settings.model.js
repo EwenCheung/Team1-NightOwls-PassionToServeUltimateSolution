@@ -33,7 +33,7 @@ export const getSettings = async () => {
 // Trims, enforces the enums and the length caps. An empty string is stored as
 // NULL rather than "": both mean "not set", and keeping one representation
 // stops composePrompt having to test for two.
-function clean(patch) {
+export function clean(patch) {
   const out = {};
 
   for (const [field, max] of [["org_context", MAX_ORG_CONTEXT], ["house_rules", MAX_HOUSE_RULES]]) {

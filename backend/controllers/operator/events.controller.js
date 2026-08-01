@@ -1,5 +1,6 @@
 import OpenAI from "openai";
 import { composePrompt, DEFAULT_MODEL } from "../../helpers/aiSettings.js";
+import { buildEventRewriteTask, EVENT_REWRITE_CONTRACT } from "../../utils/eventRewritePrompt.js";
 import * as eventsModel from "../../models/operator/events.model.js";
 import { HttpError } from "../../helpers/HttpError.js";
 import { buildIcsFromEvents } from "../../helpers/exportIcs.js";
@@ -204,18 +205,14 @@ export const rewriteDescription = async (req, res) => {
   // The organisation description and the "write simply, readers aren't fluent
   // English speakers" instruction used to be hardcoded here. Both now come
   // from ai_settings via composePrompt, so the NGO can change how this reads
-  // without a code change. What stays is the part specific to this job:
-  // rewriting a rough description into an inviting one without inventing facts.
-  const task = `You are helping a nonprofit event organiser turn a rough event description into a genuinely exciting one that makes people want to join.
-${title ? `\nEvent title: "${title}"` : ""}${category ? `\nCategory: ${category}` : ""}
-Rough description written by the organiser:
-"${description}"
-
-Where it's true and relevant, reassure that no experience is needed and mention if it's free — don't invent this if the rough description doesn't support it. Keep every concrete fact from the original (day, time, what it is, who it's for) — don't invent new facts. Make the reader feel welcomed and eager to come.`;
-
-  const CONTRACT = `Write it as three short flowing paragraphs (1-2 sentences each), covering in order: (1) what the event is and the hook that makes it exciting, (2) what the reader will personally gain from joining, (3) a warm invitation to come. Do NOT print labels like "Summary:" or "What You'll Gain:" — write it as natural prose, not a labeled list. Plain text only, no markdown, no bullets, no quotes around the output.`;
-
-  const prompt = await composePrompt("event_rewrite", { task, contract: CONTRACT });
+  // without a code change.
+  //
+  // The task body lives in utils/eventRewritePrompt.js so the settings
+  // screen's preview runs this exact prompt rather than an approximation.
+  const prompt = await composePrompt("event_rewrite", {
+    task: buildEventRewriteTask({ title, description, category }),
+    contract: EVENT_REWRITE_CONTRACT,
+  });
 
   try {
     const completion = await openai.chat.completions.create({
