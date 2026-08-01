@@ -96,19 +96,31 @@
                     <StateBlock v-if="Array.isArray(beneficiaries) && beneficiaries.length === 0"
                         title="No sign-ups yet"
                         description="Once this event is published, beneficiaries who register will appear here with their form responses." />
-                    <RouterLink v-if="role === 'operator' && beneficiaries.length > 0"
-                        :to="{ name: 'operatorattendance', query: { eventId: store.selectedEvent?.event_id } }"
-                        class="ps-btn ps-btn-primary lg:hidden w-full !min-h-12"
-                        :disabled="hasEventStarted">
-                        Click to scan attendance
-                    </RouterLink>
+                    <!-- Scanning is available for any event the operator owns,
+                         regardless of sign-up count, and stays available right
+                         up until the event ends — walk-ins get registered at
+                         the door, so gating on existing sign-ups locked the
+                         scanner out of exactly the case it's needed for.
+                         Rendered as a span once the event has ended so the
+                         dead state can't be clicked, matching the desktop
+                         tile below; `disabled` does nothing on an anchor. -->
+                    <component
+                        :is="hasEventEnded ? 'span' : 'RouterLink'"
+                        v-if="role === 'operator'"
+                        :to="hasEventEnded ? undefined : { name: 'operatorattendance', query: { eventId: store.selectedEvent?.event_id } }"
+                        :aria-disabled="hasEventEnded ? 'true' : undefined"
+                        class="ps-btn lg:hidden w-full !min-h-12"
+                        :class="hasEventEnded ? 'ps-btn-ghost opacity-50 cursor-not-allowed' : 'ps-btn-primary'">
+                        {{ hasEventEnded ? 'Event has ended' : 'Scan attendance' }}
+                    </component>
                 </section>
 
                 <section class="lg:col-span-3 flex lg:flex-col items-center justify-center space-y-10 animate-fade-in">
                     <component
                         :is="hasEventEnded ? 'div' : 'RouterLink'"
-                        v-if="role === 'operator' && beneficiaries.length > 0"
+                        v-if="role === 'operator'"
                         :to="hasEventEnded ? undefined : { name: 'operatorattendance', query: { eventId: store.selectedEvent?.event_id } }"
+                        :aria-disabled="hasEventEnded ? 'true' : undefined"
                         :class="[
                           'ps-card hidden lg:flex relative w-40 aspect-square flex-col items-center justify-center overflow-hidden',
                           hasEventEnded ? 'opacity-50 cursor-not-allowed' : 'ps-hover-lift group'
