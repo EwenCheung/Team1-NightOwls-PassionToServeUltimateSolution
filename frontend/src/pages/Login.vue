@@ -5,27 +5,31 @@
     <Header class="relative" :show-profile="false" :show-nav="false" />
 
       <!-- First Section -->
-        <section id="section-1" class="min-h-screen bg-white relative flex snap-section first-section">
-          <!-- Grid background -->
-          <div class="absolute inset-0 z-0">
-            <GridEffects
-            direction="down"
-            :speed="0.5"
-            :squareSize="40"
-            borderColor="#F3E8FF"
-            hoverFillColor="#C084FC"
-          />
-        </div>
+        <section id="section-1" class="ps-dots min-h-screen bg-canvas relative flex snap-section first-section overflow-hidden">
+          <!-- Orbital geometry, echoing the circular logo mark. Decorative. -->
+          <div class="pointer-events-none absolute inset-0 z-0" aria-hidden="true">
+            <div class="ps-orbit ps-spin-slow left-1/2 top-1/2 h-[42rem] w-[42rem] -translate-x-1/2 -translate-y-1/2"></div>
+            <div class="ps-orbit left-1/2 top-1/2 h-[62rem] w-[62rem] -translate-x-1/2 -translate-y-1/2 opacity-60"></div>
+            <span class="absolute left-[8%] top-[22%] hidden h-28 w-28 rounded-full bg-lime/70 md:block"></span>
+            <span class="absolute right-[10%] top-[30%] hidden h-16 w-16 rounded-full bg-teal-tint md:block"></span>
+            <span class="absolute bottom-[16%] right-[22%] hidden h-10 w-10 rounded-full bg-sun md:block"></span>
+          </div>
+
           <div class="flex flex-1 flex-col justify-center items-center relative z-10 px-4 sm:px-6 lg:px-8" style="pointer-events: none;">
+            <span class="ps-eyebrow mb-6 rounded-full border-2 border-line bg-white px-4 py-2 text-teal-deep" style="pointer-events: auto;">
+              <span class="h-1.5 w-1.5 rounded-full bg-teal-deep" aria-hidden="true"></span>
+              Singapore · For migrant workers
+            </span>
+
             <WordReveal
-              class="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold text-center first-section-text"
+              class="ps-display text-[clamp(2.75rem,10vw,6.5rem)] text-center first-section-text"
               :words="'Passion To Serve'"
               :filter="false"
               :duration="0.6"
               :delay="0"
               style="pointer-events: auto;"
             />
-            <div class="text-sm sm:text-base md:text-lg lg:text-xl mt-3 font-medium text-center flex flex-wrap justify-center max-w-2xl" style="pointer-events: auto;">
+            <div class="mt-5 flex max-w-2xl flex-wrap justify-center gap-x-2 text-center text-base font-medium text-ink-soft sm:text-lg md:text-xl" style="pointer-events: auto;">
               <WordReveal
                 class="first-section-text"
                 :words="'Cut through noise.'"
@@ -39,52 +43,63 @@
                 :delay="1600"
               />
             </div>
-            <div class="flex flex-col sm:flex-row gap-3 sm:gap-4 md:gap-6 mt-4 sm:mt-6 md:mt-8 opacity-0 translate-y-8 animate-fadeIn delay-2100 justify-center items-center first-section-buttons w-full max-w-md sm:max-w-none px-4 sm:px-0" style="pointer-events: auto;">
-              <button @click="showBeneficiaryModal = true" class="rounded-xl bg-purple-600 text-white hover:bg-purple-700 transition-colors w-full sm:w-40 md:w-44 lg:w-48 px-4 py-2.5 sm:py-3 font-medium text-sm sm:text-base floating">
+
+            <!-- Three doors, one per role. Each is tinted differently so the
+                 choice reads at a glance rather than as three identical CTAs. -->
+            <div class="flex flex-col sm:flex-row gap-3 sm:gap-4 mt-9 opacity-0 translate-y-8 animate-fadeIn delay-2100 justify-center items-center first-section-buttons w-full max-w-md sm:max-w-none px-4 sm:px-0" style="pointer-events: auto;">
+              <button @click="showBeneficiaryModal = true" class="ps-btn ps-btn-lime w-full sm:w-auto sm:min-w-44">
                 Beneficiary Login
               </button>
-              <button @click="showVolunteerModal = true" class="rounded-xl bg-purple-100 text-purple-700 border border-purple-300 hover:bg-purple-200 transition-colors w-full sm:w-40 md:w-44 lg:w-48 px-4 py-2.5 sm:py-3 font-medium text-sm sm:text-base floating">
+              <button @click="showVolunteerModal = true" class="ps-btn ps-btn-teal w-full sm:w-auto sm:min-w-44">
                 Volunteer Login
               </button>
-              <button @click="showOperatorModal = true" class="rounded-xl bg-white text-purple-600 border border-purple-600 hover:bg-purple-50 transition-colors w-full sm:w-40 md:w-44 lg:w-48 px-4 py-2.5 sm:py-3 font-medium text-sm sm:text-base floating">
+              <button @click="showOperatorModal = true" class="ps-btn ps-btn-ghost w-full sm:w-auto sm:min-w-44">
                 Operator Login
               </button>
             </div>
-            <div class="flex flex-col items-center mt-12 sm:mt-16 md:mt-20 opacity-0 translate-y-8 animate-fadeIn delay-2500 first-section-text" style="pointer-events: auto;">
-              <span class="text-xs sm:text-sm font-medium text-gray-600 mb-2">Scroll to find out more</span>
-              <div class="text-xl sm:text-2xl text-gray-600 animate-bounce">↓</div>
+
+            <div class="flex flex-col items-center mt-14 sm:mt-16 opacity-0 translate-y-8 animate-fadeIn delay-2500 first-section-text" style="pointer-events: auto;">
+              <span class="ps-eyebrow mb-2">Scroll to find out more</span>
+              <div class="animate-bounce text-2xl text-teal-deep" aria-hidden="true">↓</div>
             </div>
           </div>
         </section>
 
       <!-- section 2 -->
-      <section ref="frame2" class="relative min-h-screen flex items-center overflow-hidden text-white snap-section">
-      <Iridescence
-        class="absolute inset-0 w-full h-full"
-        :color="[0.6, 0.4, 1]"
-        :speed="0.8"
-        :amplitude="0.15"
-        :mouseReact="true"
-      />
-      <div class="flex flex-col justify-center font-bold px-4 sm:px-8 md:px-12 lg:px-15 relative z-10">
-        <h1 class="text-2xl sm:text-3xl md:text-4xl xl:text-5xl font-family: 'Satoshi'">
-          <span class="block mt-2 reveal-line">Passion To Serve keeps you in the</span>
-          <span class="block mt-2 reveal-line">loop with all beneficiary and operator</span>
-          <span class="block mt-2 reveal-line">events — no more missed activities,</span>
-          <span class="block mt-2 reveal-line">no more clutter.</span>
-          <span class="block mt-2 reveal-line">Discover, track, and enjoy the events</span>
-          <span class="block mt-2 reveal-line">that matter most to you.</span>
-        </h1>
-      </div>
+      <!-- Editorial statement block. This replaced a full-screen WebGL
+           iridescence shader: it was a per-frame GPU scene carrying no
+           information, which is exactly the "expensive real-time 3D" the
+           design direction rules out. The type does the work instead. -->
+      <section ref="frame2" class="relative min-h-screen flex items-center overflow-hidden bg-brand-deep text-white snap-section">
+        <div class="ps-dots pointer-events-none absolute inset-0 opacity-[0.18]" aria-hidden="true"></div>
+        <div class="pointer-events-none absolute inset-0" aria-hidden="true">
+          <div class="ps-orbit right-[-12rem] top-1/2 h-[40rem] w-[40rem] -translate-y-1/2 !border-white/20"></div>
+          <span class="absolute left-[-4rem] bottom-[-4rem] h-64 w-64 rounded-full bg-teal-deep/40"></span>
+        </div>
+
+        <div class="relative z-10 flex flex-col justify-center px-4 sm:px-8 md:px-12 lg:px-20">
+          <p class="ps-eyebrow mb-8 text-lime">
+            <span class="h-1.5 w-1.5 rounded-full bg-lime" aria-hidden="true"></span>
+            Why this exists
+          </p>
+          <h2 class="ps-display max-w-5xl text-[clamp(1.75rem,4.6vw,3.5rem)] !text-white">
+            <span class="block reveal-line">Passion To Serve keeps you in the</span>
+            <span class="block reveal-line">loop with all beneficiary and operator</span>
+            <span class="block reveal-line">events — <span class="text-lime">no more missed activities,</span></span>
+            <span class="block reveal-line">no more clutter.</span>
+            <span class="block reveal-line">Discover, track, and enjoy the events</span>
+            <span class="block reveal-line">that matter most to you.</span>
+          </h2>
+        </div>
     </section>
 
       <!-- Third section with Particles -->
       <section ref="frame3" class="relative min-h-screen bg-white snap-section overflow-hidden">
         <Particles
-          :particle-count="300"
+          :particle-count="140"
           :particle-spread="7"
           :speed="0.1"
-          :particle-colors="['#A855F7']"
+          :particle-colors="['#0B63C5', '#0E9E93', '#C8F04A']"
           :move-particles-on-hover="true"
           :particle-hover-factor="1"
           :alpha-particles="false"
@@ -96,20 +111,20 @@
         />
         <div class="flex flex-col justify-between min-h-screen font-bold text-black px-4 sm:px-8 md:px-12 lg:px-20 py-10 sm:py-15 md:py-20 relative z-10 pointer-events-none font-family: 'Satoshi'">
           <div class="text-center md:text-left">
-            <p class="text-2xl sm:text-3xl md:text-4xl 2xl:text-5xl px-2 sm:px-6 md:px-10 py-4 sm:py-6 md:py-8 mt-2 sm:mt-4 md:mt-5 font-medium reveal-element">
+            <p class="ps-display px-2 sm:px-6 md:px-10 py-4 sm:py-6 md:py-8 mt-2 sm:mt-4 md:mt-5 text-[clamp(2rem,6vw,4rem)] reveal-element">
             Search
             </p>
           </div>
           <div class="flex px-2 sm:px-6 md:px-10 my-4 sm:my-6 md:my-8 reveal-element justify-center md:justify-start">
-            <img :src="FilterPhoto" class="border rounded-lg border-gray-400 w-full max-w-xs sm:max-w-sm md:max-w-lg lg:max-w-3xl">
+            <img :src="FilterPhoto" class="ps-card w-full max-w-xs sm:max-w-sm md:max-w-lg lg:max-w-3xl overflow-hidden">
           </div>
           <div class="flex justify-center md:justify-end">
-            <p class="text-2xl sm:text-3xl md:text-4xl 2xl:text-5xl mt-2 py-4 sm:py-6 md:py-8 px-2 sm:px-6 md:px-10 font-medium reveal-element text-center md:text-right">Save</p>
+            <p class="ps-display mt-2 py-4 sm:py-6 md:py-8 px-2 sm:px-6 md:px-10 text-[clamp(2rem,6vw,4rem)] reveal-element text-center md:text-right">Save</p>
           </div>
           <div class="flex justify-center md:justify-end px-2 sm:px-6 md:px-10 my-4 sm:my-6 md:my-10 reveal-element">
             <img :src="EventCard" class="w-3/4 max-w-[250px] sm:w-3/4 sm:max-w-[280px] md:max-w-[320px] lg:max-w-[360px]">
           </div>
-          <div class="text-2xl sm:text-3xl md:text-4xl 2xl:text-5xl font-medium reveal-element my-4 sm:my-6 md:my-8 pb-5 sm:pb-10 md:pb-20 text-center md:text-left px-2">
+          <div class="ps-display reveal-element my-4 sm:my-6 md:my-8 pb-5 sm:pb-10 md:pb-20 text-center md:text-left px-2 text-[clamp(1.5rem,3.6vw,2.5rem)]">
             and sign up for events in just a few clicks.
           </div>
         </div>
@@ -127,10 +142,10 @@
         </div>
 
         <div class="text-center mb-6 sm:mb-8 mt-32 sm:mt-40 md:mt-130 px-4">
-          <h1 class="text-3xl sm:text-4xl md:text-5xl font-bold mb-3 sm:mb-4 md:mb-5">
+          <h1 class="ps-display mb-4 text-[clamp(2rem,6vw,3.5rem)]">
             The calendar that <br class="hidden sm:block">works for you
           </h1>
-          <p class="text-sm sm:text-base md:text-lg text-gray-700 mb-3 sm:mb-4 md:mb-5 max-w-3xl mx-auto">
+          <p class="mx-auto mb-5 max-w-3xl text-base leading-relaxed text-ink-soft sm:text-lg">
             Passion To Serve brings all upcoming activities into one place.<br class="hidden sm:block">
             Discover events, sign up with ease, and keep track of<br class="hidden sm:block">
             everything happening — all from a single platform.
@@ -143,51 +158,51 @@
         </div>
 
       </section>
-      <section id="faq" class="min-h-screen flex flex-col items-center justify-center text-center px-4 sm:px-6 md:px-10 bg-gray-900 section py-10 sm:py-15">
-            <h2 class="text-2xl sm:text-3xl md:text-4xl font-bold text-purple-400 mb-6 sm:mb-8 reveal-title">FAQ</h2>
-            <div class="tab mb-4 sm:mb-6 w-full max-w-2xl flex border rounded-xl overflow-hidden">
-                <button v-for="tab in tabs" :key="tab" @click="activeTab = tab" :class="['flex-1 py-2 sm:py-3 text-center transition font-semibold text-sm sm:text-base', activeTab === tab ? 'bg-purple-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-purple-500']">
+      <section id="faq" class="ps-dots min-h-screen flex flex-col items-center justify-center text-center px-4 sm:px-6 md:px-10 bg-ink section py-16">
+            <h2 class="ps-display mb-8 text-[clamp(2rem,6vw,3.5rem)] !text-lime reveal-title">FAQ</h2>
+            <div class="tab mb-6 flex w-full max-w-2xl gap-1 overflow-hidden rounded-full border-2 border-white/15 p-1">
+                <button v-for="tab in tabs" :key="tab" @click="activeTab = tab" :class="['flex-1 py-2 sm:py-3 text-center transition font-semibold text-sm sm:text-base', activeTab === tab ? 'bg-lime text-ink' : 'bg-white/5 text-white/70 hover:bg-white/15 hover:text-white']">
                     {{ tab }}
                 </button>
             </div>
             <transition name="fade-slide" mode="out-in">
                 <div :key="activeTab" class="max-w-2xl w-full space-y-3 sm:space-y-4 text-left">
-                    <div v-for="(faq, index) in faqs.filter(f => f.type === activeTab)" :key="index" class="bg-gray-800 rounded-xl sm:rounded-2xl p-4 sm:p-5 reveal-card transition-all duration-300">
+                    <div v-for="(faq, index) in faqs.filter(f => f.type === activeTab)" :key="index" class="rounded-2xl border-2 border-white/15 bg-white/5 p-5 reveal-card transition-all duration-300 hover:border-white/30">
                         <button class="w-full flex justify-between items-center text-left" @click="toggleFAQ(index, activeTab)">
-                            <h3 class="text-base sm:text-lg font-semibold text-purple-300 pr-2">{{ faq.question }}</h3>
-                            <svg :class="['w-4 h-4 sm:w-5 sm:h-5 text-purple-300 transform transition-transform duration-300 ease-in-out flex-shrink-0', faq.open ? 'rotate-180 scale-110' : 'scale-100']" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <h3 class="pr-2 text-base font-bold text-white sm:text-lg">{{ faq.question }}</h3>
+                            <svg :class="['w-4 h-4 sm:w-5 sm:h-5 text-lime transform transition-transform duration-300 ease-in-out flex-shrink-0', faq.open ? 'rotate-180 scale-110' : 'scale-100']" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
                             </svg>
                         </button>
                         <transition name="accordion">
-                            <div v-show="faq.open" class="mt-2 sm:mt-3 text-gray-300 text-xs sm:text-sm leading-relaxed">{{ faq.answer }}</div>
+                            <div v-show="faq.open" class="mt-3 text-sm leading-relaxed text-white/75">{{ faq.answer }}</div>
                         </transition>
                     </div>
                 </div>
             </transition>
-            <button @click="scrollToTop" class="mt-8 sm:mt-12 bg-purple-600 hover:bg-purple-700 text-white px-6 sm:px-8 py-3 sm:py-4 rounded-xl shadow-lg transition-all duration-300 hover:scale-105 flex items-center gap-2 font-semibold text-sm sm:text-base">
+            <button @click="scrollToTop" class="ps-btn ps-btn-lime mt-12">
                 <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18" />
                 </svg>Back to Top</button>
         </section>
 
-        <footer class="bg-gray-900 text-gray-300 w-full">
+        <footer class="w-full bg-ink text-white/70">
             <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 md:py-12 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8">
                 <div>
-                    <h3 class="text-purple-400 font-bold text-base sm:text-lg mb-3 sm:mb-4">About Passion To Serve</h3>
+                    <h3 class="ps-eyebrow mb-4 !text-lime">About Passion To Serve</h3>
                     <p class="text-sm">Passion To Serve is a volunteer-run nonprofit supporting migrant workers in Singapore through distribution of essential and pre-loved items, wellness sessions, and skill-enhancement programmes.</p>
                     <p class="text-sm mt-2">This platform brings event coordination, volunteer matching, and self-paced learning into one place.</p>
                 </div>
                 <div>
-                    <h3 class="text-purple-400 font-bold text-base sm:text-lg mb-3 sm:mb-4">Who It's For</h3>
+                    <h3 class="ps-eyebrow mb-4 !text-lime">Who It's For</h3>
                     <ul class="text-sm space-y-1.5">
-                        <li><span class="text-gray-100">Migrant workers</span> — join events and learn new skills at your own pace</li>
-                        <li><span class="text-gray-100">Volunteers</span> — find roles that match your skills and availability</li>
-                        <li><span class="text-gray-100">Organisers</span> — plan events and track everything in one place</li>
+                        <li><span class="text-white">Migrant workers</span> — join events and learn new skills at your own pace</li>
+                        <li><span class="text-white">Volunteers</span> — find roles that match your skills and availability</li>
+                        <li><span class="text-white">Organisers</span> — plan events and track everything in one place</li>
                     </ul>
                 </div>
                 <div>
-                    <h3 class="text-purple-400 font-bold text-base sm:text-lg mb-3 sm:mb-4">Built By</h3>
+                    <h3 class="ps-eyebrow mb-4 !text-lime">Built By</h3>
                     <ul class="text-sm space-y-1">
                         <li>Yan Yee</li>
                         <li>Bryan</li>
@@ -197,11 +212,11 @@
                     </ul>
                 </div>
                 <div>
-                    <h3 class="text-purple-400 font-bold text-base sm:text-lg mb-3 sm:mb-4">Code to Give 2026</h3>
+                    <h3 class="ps-eyebrow mb-4 !text-lime">Code to Give 2026</h3>
                     <p class="text-sm">Built for the Morgan Stanley Code to Give hackathon, in partnership with Passion To Serve.</p>
                 </div>
             </div>
-            <div class="border-t border-gray-700 mt-2 sm:mt-4 py-3 sm:py-4 text-center text-sm text-gray-500">© 2026 Passion To Serve. All rights reserved.</div>
+            <div class="mt-4 border-t border-white/15 py-4 text-center text-sm text-white/60">© 2026 Passion To Serve. All rights reserved.</div>
         </footer>
     </div>
   </div>
@@ -209,40 +224,40 @@
 
   <!-- Beneficiary Login Modal -->
   <Teleport to="body">
-    <div v-if="showBeneficiaryModal" class="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 px-4" @click.self="closeBeneficiaryModal">
-      <div class="bg-white rounded-2xl shadow-xl p-6 w-full max-w-sm">
-        <h2 class="text-xl font-bold text-gray-900 mb-4">Beneficiary Login</h2>
+    <div v-if="showBeneficiaryModal" class="fixed inset-0 z-[200] flex items-center justify-center bg-ink/55 px-4 backdrop-blur-md" @click.self="closeBeneficiaryModal">
+      <div class="ps-card w-full max-w-sm p-6">
+        <h2 class="ps-display mb-5 text-2xl">Beneficiary Login</h2>
 
-        <div class="flex rounded-lg overflow-hidden border border-gray-200 mb-5">
+        <div class="mb-5 flex gap-1 rounded-full border-2 border-line/10 bg-canvas p-1">
           <button
             @click="benefTab = 'signin'"
-            :class="['flex-1 py-2 text-sm font-medium transition', benefTab === 'signin' ? 'bg-purple-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50']"
+            :class="['ps-navpill flex-1 justify-center', benefTab === 'signin' ? 'ps-navpill-active' : '']"
           >Sign In</button>
           <button
             @click="benefTab = 'register'"
-            :class="['flex-1 py-2 text-sm font-medium transition', benefTab === 'register' ? 'bg-purple-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50']"
+            :class="['ps-navpill flex-1 justify-center', benefTab === 'register' ? 'ps-navpill-active' : '']"
           >Register</button>
         </div>
 
         <!-- Sign In tab -->
         <div v-if="benefTab === 'signin'">
           <div class="mb-3">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+            <label class="ps-label">Email</label>
             <input v-model="benefEmail" type="email" placeholder="you@example.com"
-              class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+              class="ps-input"
               @keydown.enter="beneficiarySignIn" />
           </div>
           <div class="mb-1">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+            <label class="ps-label">Password</label>
             <input v-model="benefPassword" type="password" placeholder="••••••••"
-              class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+              class="ps-input"
               @keydown.enter="beneficiarySignIn" />
           </div>
-          <p v-if="benefError" class="text-red-500 text-sm mt-2">{{ benefError }}</p>
-          <p v-if="benefMessage" class="text-green-600 text-sm mt-2">{{ benefMessage }}</p>
+          <p v-if="benefError" class="mt-2 text-sm font-semibold text-coral-deep">{{ benefError }}</p>
+          <p v-if="benefMessage" class="mt-2 text-sm font-semibold text-teal-deep">{{ benefMessage }}</p>
           <div class="flex gap-3 mt-4">
-            <button @click="closeBeneficiaryModal" class="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Cancel</button>
-            <button @click="beneficiarySignIn" :disabled="benefLoading" class="flex-1 rounded-lg bg-purple-600 text-white px-4 py-2 text-sm font-medium hover:bg-purple-700 disabled:opacity-50">
+            <button @click="closeBeneficiaryModal" class="ps-btn ps-btn-ghost flex-1">Cancel</button>
+            <button @click="beneficiarySignIn" :disabled="benefLoading" class="ps-btn ps-btn-primary flex-1">
               {{ benefLoading ? 'Signing in…' : 'Sign In' }}
             </button>
           </div>
@@ -251,26 +266,26 @@
         <!-- Register tab -->
         <div v-if="benefTab === 'register'">
           <div class="mb-3">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+            <label class="ps-label">Full Name</label>
             <input v-model="benefName" type="text" placeholder="Jane Doe"
-              class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
+              class="ps-input" />
           </div>
           <div class="mb-3">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+            <label class="ps-label">Email</label>
             <input v-model="benefEmail" type="email" placeholder="you@example.com"
-              class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
+              class="ps-input" />
           </div>
           <div class="mb-1">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+            <label class="ps-label">Password</label>
             <input v-model="benefPassword" type="password" placeholder="At least 6 characters"
-              class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+              class="ps-input"
               @keydown.enter="beneficiaryRegister" />
           </div>
-          <p v-if="benefError" class="text-red-500 text-sm mt-2">{{ benefError }}</p>
-          <p v-if="benefMessage" class="text-green-600 text-sm mt-2">{{ benefMessage }}</p>
+          <p v-if="benefError" class="mt-2 text-sm font-semibold text-coral-deep">{{ benefError }}</p>
+          <p v-if="benefMessage" class="mt-2 text-sm font-semibold text-teal-deep">{{ benefMessage }}</p>
           <div class="flex gap-3 mt-4">
-            <button @click="closeBeneficiaryModal" class="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Cancel</button>
-            <button @click="beneficiaryRegister" :disabled="benefLoading" class="flex-1 rounded-lg bg-purple-600 text-white px-4 py-2 text-sm font-medium hover:bg-purple-700 disabled:opacity-50">
+            <button @click="closeBeneficiaryModal" class="ps-btn ps-btn-ghost flex-1">Cancel</button>
+            <button @click="beneficiaryRegister" :disabled="benefLoading" class="ps-btn ps-btn-primary flex-1">
               {{ benefLoading ? 'Registering…' : 'Register' }}
             </button>
           </div>
@@ -281,40 +296,40 @@
 
   <!-- Volunteer Login Modal -->
   <Teleport to="body">
-    <div v-if="showVolunteerModal" class="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 px-4" @click.self="closeVolunteerModal">
-      <div class="bg-white rounded-2xl shadow-xl p-6 w-full max-w-sm">
-        <h2 class="text-xl font-bold text-gray-900 mb-4">Volunteer Login</h2>
+    <div v-if="showVolunteerModal" class="fixed inset-0 z-[200] flex items-center justify-center bg-ink/55 px-4 backdrop-blur-md" @click.self="closeVolunteerModal">
+      <div class="ps-card w-full max-w-sm p-6">
+        <h2 class="ps-display mb-5 text-2xl">Volunteer Login</h2>
 
-        <div class="flex rounded-lg overflow-hidden border border-gray-200 mb-5">
+        <div class="mb-5 flex gap-1 rounded-full border-2 border-line/10 bg-canvas p-1">
           <button
             @click="volTab = 'signin'"
-            :class="['flex-1 py-2 text-sm font-medium transition', volTab === 'signin' ? 'bg-purple-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50']"
+            :class="['ps-navpill flex-1 justify-center', volTab === 'signin' ? 'ps-navpill-active' : '']"
           >Sign In</button>
           <button
             @click="volTab = 'register'"
-            :class="['flex-1 py-2 text-sm font-medium transition', volTab === 'register' ? 'bg-purple-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50']"
+            :class="['ps-navpill flex-1 justify-center', volTab === 'register' ? 'ps-navpill-active' : '']"
           >Register</button>
         </div>
 
         <!-- Sign In tab -->
         <div v-if="volTab === 'signin'">
           <div class="mb-3">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+            <label class="ps-label">Email</label>
             <input v-model="volEmail" type="email" placeholder="you@example.com"
-              class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+              class="ps-input"
               @keydown.enter="volunteerSignIn" />
           </div>
           <div class="mb-1">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+            <label class="ps-label">Password</label>
             <input v-model="volPassword" type="password" placeholder="••••••••"
-              class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+              class="ps-input"
               @keydown.enter="volunteerSignIn" />
           </div>
-          <p v-if="volError" class="text-red-500 text-sm mt-2">{{ volError }}</p>
-          <p v-if="volMessage" class="text-green-600 text-sm mt-2">{{ volMessage }}</p>
+          <p v-if="volError" class="mt-2 text-sm font-semibold text-coral-deep">{{ volError }}</p>
+          <p v-if="volMessage" class="mt-2 text-sm font-semibold text-teal-deep">{{ volMessage }}</p>
           <div class="flex gap-3 mt-4">
-            <button @click="closeVolunteerModal" class="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Cancel</button>
-            <button @click="volunteerSignIn" :disabled="volLoading" class="flex-1 rounded-lg bg-purple-600 text-white px-4 py-2 text-sm font-medium hover:bg-purple-700 disabled:opacity-50">
+            <button @click="closeVolunteerModal" class="ps-btn ps-btn-ghost flex-1">Cancel</button>
+            <button @click="volunteerSignIn" :disabled="volLoading" class="ps-btn ps-btn-primary flex-1">
               {{ volLoading ? 'Signing in…' : 'Sign In' }}
             </button>
           </div>
@@ -323,26 +338,26 @@
         <!-- Register tab -->
         <div v-if="volTab === 'register'">
           <div class="mb-3">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+            <label class="ps-label">Full Name</label>
             <input v-model="volName" type="text" placeholder="Jane Doe"
-              class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
+              class="ps-input" />
           </div>
           <div class="mb-3">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+            <label class="ps-label">Email</label>
             <input v-model="volEmail" type="email" placeholder="you@example.com"
-              class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
+              class="ps-input" />
           </div>
           <div class="mb-1">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+            <label class="ps-label">Password</label>
             <input v-model="volPassword" type="password" placeholder="At least 6 characters"
-              class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+              class="ps-input"
               @keydown.enter="volunteerRegister" />
           </div>
-          <p v-if="volError" class="text-red-500 text-sm mt-2">{{ volError }}</p>
-          <p v-if="volMessage" class="text-green-600 text-sm mt-2">{{ volMessage }}</p>
+          <p v-if="volError" class="mt-2 text-sm font-semibold text-coral-deep">{{ volError }}</p>
+          <p v-if="volMessage" class="mt-2 text-sm font-semibold text-teal-deep">{{ volMessage }}</p>
           <div class="flex gap-3 mt-4">
-            <button @click="closeVolunteerModal" class="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Cancel</button>
-            <button @click="volunteerRegister" :disabled="volLoading" class="flex-1 rounded-lg bg-purple-600 text-white px-4 py-2 text-sm font-medium hover:bg-purple-700 disabled:opacity-50">
+            <button @click="closeVolunteerModal" class="ps-btn ps-btn-ghost flex-1">Cancel</button>
+            <button @click="volunteerRegister" :disabled="volLoading" class="ps-btn ps-btn-primary flex-1">
               {{ volLoading ? 'Registering…' : 'Register' }}
             </button>
           </div>
@@ -353,41 +368,41 @@
 
   <!-- Operator Login Modal -->
   <Teleport to="body">
-    <div v-if="showOperatorModal" class="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 px-4" @click.self="closeOperatorModal">
-      <div class="bg-white rounded-2xl shadow-xl p-6 w-full max-w-sm">
-        <h2 class="text-xl font-bold text-gray-900 mb-4">Operator Login</h2>
+    <div v-if="showOperatorModal" class="fixed inset-0 z-[200] flex items-center justify-center bg-ink/55 px-4 backdrop-blur-md" @click.self="closeOperatorModal">
+      <div class="ps-card w-full max-w-sm p-6">
+        <h2 class="ps-display mb-5 text-2xl">Operator Login</h2>
 
         <!-- Tabs -->
-        <div class="flex rounded-lg overflow-hidden border border-gray-200 mb-5">
+        <div class="mb-5 flex gap-1 rounded-full border-2 border-line/10 bg-canvas p-1">
           <button
             @click="operatorTab = 'signin'"
-            :class="['flex-1 py-2 text-sm font-medium transition', operatorTab === 'signin' ? 'bg-purple-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50']"
+            :class="['ps-navpill flex-1 justify-center', operatorTab === 'signin' ? 'ps-navpill-active' : '']"
           >Sign In</button>
           <button
             @click="operatorTab = 'register'"
-            :class="['flex-1 py-2 text-sm font-medium transition', operatorTab === 'register' ? 'bg-purple-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50']"
+            :class="['ps-navpill flex-1 justify-center', operatorTab === 'register' ? 'ps-navpill-active' : '']"
           >Register</button>
         </div>
 
         <!-- Sign In tab -->
         <div v-if="operatorTab === 'signin'">
           <div class="mb-3">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+            <label class="ps-label">Email</label>
             <input v-model="opEmail" type="email" placeholder="you@example.com"
-              class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+              class="ps-input"
               @keydown.enter="operatorSignIn" />
           </div>
           <div class="mb-1">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+            <label class="ps-label">Password</label>
             <input v-model="opPassword" type="password" placeholder="••••••••"
-              class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+              class="ps-input"
               @keydown.enter="operatorSignIn" />
           </div>
-          <p v-if="opError" class="text-red-500 text-sm mt-2">{{ opError }}</p>
-          <p v-if="opMessage" class="text-green-600 text-sm mt-2">{{ opMessage }}</p>
+          <p v-if="opError" class="mt-2 text-sm font-semibold text-coral-deep">{{ opError }}</p>
+          <p v-if="opMessage" class="mt-2 text-sm font-semibold text-teal-deep">{{ opMessage }}</p>
           <div class="flex gap-3 mt-4">
-            <button @click="closeOperatorModal" class="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Cancel</button>
-            <button @click="operatorSignIn" :disabled="opLoading" class="flex-1 rounded-lg bg-purple-600 text-white px-4 py-2 text-sm font-medium hover:bg-purple-700 disabled:opacity-50">
+            <button @click="closeOperatorModal" class="ps-btn ps-btn-ghost flex-1">Cancel</button>
+            <button @click="operatorSignIn" :disabled="opLoading" class="ps-btn ps-btn-primary flex-1">
               {{ opLoading ? 'Signing in…' : 'Sign In' }}
             </button>
           </div>
@@ -396,26 +411,26 @@
         <!-- Register tab -->
         <div v-if="operatorTab === 'register'">
           <div class="mb-3">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+            <label class="ps-label">Full Name</label>
             <input v-model="opName" type="text" placeholder="Jane Doe"
-              class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
+              class="ps-input" />
           </div>
           <div class="mb-3">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+            <label class="ps-label">Email</label>
             <input v-model="opEmail" type="email" placeholder="you@example.com"
-              class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
+              class="ps-input" />
           </div>
           <div class="mb-1">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+            <label class="ps-label">Password</label>
             <input v-model="opPassword" type="password" placeholder="At least 6 characters"
-              class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+              class="ps-input"
               @keydown.enter="operatorRegister" />
           </div>
-          <p v-if="opError" class="text-red-500 text-sm mt-2">{{ opError }}</p>
-          <p v-if="opMessage" class="text-green-600 text-sm mt-2">{{ opMessage }}</p>
+          <p v-if="opError" class="mt-2 text-sm font-semibold text-coral-deep">{{ opError }}</p>
+          <p v-if="opMessage" class="mt-2 text-sm font-semibold text-teal-deep">{{ opMessage }}</p>
           <div class="flex gap-3 mt-4">
-            <button @click="closeOperatorModal" class="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Cancel</button>
-            <button @click="operatorRegister" :disabled="opLoading" class="flex-1 rounded-lg bg-purple-600 text-white px-4 py-2 text-sm font-medium hover:bg-purple-700 disabled:opacity-50">
+            <button @click="closeOperatorModal" class="ps-btn ps-btn-ghost flex-1">Cancel</button>
+            <button @click="operatorRegister" :disabled="opLoading" class="ps-btn ps-btn-primary flex-1">
               {{ opLoading ? 'Registering…' : 'Register' }}
             </button>
           </div>
@@ -434,7 +449,6 @@ import ScrollTrigger from "gsap/ScrollTrigger"
 import ScrollSmoother from "gsap/ScrollSmoother"
 import FilterPhoto from "@/assets/filtercard.png"
 import EventCard from "@/assets/Event Card.png"
-import Iridescence from "@/components/Animations/Iridescence.vue"
 import WordReveal from "@/components/Animations/WordReveal.vue"
 import GridEffects from "@/components/Animations/GridEffect.vue"
 import Particles from "@/components/Animations/Particles.vue"

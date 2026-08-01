@@ -1,16 +1,22 @@
 <template>
   <Header v-if="!loadingUser" />
 
-  <div v-if="loadingUser" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 text-neutral-500">
+  <div v-if="loadingUser" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 text-ink-soft">
     <LoadingScreen/>
   </div>
 
-  <div v-else-if="authError" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 text-red-600">
-    {{ authError }}
+  <div v-else-if="authError || errorMsg" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-10">
+    <StateBlock variant="error" title="We couldn't load the calendar" :description="authError || errorMsg" />
   </div>
 
-  <div v-else-if="errorMsg" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 text-red-600">
-    {{ errorMsg }}
+  <div v-else class="mx-auto max-w-7xl px-2 pt-6 sm:px-6 lg:px-10">
+    <PageHero
+      eyebrow="Operator"
+      title="Event"
+      highlight="calendar"
+      lede="Everything scheduled across the organisation, so two events never quietly land on the same afternoon."
+      accent="brand"
+    />
   </div>
 
   <Calendar
@@ -30,38 +36,38 @@
   <CalendarModal v-model="showAddModal" title="Add New Event" size="lg" :close-on-backdrop="!busy" :close-on-esc="!busy" :disable-close-button="busy">
     <form @submit.prevent="addEvent" class="space-y-3">
       <div>
-        <input v-model="newEvent.title" type="text" placeholder="Title" class="w-full p-2 border border-gray-300 rounded-md focus:ring-1 focus:ring-purple-400 focus:border-purple-400 hover:border-purple-400 transition-all duration-150 outline-none" />
-        <div v-if="validationErrors.title" class="text-red-500 text-sm mt-1">⚠️ {{ validationErrors.title }}</div>
+        <input v-model="newEvent.title" type="text" placeholder="Title" class="w-full p-2 border border-line/20 rounded-md focus:ring-1 focus:ring-brand focus:border-brand hover:border-brand transition-all duration-150 outline-none" />
+        <div v-if="validationErrors.title" class="text-coral-deep text-sm mt-1">⚠️ {{ validationErrors.title }}</div>
       </div>
       <div>
-        <textarea v-model="newEvent.description" placeholder="Description (optional)" class="w-full p-2 border border-gray-300 rounded-md focus:ring-1 focus:ring-purple-400 focus:border-purple-400 hover:border-purple-400 transition-all duration-150 outline-none"></textarea>
+        <textarea v-model="newEvent.description" placeholder="Description (optional)" class="w-full p-2 border border-line/20 rounded-md focus:ring-1 focus:ring-brand focus:border-brand hover:border-brand transition-all duration-150 outline-none"></textarea>
       </div>
       <div class="grid grid-cols-2 gap-3">
         <div>
-          <input v-model="newEvent.startDate" type="date" @click="($event) => $event.target.showPicker()" class="w-full p-2 border border-gray-300 rounded-md focus:ring-1 focus:ring-purple-400 focus:border-purple-400 hover:border-purple-400 transition-all duration-150 outline-none"/>
-          <div v-if="validationErrors.startDate" class="text-red-500 text-sm mt-1">⚠️ {{ validationErrors.startDate }}</div>
+          <input v-model="newEvent.startDate" type="date" @click="($event) => $event.target.showPicker()" class="w-full p-2 border border-line/20 rounded-md focus:ring-1 focus:ring-brand focus:border-brand hover:border-brand transition-all duration-150 outline-none"/>
+          <div v-if="validationErrors.startDate" class="text-coral-deep text-sm mt-1">⚠️ {{ validationErrors.startDate }}</div>
         </div>
         <div>
-          <input v-model="newEvent.startTime" type="time" @click="($event) => $event.target.showPicker()" class="w-full p-2 border border-gray-300 rounded-md focus:ring-1 focus:ring-purple-400 focus:border-purple-400 hover:border-purple-400 transition-all duration-150 outline-none"/>
-          <div v-if="validationErrors.startTime" class="text-red-500 text-sm mt-1">⚠️ {{ validationErrors.startTime }}</div>
+          <input v-model="newEvent.startTime" type="time" @click="($event) => $event.target.showPicker()" class="w-full p-2 border border-line/20 rounded-md focus:ring-1 focus:ring-brand focus:border-brand hover:border-brand transition-all duration-150 outline-none"/>
+          <div v-if="validationErrors.startTime" class="text-coral-deep text-sm mt-1">⚠️ {{ validationErrors.startTime }}</div>
         </div>
       </div>
       <div class="grid grid-cols-2 gap-3">
         <div>
-          <input v-model="newEvent.endDate" type="date" @click="($event) => $event.target.showPicker()" class="w-full p-2 border border-gray-300 rounded-md focus:ring-1 focus:ring-purple-400 focus:border-purple-400 hover:border-purple-400 transition-all duration-150 outline-none"/>
-          <div v-if="validationErrors.endDate" class="text-red-500 text-sm mt-1">⚠️ {{ validationErrors.endDate }}</div>
+          <input v-model="newEvent.endDate" type="date" @click="($event) => $event.target.showPicker()" class="w-full p-2 border border-line/20 rounded-md focus:ring-1 focus:ring-brand focus:border-brand hover:border-brand transition-all duration-150 outline-none"/>
+          <div v-if="validationErrors.endDate" class="text-coral-deep text-sm mt-1">⚠️ {{ validationErrors.endDate }}</div>
         </div>
         <div>
-          <input v-model="newEvent.endTime" type="time" @click="($event) => $event.target.showPicker()" class="w-full p-2 border border-gray-300 rounded-md focus:ring-1 focus:ring-purple-400 focus:border-purple-400 hover:border-purple-400 transition-all duration-150 outline-none"/>
-          <div v-if="validationErrors.endTime" class="text-red-500 text-sm mt-1">⚠️ {{ validationErrors.endTime }}</div>
+          <input v-model="newEvent.endTime" type="time" @click="($event) => $event.target.showPicker()" class="w-full p-2 border border-line/20 rounded-md focus:ring-1 focus:ring-brand focus:border-brand hover:border-brand transition-all duration-150 outline-none"/>
+          <div v-if="validationErrors.endTime" class="text-coral-deep text-sm mt-1">⚠️ {{ validationErrors.endTime }}</div>
         </div>
       </div>
       <div>
-        <input v-model="newEvent.location" type="text" placeholder="Location (optional)" class="w-full p-2 border border-gray-300 rounded-md focus:ring-1 focus:ring-purple-400 focus:border-purple-400 hover:border-purple-400 transition-all duration-150 outline-none"/>
+        <input v-model="newEvent.location" type="text" placeholder="Location (optional)" class="w-full p-2 border border-line/20 rounded-md focus:ring-1 focus:ring-brand focus:border-brand hover:border-brand transition-all duration-150 outline-none"/>
       </div>
       <div class="flex justify-end gap-2">
-        <button type="button" @click="!creating && closeAddEvent()" :disabled="creating" class="bg-gray-200 hover:bg-gray-300 active:bg-gray-400 text-gray-800 px-4 py-2 rounded-lg font-medium transition-colors duration-150">Cancel</button>
-        <button type="submit" class="bg-yellow-400 hover:bg-yellow-500 active:bg-yellow-600 text-black px-4 py-2 rounded-lg font-medium transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed" :disabled="creating">
+        <button type="button" @click="!creating && closeAddEvent()" :disabled="creating" class="bg-canvas-deep hover:bg-canvas-deep active:bg-brand-tint text-ink px-4 py-2 rounded-lg font-medium transition-colors duration-150">Cancel</button>
+        <button type="submit" class="bg-sun hover:bg-sun active:bg-sun-deep text-black px-4 py-2 rounded-lg font-medium transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed" :disabled="creating">
           <span v-if="creating">Saving…</span><span v-else>Save</span>
         </button>
       </div>
@@ -72,52 +78,52 @@
   <CalendarModal v-model="selectedEventOpen" :title="editMode ? 'Edit Event' : (selectedEvent?.title || 'Event Details')" size="lg" :close-on-backdrop="!busy" :close-on-esc="!busy" :disable-close-button="busy" z-index="z-[60]">
     <div v-if="!editMode">
       <span class="inline-block px-3 py-1 rounded-full text-sm font-semibold mb-4"
-        :class="colorMap[selectedEvent.color] || 'bg-gray-100'">
+        :class="colorMap[selectedEvent.color] || 'bg-canvas-deep'">
         {{ (selectedEvent.color || '').toUpperCase() }}
       </span>
-      <div class="space-y-2 text-sm text-gray-700 text-justify leading-relaxed break-words">
+      <div class="space-y-2 text-sm text-ink-soft text-justify leading-relaxed break-words">
         <div><strong>Description:</strong> {{ selectedEvent.description }}</div>
         <div><strong>Start:</strong> {{ formatDate(selectedEvent.startDate) }} {{ selectedEvent.startTime }}</div>
         <div><strong>End:</strong> {{ formatDate(selectedEvent.endDate) }} {{ selectedEvent.endTime }}</div>
         <div><strong>Location:</strong> {{ selectedEvent.location }}</div>
       </div>
       <div class="flex justify-end gap-2 mt-4" v-if="isEditable">
-        <button @click="startEdit" :disabled="deleting" class="bg-yellow-400 hover:bg-yellow-500 text-black px-4 py-2 rounded-lg font-medium transition-all duration-150 disabled:opacity-50">Edit</button>
-        <button @click="deleteEvent(selectedEvent)" :disabled="deleting" class="px-4 py-2 bg-red-500 text-white rounded-lg font-medium hover:bg-red-600 transition-all duration-150 disabled:opacity-50">
+        <button @click="startEdit" :disabled="deleting" class="bg-sun hover:bg-sun text-black px-4 py-2 rounded-lg font-medium transition-all duration-150 disabled:opacity-50">Edit</button>
+        <button @click="deleteEvent(selectedEvent)" :disabled="deleting" class="px-4 py-2 bg-coral-deep text-white rounded-lg font-medium hover:bg-coral-deep transition-all duration-150 disabled:opacity-50">
           <span v-if="deleting">Deleting…</span><span v-else>Delete</span>
         </button>
       </div>
     </div>
-    <form v-else @submit.prevent="saveEventEdit" class="space-y-3 text-sm text-gray-700">
+    <form v-else @submit.prevent="saveEventEdit" class="space-y-3 text-sm text-ink-soft">
       <div>
-        <input v-model="editEvent.title" type="text" class="w-full p-2 border border-gray-300 rounded-md focus:ring-1 focus:ring-purple-400 outline-none" placeholder="Title"/>
-        <div v-if="editValidationErrors.title" class="text-red-500 text-sm mt-1">⚠️ {{ editValidationErrors.title }}</div>
+        <input v-model="editEvent.title" type="text" class="w-full p-2 border border-line/20 rounded-md focus:ring-1 focus:ring-brand outline-none" placeholder="Title"/>
+        <div v-if="editValidationErrors.title" class="text-coral-deep text-sm mt-1">⚠️ {{ editValidationErrors.title }}</div>
       </div>
-      <div><textarea v-model="editEvent.description" class="w-full p-2 border border-gray-300 rounded-md focus:ring-1 focus:ring-purple-400 outline-none" placeholder="Description (optional)"></textarea></div>
+      <div><textarea v-model="editEvent.description" class="w-full p-2 border border-line/20 rounded-md focus:ring-1 focus:ring-brand outline-none" placeholder="Description (optional)"></textarea></div>
       <div class="grid grid-cols-2 gap-2">
         <div>
-          <input v-model="editEvent.startDate" type="date" @click="($event) => $event.target.showPicker()" class="w-full p-2 border border-gray-300 rounded-md focus:ring-1 focus:ring-purple-400 outline-none"/>
-          <div v-if="editValidationErrors.startDate" class="text-red-500 text-sm mt-1">⚠️ {{ editValidationErrors.startDate }}</div>
+          <input v-model="editEvent.startDate" type="date" @click="($event) => $event.target.showPicker()" class="w-full p-2 border border-line/20 rounded-md focus:ring-1 focus:ring-brand outline-none"/>
+          <div v-if="editValidationErrors.startDate" class="text-coral-deep text-sm mt-1">⚠️ {{ editValidationErrors.startDate }}</div>
         </div>
         <div>
-          <input v-model="editEvent.startTime" type="time" @click="($event) => $event.target.showPicker()" class="w-full p-2 border border-gray-300 rounded-md focus:ring-1 focus:ring-purple-400 outline-none"/>
-          <div v-if="editValidationErrors.startTime" class="text-red-500 text-sm mt-1">⚠️ {{ editValidationErrors.startTime }}</div>
+          <input v-model="editEvent.startTime" type="time" @click="($event) => $event.target.showPicker()" class="w-full p-2 border border-line/20 rounded-md focus:ring-1 focus:ring-brand outline-none"/>
+          <div v-if="editValidationErrors.startTime" class="text-coral-deep text-sm mt-1">⚠️ {{ editValidationErrors.startTime }}</div>
         </div>
       </div>
       <div class="grid grid-cols-2 gap-2">
         <div>
-          <input v-model="editEvent.endDate" type="date" @click="($event) => $event.target.showPicker()" class="w-full p-2 border border-gray-300 rounded-md focus:ring-1 focus:ring-purple-400 outline-none"/>
-          <div v-if="editValidationErrors.endDate" class="text-red-500 text-sm mt-1">⚠️ {{ editValidationErrors.endDate }}</div>
+          <input v-model="editEvent.endDate" type="date" @click="($event) => $event.target.showPicker()" class="w-full p-2 border border-line/20 rounded-md focus:ring-1 focus:ring-brand outline-none"/>
+          <div v-if="editValidationErrors.endDate" class="text-coral-deep text-sm mt-1">⚠️ {{ editValidationErrors.endDate }}</div>
         </div>
         <div>
-          <input v-model="editEvent.endTime" type="time" @click="($event) => $event.target.showPicker()" class="w-full p-2 border border-gray-300 rounded-md focus:ring-1 focus:ring-purple-400 outline-none"/>
-          <div v-if="editValidationErrors.endTime" class="text-red-500 text-sm mt-1">⚠️ {{ editValidationErrors.endTime }}</div>
+          <input v-model="editEvent.endTime" type="time" @click="($event) => $event.target.showPicker()" class="w-full p-2 border border-line/20 rounded-md focus:ring-1 focus:ring-brand outline-none"/>
+          <div v-if="editValidationErrors.endTime" class="text-coral-deep text-sm mt-1">⚠️ {{ editValidationErrors.endTime }}</div>
         </div>
       </div>
-      <div><input v-model="editEvent.location" type="text" class="w-full p-2 border border-gray-300 rounded-md focus:ring-1 focus:ring-purple-400 outline-none" placeholder="Location (optional)"/></div>
+      <div><input v-model="editEvent.location" type="text" class="w-full p-2 border border-line/20 rounded-md focus:ring-1 focus:ring-brand outline-none" placeholder="Location (optional)"/></div>
       <div class="flex justify-end gap-2 mt-4">
-        <button type="button" @click="cancelEdit" class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-4 py-2 rounded-lg font-medium transition-colors duration-150" :disabled="savingEdit">Cancel</button>
-        <button type="submit" class="bg-yellow-400 hover:bg-yellow-500 text-black px-4 py-2 rounded-lg font-medium transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed" :disabled="savingEdit">
+        <button type="button" @click="cancelEdit" class="bg-canvas-deep hover:bg-canvas-deep text-ink px-4 py-2 rounded-lg font-medium transition-colors duration-150" :disabled="savingEdit">Cancel</button>
+        <button type="submit" class="bg-sun hover:bg-sun text-black px-4 py-2 rounded-lg font-medium transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed" :disabled="savingEdit">
           <span v-if="savingEdit">Saving…</span><span v-else>Save</span>
         </button>
       </div>
@@ -128,9 +134,9 @@
   <CalendarModal v-model="dayModalOpen" :title="`Events on ${formatDate(openDayDate)}`" size="md" :close-on-backdrop="!busy" :close-on-esc="false" :disable-close-button="busy">
     <ul class="space-y-1 overflow-y-scroll pr-1 flex-1">
       <li v-for="event in dayEvents" :key="event.id" class="p-3 rounded cursor-pointer hover:scale-101 flex items-center justify-between"
-        @click="openEventDetails(event)" :class="colorMap[event.color] || 'bg-gray-100'">
+        @click="openEventDetails(event)" :class="colorMap[event.color] || 'bg-canvas-deep'">
         <div class="flex items-center space-x-2">
-          <span class="w-2 h-2 rounded-full flex-shrink-0" :class="colorMap[event.color] || 'bg-gray-300'"/>
+          <span class="w-2 h-2 rounded-full flex-shrink-0" :class="colorMap[event.color] || 'bg-line/20'"/>
           <div>
             <p class="font-medium">{{ event.startTime }} - {{ event.endTime }} | {{ event.title }}</p>
             <p class="text-sm">{{ event.location }}</p>
@@ -153,6 +159,8 @@ import { useToast } from "@/composables/useToast";
 import { useModalScrollLock } from "@/composables/useModalScrollLock";
 import Calendar from "@/components/Calendar/Calendar.vue";
 import Header from "@/components/Header/Header.vue";
+import PageHero from '@/components/PageHero.vue'
+import StateBlock from '@/components/StateBlock.vue'
 import CalendarModal from "@/components/Modal/CalendarModal.vue";
 import LoadingScreen from "@/components/LoadingScreen.vue";
 import ConfirmUnregisterModal from "@/components/Modal/ConfirmUnregisterModal.vue";
@@ -191,7 +199,7 @@ function showConfirm(message, title = 'Confirm') {
 function handleConfirm() { confirmVisible.value = false; if (confirmResolve) confirmResolve(true); }
 function handleCancel() { confirmVisible.value = false; if (confirmResolve) confirmResolve(false); }
 
-const colorMap = { unofficial_event: "bg-purple-300", official_event: "bg-blue-300" };
+const colorMap = { unofficial_event: "bg-brand", official_event: "bg-brand/40" };
 
 const showAddModal = ref(false);
 const newEvent = ref({ title: "", description: "", startDate: "", startTime: "", endDate: "", endTime: "", location: "" });

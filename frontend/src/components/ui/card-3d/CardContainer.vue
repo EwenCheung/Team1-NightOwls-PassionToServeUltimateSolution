@@ -1,6 +1,6 @@
 <template>
   <div
-    :class="['w-full rounded-3xl border bg-white shadow-sm overflow-hidden', containerClass]"
+    :class="['ps-card w-full overflow-hidden', containerClass]"
     style="perspective: 1000px"
   >
     <div
@@ -33,8 +33,16 @@ const containerRef = ref(null);
 const mouseState = useMouseState(); // Use the composable
 provide("use3DCardMouseState", mouseState);
 
+// The tilt is applied as an inline transform from JS, so the CSS
+// prefers-reduced-motion block can't reach it — the check has to happen here
+// or the card keeps rotating for users who asked it not to.
+const reducedMotion =
+  typeof window !== "undefined" && window.matchMedia
+    ? window.matchMedia("(prefers-reduced-motion: reduce)")
+    : { matches: false };
+
 function handleMouseMove(e) {
-  if (!containerRef.value) return;
+  if (!containerRef.value || reducedMotion.matches) return;
   const { left, top, width, height } =
     containerRef.value.getBoundingClientRect();
   const x = (e.clientX - left - width / 2) / 25;

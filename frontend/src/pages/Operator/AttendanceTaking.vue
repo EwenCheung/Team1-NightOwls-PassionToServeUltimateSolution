@@ -5,11 +5,11 @@
     <LoadingScreen />
   </div>
 
-  <div v-else-if="authError" class="max-w-7xl mx-auto px-4 mt-8 text-red-600">
+  <div v-else-if="authError" class="max-w-7xl mx-auto px-4 mt-8 text-coral-deep">
     {{ authError }}
   </div>
 
-  <div v-else-if="errorMsg" class="max-w-7xl mx-auto px-4 mt-8 text-red-600">
+  <div v-else-if="errorMsg" class="max-w-7xl mx-auto px-4 mt-8 text-coral-deep">
     {{ errorMsg }}
   </div>
 
@@ -17,45 +17,55 @@
     <div class="max-w-7xl mx-auto px-4 mt-4">
     <RouterLink v-if="role === 'operator'"
       :to="{ name: 'operatorevents' }"
-      class="flex items-center gap-2 text-purple-600 font-semibold hover:text-purple-800 transition active:text-purple-950">
-      ← Back to My Events
+      class="ps-btn ps-btn-ghost">
+      <span aria-hidden="true">←</span> Back to My Events
     </RouterLink>
   </div>
 
   <div class="max-w-7xl mx-auto p-4">
   <ClubSelectEvent @update:selected="store.setEvent($event)" :only-with-signups="true" />
     <div class="grid gap-4 lg:grid-cols-[1fr_600px]">
-      <section class="bg-white p-4 rounded-lg shadow-md">
-        <div class="relative flex items-center justify-center w-full">
-          <div id="qr-scanner" class="w-full max-w-[500px] relative"></div>
+      <section class="ps-card p-4">
+        <div class="ps-dots relative flex min-h-[240px] w-full items-center justify-center overflow-hidden rounded-2xl border-2 border-line/12 bg-canvas-deep/50">
+          <div id="qr-scanner" class="relative w-full max-w-[500px]"></div>
         </div>
 
-        <div class="flex items-center mt-3">
-          <button v-if="canFlip" @click="flipCamera" class="px-3 py-2 border rounded-md bg-white hover:bg-gray-50">Flip</button>
-          <div class="text-gray-600 text-sm ml-auto">{{ currentDateTime }}</div>
+        <div class="mt-4 flex items-center gap-3">
+          <button v-if="canFlip" @click="flipCamera" class="ps-btn ps-btn-ghost">Flip camera</button>
+          <span class="ps-eyebrow ml-auto">{{ currentDateTime }}</span>
         </div>
       </section>
 
-      <section class="bg-white p-4 rounded-lg shadow-md">
-        <h1 class="text-3xl font-bold mb-2 text-center text-purple-600">{{ store.selectedEvent?.title || 'Attendance' }}</h1>
+      <section class="ps-card p-5">
+        <h1 class="ps-display mb-2 text-center text-[clamp(1.75rem,5vw,2.75rem)]">{{ store.selectedEvent?.title || 'Attendance' }}</h1>
         <div class="overflow-x-auto">
-          <table class="w-full table-auto border-collapse">
+          <table class="ps-table w-full table-auto">
             <thead>
-              <tr class="border-b">
-                <th v-for="header in ['ID', 'Name', 'Time']" :key="header" class="text-left py-2 text-sm md:text-base">{{ header }}</th>
+              <tr>
+                <th v-for="header in ['ID', 'Name', 'Time']" :key="header">{{ header }}</th>
+                <th><span class="sr-only">Remove</span></th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="(row, idx) in scanned" :key="row.id + '-' + idx" class="border-b">
-                <td v-for="value in [row.id, row.name, row.time]" :key="value" class="py-2 text-sm md:text-base">{{ value }}</td>
-                <td class="py-2">
-                    <div class="flex justify-center items-center h-full">
-                        <button @click="deleteRecord(row.id)" class="text-gray-600 hover:text-gray-800 font-bold">✕</button>
+              <tr v-for="(row, idx) in scanned" :key="row.id + '-' + idx">
+                <!-- Written out rather than looped: three fixed columns of
+                     heterogeneous data. The loop keyed on the cell's own
+                     value, so a row whose id happened to equal its time
+                     produced duplicate sibling keys and Vue could reuse the
+                     wrong <td> on update. -->
+                <td>{{ row.id }}</td>
+                <td>{{ row.name }}</td>
+                <td>{{ row.time }}</td>
+                <td>
+                    <div class="flex h-full items-center justify-center">
+                        <button @click="deleteRecord(row.id)" class="ps-btn-circle !h-9 !w-9" :aria-label="`Remove ${row.name}`">✕</button>
                     </div>
                 </td>
               </tr>
               <tr v-if="scanned.length === 0">
-                <td colspan="3" class="py-4 text-center text-gray-500">No scans yet</td>
+                <td colspan="4" class="!py-8 text-center">
+                  <span class="ps-eyebrow">Waiting for the first scan</span>
+                </td>
               </tr>
             </tbody>
           </table>

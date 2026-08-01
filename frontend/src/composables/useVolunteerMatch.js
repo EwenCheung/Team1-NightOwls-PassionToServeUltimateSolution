@@ -13,7 +13,12 @@ function taskRelevanceBonus(task, skills) {
   }) ? 15 : 0
 }
 
+// Volunteers who put their own name down for this task sort above everyone
+// else regardless of score. A high match on someone who hasn't volunteered for
+// it is a guess; a willing person is a fact, and the operator picking from
+// this list needs to see the facts first. Score still orders within each group.
 export function rankVolunteersForTask(volunteers, task) {
+  const interested = new Set((task?.interested ?? []).map((i) => i.volunteer_id))
   return [...(volunteers || [])]
     .map((v) => {
       const bonus = taskRelevanceBonus(task, v.skills)
@@ -21,17 +26,21 @@ export function rankVolunteersForTask(volunteers, task) {
         ...v,
         match_score: v.match_score == null ? null : Math.min(100, v.match_score + bonus),
         title_bonus_applied: bonus > 0,
+        interested: interested.has(v.volunteer_id),
       }
     })
-    .sort((a, b) => (b.match_score ?? -1) - (a.match_score ?? -1))
+    .sort((a, b) =>
+      (Number(b.interested) - Number(a.interested)) ||
+      ((b.match_score ?? -1) - (a.match_score ?? -1))
+    )
 }
 
 export function scorePillClass(v) {
-  if (!v?.match_breakdown?.hasRequirements) return 'bg-gray-100 text-gray-400'
+  if (!v?.match_breakdown?.hasRequirements) return 'bg-canvas-deep text-ink-soft border-line/15'
   const score = v.match_score
-  if (score >= 70) return 'bg-green-100 text-green-700'
-  if (score >= 40) return 'bg-yellow-100 text-yellow-700'
-  return 'bg-gray-100 text-gray-500'
+  if (score >= 70) return 'bg-lime text-ink border-line'
+  if (score >= 40) return 'bg-sun text-ink border-line'
+  return 'bg-canvas-deep text-ink-soft border-line/20'
 }
 
 export function scoreLabel(v) {

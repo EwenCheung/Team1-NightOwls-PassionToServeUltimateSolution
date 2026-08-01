@@ -2,6 +2,13 @@
   <Header />
 
   <main class="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 py-6">
+    <PageHero
+      eyebrow="Operator"
+      title="Your"
+      highlight="workspace"
+      lede="Your details, your latest event, and what's happened recently across the organisation."
+      accent="teal"
+    />
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
       <!-- LEFT COLUMN -->
       <section class="lg:col-span-7 space-y-4">
@@ -12,26 +19,26 @@
               :src="operatorAvatarUrl"
               :key="operatorAvatarUrl"
               alt="Operator picture"
-              class="w-10 h-10 rounded-full object-cover"
+              class="h-12 w-12 rounded-full border-2 border-line object-cover"
             />
             <button
-              class="absolute bottom-0 right-0 bg-white p-1 rounded-full shadow hover:bg-neutral-50 ring-1 ring-neutral-200"
+              class="ps-btn-circle absolute bottom-0 right-0 !h-8 !w-8"
               aria-label="Change operator picture"
               @click="showEdit = true"
             >
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
                 fill="none" stroke="currentColor" stroke-width="2"
                 stroke-linecap="round" stroke-linejoin="round"
-                class="w-3 h-3 text-neutral-700">
+                class="w-3 h-3 text-ink-soft">
                 <path d="M12 20h9" />
                 <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>
               </svg>
             </button>
           </div>
-          <h1 class="text-2xl font-semibold">{{ operatorDetails.name }}</h1>
+          <h2 class="ps-display text-2xl">{{ operatorDetails.name }}</h2>
         </div>
         <!-- Operator details card -->
-        <div class="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
+        <div class="ps-card p-6">
             <ProfileDetails
               :items="operatorDetails"
               :fields="operatorFields"
@@ -40,13 +47,13 @@
         </div>
 
         <!-- Latest Event -->
-        <h2 class="text-lg font-semibold text-neutral-800 mt-6">Latest Event</h2>
+        <h2 class="ps-eyebrow mt-8 text-teal-deep">Latest Event</h2>
         <ClubSummaryCard :event="latestEvent" />
 
         <!-- CTAs -->
         <div class="space-y-4 md:flex md:gap-4 md:space-y-0">
           <button @click="toggleEvent"
-            class="w-full py-4 rounded-full bg-purple-600 text-white font-medium shadow-sm hover:bg-purple-700 transition flex items-center justify-center gap-3"
+            class="ps-btn ps-btn-primary w-full !py-4"
           >
             <span class="text-xl leading-none">+</span> New Event
           </button>
@@ -57,7 +64,7 @@
           <CustomiseForm v-if="showCustomiseFormModal && selectedEvent" @close="showCustomiseFormModal = false" :eventData="selectedEvent"/>
 
           <button @click="toggleAnnouncement"
-            class="w-full py-4 rounded-full bg-white text-neutral-900 font-medium border-2 border-purple-300 hover:bg-purple-50 transition flex items-center justify-center gap-3"
+            class="w-full py-4 rounded-full bg-white text-ink font-medium border-2 border-brand hover:bg-brand-tint transition flex items-center justify-center gap-3"
           >
             <span class="text-xl leading-none">+</span> New Announcement
           </button>
@@ -72,16 +79,16 @@
           </div>
 
           <Transition name="fade-backdrop" appear>
-            <div v-if="newEvent || newAnnouncement || showCustomiseFormModal" class="fixed inset-0 z-51 bg-black/30"></div>
+            <div v-if="newEvent || newAnnouncement || showCustomiseFormModal" class="fixed inset-0 z-51 bg-ink/45 backdrop-blur-sm"></div>
           </Transition>
         </div>
       </section>
 
       <!-- RIGHT COLUMN -->
       <section class="lg:col-span-5 space-y-4">
-        <h2 class="text-lg font-semibold text-neutral-800">Recent Events</h2>
-        <div class="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
-          <ul class="divide-y divide-neutral-200">
+        <h2 class="ps-eyebrow text-teal-deep">Recent Events</h2>
+        <div class="ps-card p-6">
+          <ul class="divide-y divide-line/15">
             <RecentEvents
               v-for="(ev, i) in recentEvents"
               :key="ev.id || i"
@@ -93,9 +100,9 @@
           </ul>
         </div>
 
-        <h2 class="text-lg font-semibold text-neutral-800 mt-6">Recent Announcements</h2>
-        <div class="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
-          <ul class="divide-y divide-neutral-200">
+        <h2 class="ps-eyebrow mt-8 text-teal-deep">Recent Announcements</h2>
+        <div class="ps-card p-6">
+          <ul class="divide-y divide-line/15">
             <RecentAnnouncements
               v-for="(a, i) in recentAnnouncements"
               :key="i"
@@ -128,6 +135,7 @@ import { useModalScrollLock } from '@/composables/useModalScrollLock'
 import { apiClient } from '@/utils/api'
 
 import Header from '@/components/Header/Header.vue'
+import PageHero from '@/components/PageHero.vue'
 import ProfileDetails from '@/components/Card/ProfileDetails.vue'
 import RecentEvents from '@/components/Card/RecentEvents.vue'
 import RecentAnnouncements from '@/components/Card/RecentAnnouncements.vue'

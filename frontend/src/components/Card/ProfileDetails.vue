@@ -3,24 +3,24 @@
     <!-- Header edit toggle -->
     <div class="flex justify-end items-center mb-4" v-if="editable && !editing">
   <button
-    class="px-3 py-1 text-sm rounded-md bg-blue-100 text-blue-700 hover:bg-blue-200 transition"
+    class="ps-btn ps-btn-ghost !min-h-10 !px-4 !text-xs"
     @click="toggleEdit"
   >
     Edit
   </button>
 </div>
 
-    <dl class="text-sm text-neutral-700">
+    <dl class="text-sm text-ink-soft">
       <template v-for="(f, idx) in fields" :key="f.key ?? idx">
         <div class="profile-grid items-start py-1">
-          <dt class="text-neutral-500 font-medium">
+          <dt class="ps-eyebrow !text-[0.625rem]">
             {{ f.label }}:
           </dt>
 
           <!-- Read-only display -->
           <dd
             v-if="!editing || f.readonly"
-            class="text-neutral-800 break-words"
+            class="text-ink break-words"
             :class="f.key === 'email' ? 'break-all' : ''"
           >
             {{ (items?.[f.key] ?? '') || emptyText }}
@@ -32,7 +32,7 @@
             <select
               v-if="f.key === 'faculty'"
               v-model="form.faculty"
-              class="w-full rounded border px-2 py-1 text-sm border-neutral-300 focus:outline-none focus:ring focus:ring-blue-200 bg-white"
+              class="ps-input !min-h-10 !rounded-xl"
             >
               <option disabled value="">Select faculty</option>
               <option v-for="fac in FACULTIES" :key="fac" :value="fac">{{ fac }}</option>
@@ -46,7 +46,7 @@
               min="1900"
               max="2999"
               inputmode="numeric"
-              class="w-full rounded border px-2 py-1 text-sm border-neutral-300 focus:outline-none focus:ring focus:ring-blue-200"
+              class="ps-input !min-h-10 !rounded-xl"
               @keyup.enter="save"
             />
 
@@ -55,7 +55,7 @@
               v-else
               v-model="form[f.key]"
               type="text"
-              class="w-full rounded border px-2 py-1 text-sm border-neutral-300 focus:outline-none focus:ring focus:ring-blue-200"
+              class="ps-input !min-h-10 !rounded-xl"
               @keyup.enter="save"
             />
           </dd>
@@ -66,13 +66,13 @@
     <!-- Default actions -->
     <div v-if="editing && !useExternalActions" class="flex justify-end mt-4 gap-2">
       <button
-        class="px-3 py-2 rounded-md border text-sm hover:bg-neutral-50"
+        class="px-3 py-2 rounded-md border text-sm hover:bg-canvas"
         @click="toggleEdit"
       >
         Cancel
       </button>
       <button
-        class="px-4 py-2 rounded-md bg-blue-600 text-white text-sm hover:bg-blue-700"
+        class="px-4 py-2 rounded-md bg-brand text-white text-sm hover:bg-brand-deep"
         @click="save"
       >
         Save

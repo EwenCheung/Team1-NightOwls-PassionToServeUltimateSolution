@@ -4,34 +4,37 @@
     <LoadingScreen />
   </div>
 
-  <div v-else-if="authError" class="mx-auto max-w-[1200px] px-4 md:px-6 mt-8 text-red-600">
-    {{ authError }}
+  <div v-else-if="authError" class="mx-auto max-w-[1200px] px-4 md:px-6 mt-8">
+    <StateBlock variant="error" title="We couldn't load announcements" :description="authError" />
   </div>
 
-  <div v-else class="flex justify-center px-12 py-6">
+  <div v-else class="flex justify-center px-4 py-6 md:px-12">
     <div class="w-full max-w-7xl">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="text-xl">My Announcements</h3>
-
+      <PageHero
+        eyebrow="Operator"
+        title="Announcements"
+        lede="Post updates once and reach the right audience — no more re-typing the same message into three different threads."
+        accent="sun"
+      >
+        <template #actions>
         <button
           @click="createAnnouncement"
-          class="bg-purple-600 text-white p-3 md:px-4 md:py-2 md:rounded-lg rounded-full shadow-md md:shadow-none flex items-center justify-center md:gap-2 hover:bg-purple-700 transition"
+          class="ps-btn ps-btn-primary"
         >
           <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 md:h-4 md:w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
           </svg>
-          <span class="hidden md:inline">New Announcement</span>
+          <span>New Announcement</span>
         </button>
-      </div>
-      <div class="mb-2">
-        <span v-if="events.length > 0">
-          <p class="text-sm font-light">Showing {{events.length}} out of {{ totalResults }} announcements — Page {{ currentPage }} of {{totalPages}}</p>
-        </span>
-      </div>
+        </template>
+      </PageHero>
+      <p v-if="events.length > 0" class="ps-eyebrow mb-4">
+        Showing {{ events.length }} of {{ totalResults }} — page {{ currentPage }} of {{ totalPages }}
+      </p>
 
       <div v-if="events.length === 0" class="text-center py-16">
-        <p class="text-gray-500 text-lg">No announcements created yet</p>
-        <p class="text-gray-400 text-sm mt-2">Click "New Announcement" to create your first announcement</p>
+        <p class="text-ink-soft text-lg">No announcements created yet</p>
+        <p class="text-ink-soft text-sm mt-2">Click "New Announcement" to create your first announcement</p>
       </div>
 
       <TransitionGroup tag="div" name="fade" appear>
@@ -49,19 +52,22 @@
           :edit="true"
           :announcementId="event.id"
           :eventId="event.event_id"
+          :readCount="readStats[event.id]?.readCount ?? null"
+          :reach="readStats[event.id]?.reach ?? null"
           @edit="openEditModal"
           @delete="confirmDelete"
           class="mb-3"
         />
       </TransitionGroup>
 
-      <div class="mt-6 flex items-center justify-center gap-2">
-        <button class="px-3 py-1 rounded border disabled:opacity-40" :disabled="currentPage === 1" @click="currentPage--">Prev</button>
-        <button v-for="p in totalPages" :key="p" class="px-3 py-1 rounded border"
-          :class="p === currentPage ? 'bg-purple-600 text-white border-purple-600' : 'bg-white border-gray-300 text-gray-700'"
+      <nav v-if="totalPages > 1" class="mt-8 flex flex-wrap items-center justify-center gap-2" aria-label="Pagination">
+        <button class="ps-btn ps-btn-ghost" :disabled="currentPage === 1" @click="currentPage--">Prev</button>
+        <button v-for="p in totalPages" :key="p" class="ps-btn !min-w-11 !px-3"
+          :class="p === currentPage ? 'ps-btn-lime' : 'ps-btn-ghost'"
+          :aria-current="p === currentPage ? 'page' : undefined"
           @click="goTo(p)">{{ p }}</button>
-        <button class="px-3 py-1 rounded border disabled:opacity-40" :disabled="currentPage === totalPages" @click="currentPage++">Next</button>
-      </div>
+        <button class="ps-btn ps-btn-ghost" :disabled="currentPage === totalPages" @click="currentPage++">Next</button>
+      </nav>
     </div>
   </div>
 
@@ -77,18 +83,18 @@
 </Teleport>
 
 <Transition name="fade-backdrop" appear>
-  <div v-if="showCreateModal" class="fixed inset-0 z-51 bg-black/30"></div>
+  <div v-if="showCreateModal" class="fixed inset-0 z-51 bg-ink/45 backdrop-blur-sm"></div>
 </Transition>
 
 <Teleport to="body">
   <div v-if="showDeleteModal" class="fixed inset-0 z-[100] flex items-center justify-center" @click="cancelDelete">
-    <div class="absolute inset-0 bg-black/50"></div>
+    <div class="absolute inset-0 bg-ink/55 backdrop-blur-md"></div>
     <div class="relative bg-white rounded-lg shadow-xl p-6 max-w-md mx-4" @click.stop>
       <h3 class="text-lg font-semibold mb-2">Delete Announcement</h3>
-      <p class="text-gray-600 mb-6">Are you sure you want to delete "{{ announcementToDelete?.title }}"? This action cannot be undone.</p>
+      <p class="text-ink-soft mb-6">Are you sure you want to delete "{{ announcementToDelete?.title }}"? This action cannot be undone.</p>
       <div class="flex gap-3 justify-end">
-        <button @click="cancelDelete" class="px-4 py-2 border border-gray-300 rounded-md hover:bg-gray-50">Cancel</button>
-        <button @click="deleteAnnouncement" class="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700">Delete</button>
+        <button @click="cancelDelete" class="px-4 py-2 border border-line/20 rounded-md hover:bg-canvas">Cancel</button>
+        <button @click="deleteAnnouncement" class="px-4 py-2 bg-coral-deep text-white rounded-md hover:bg-coral-deep">Delete</button>
       </div>
     </div>
   </div>
@@ -108,7 +114,9 @@
 
 <script setup>
 import AnnouncementCard from '@/components/Card/AnnouncementCard.vue';
-import Header from '@/components/Header/Header.vue';
+import Header from '@/components/Header/Header.vue'
+import PageHero from '@/components/PageHero.vue'
+import StateBlock from '@/components/StateBlock.vue';
 import AnnouncementForm from '@/components/Modal/AnnouncementForm.vue';
 import LoadingScreen from '@/components/LoadingScreen.vue';
 import { ref, watch, onMounted, onBeforeUnmount, computed } from 'vue';
@@ -128,6 +136,11 @@ const events = ref([]);
 const pagedEvents = events;
 const totalResults = ref(0);
 const totalPages = ref(1)
+
+// announcement_id -> { readCount, reach }. Fetched for ALL of this
+// operator's announcements in one call rather than per page, because it's a
+// single cheap query and paging shouldn't re-hit it.
+const readStats = ref({});
 
 const confirmVisible = ref(false);
 const confirmTitle = ref('');
@@ -177,6 +190,18 @@ async function getAnnouncements() {
     errorMsg.value = e?.message || 'Failed to load announcements';
     showError('Failed to load announcements');
   } finally { loading.value = false; }
+  // Deliberately not awaited by the caller and never allowed to throw: the
+  // list must still render if the stats endpoint is unavailable.
+  loadReadStats();
+}
+
+async function loadReadStats() {
+  try {
+    const res = await apiClient.get('/operator/announcements/read-stats');
+    readStats.value = res?.stats ?? {};
+  } catch {
+    readStats.value = {};
+  }
 }
 
 watch([currentPage, totalPages], () => {

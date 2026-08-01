@@ -5,37 +5,37 @@
       <LoadingScreen />
     </div>
 
-    <div v-else-if="authError" class="mx-auto max-w-[1200px] px-8 mt-8 text-red-600">
-      {{ authError }}
-    </div>
-
-    <div v-else-if="errorMsg" class="mx-auto max-w-[1200px] px-8 mt-8 text-red-600">
-      {{ errorMsg }}
+    <div v-else-if="authError || errorMsg" class="mx-auto max-w-[1200px] px-8 mt-8">
+      <StateBlock variant="error" title="We couldn't load this event" :description="authError || errorMsg" />
     </div>
 
     <div v-else-if="notification.show"
           :class="[
-            'fixed px-4 py-3 rounded shadow flex flex-col z-50 w-80 max-w-[90%] top-20 left-1/2 -translate-x-1/2 lg:top-auto lg:left-auto lg:translate-x-0 lg:bottom-4 lg:right-4',
-            notification.type === 'success' ? 'bg-green-100 border border-green-400 text-green-800' : 'bg-red-100 border border-red-400 text-red-800'
+            'ps-card fixed flex flex-col z-50 w-80 max-w-[90%] px-4 py-3 top-20 left-1/2 -translate-x-1/2 lg:top-auto lg:left-auto lg:translate-x-0 lg:bottom-4 lg:right-4',
+            notification.type === 'success' ? '!bg-lime' : '!bg-coral'
           ]">
         <div class="flex items-center">
             <span class="flex-1">{{ notification.message }}</span>
             <button @click="closeNotification()"
-                    :class="['ml-4 font-bold', notification.type === 'success' ? 'text-green-800 hover:text-green-900' : 'text-red-800 hover:text-red-900']">
+                    class="ml-4 text-lg font-bold text-ink">
               &times;
             </button>
         </div>
-        <div :class="['w-full h-1 rounded mt-2 overflow-hidden', notification.type === 'success' ? 'bg-green-200' : 'bg-red-200']">
-            <div :class="['h-full transition-all duration-100 linear', notification.type === 'success' ? 'bg-green-600' : 'bg-red-600']"
+        <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-ink/15">
+            <div class="h-full bg-ink transition-all duration-100 linear"
                   :style="{ width: progressWidth + '%' }">
             </div>
         </div>
     </div>
 
     <div class="max-w-7xl mx-auto px-4 md:px-8 pt-8 pb-4">
-        <div v-if="!store.selectedEvent" class="text-center text-gray-500 mt-10">
-            You have no events created
+        <div v-if="loadingEvents" class="text-center text-ink-soft mt-10">
+            <LoadingScreen />
         </div>
+
+        <StateBlock v-else-if="!store.selectedEvent" class="mt-10"
+          title="No events yet"
+          description="Create your first event and the logistics board, sign-up list and volunteer roster all appear here." />
 
         <div v-else>
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
@@ -43,14 +43,39 @@
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-10 mb-3">
                 <ClubSelectEvent @update:selected="store.setEvent($event)" />
                 <div class="flex flex-col sm:flex-row gap-2 sm:gap-3 w-full sm:w-auto">
+                  <div v-if="!store.selectedEvent?.is_published" class="flex flex-col gap-2">
+                    <button
+                      @click="publishEvent"
+                      :disabled="publishing"
+                      class="ps-btn ps-btn-primary">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                      </svg>
+                      <span class="whitespace-nowrap">{{ publishing ? 'Publishing…' : 'Publish' }}</span>
+                    </button>
+                    <!-- Opt-in, defaulting to off. Publishing shouldn't
+                         silently message every beneficiary, and a
+                         republish after an edit rarely needs a second
+                         "new event" announcement. -->
+                    <label class="flex min-h-11 cursor-pointer select-none items-center gap-2 rounded-full px-2 text-xs font-semibold text-ink-soft transition-colors hover:bg-brand-tint/60">
+                      <input
+                        type="checkbox"
+                        v-model="announceOnPublish"
+                        :disabled="publishing"
+                        class="h-5 w-5 rounded-md border-2 border-line/25 accent-[var(--color-brand)]"
+                      />
+                      Announce to beneficiaries
+                    </label>
+                  </div>
+                  <button v-else
+                    @click="unpublishEvent"
+                    :disabled="publishing"
+                    class="ps-btn ps-btn-ghost">
+                    <span class="whitespace-nowrap">{{ publishing ? 'Unpublishing…' : 'Unpublish' }}</span>
+                  </button>
                   <button @click="openEditForm"
                     :disabled="hasEventStarted"
-                    :class="[
-                      'px-4 py-2 rounded-lg flex items-center justify-center gap-2 transition',
-                      hasEventStarted
-                        ? 'bg-gray-100 border border-gray-300 text-gray-400 cursor-not-allowed'
-                        : 'bg-white border border-purple-500 text-purple-600 hover:bg-purple-50'
-                    ]">
+                    class="ps-btn ps-btn-ghost">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 20h9M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4 12.5-12.5z" />
                     </svg>
@@ -58,12 +83,7 @@
                   </button>
                   <button @click="confirmDeleteEvent"
                     :disabled="hasEventStarted"
-                    :class="[
-                      'px-4 py-2 rounded-lg flex items-center justify-center gap-2 transition',
-                      hasEventStarted
-                        ? 'bg-gray-100 border border-gray-300 text-gray-400 cursor-not-allowed'
-                        : 'bg-white border border-red-500 text-red-600 hover:bg-red-50'
-                    ]">
+                    class="ps-btn ps-btn-ghost !text-coral-deep hover:!bg-coral hover:!text-ink">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5-4h4m-4 0a1 1 0 00-1 1v1h6V4a1 1 0 00-1-1m-4 0h4" />
                     </svg>
@@ -71,12 +91,7 @@
                   </button>
                   <button @click="exportAttendance"
                     :disabled="!beneficiaries || beneficiaries.length === 0"
-                    :class="[
-                      'px-4 py-2 rounded-lg flex items-center justify-center gap-2 transition',
-                      !beneficiaries || beneficiaries.length === 0
-                        ? 'bg-gray-100 border border-gray-300 text-gray-400 cursor-not-allowed'
-                        : 'bg-white border border-purple-500 text-purple-600 hover:bg-purple-50'
-                    ]">
+                    class="ps-btn ps-btn-ghost">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                     </svg>
@@ -88,40 +103,50 @@
             </div>
             <NewEventForm v-if="showEditFormModal" :visible="showEditFormModal" @created="handleCreated" @close="handleClose" :isNew="false" :eventData="store.selectedEvent"/>
             <Transition name="fade-backdrop" appear>
-              <div v-if="showEditFormModal" class="fixed inset-0 z-51 bg-black/30"></div>
+              <div v-if="showEditFormModal" class="fixed inset-0 z-51 bg-ink/45 backdrop-blur-sm"></div>
             </Transition>
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
                 <section class="lg:col-span-9 space-y-6 animate-fade-in">
                     <ClubSummaryCard :event="eventWithPresentCount" />
-                    <div v-if="Array.isArray(beneficiaries) && beneficiaries.length === 0" class="text-gray-500 text-center lg:ml-50">
-                        No response yet
-                    </div>
-                    <RouterLink v-if="role === 'operator' && beneficiaries.length > 0"
-                        :to="{ name: 'operatorattendance', query: { eventId: store.selectedEvent?.event_id } }"
-                        class="lg:hidden w-full h-12 bg-purple-500 shadow flex items-center justify-center text-white font-medium rounded-md hover:shadow-lg hover:bg-purple-600 transition-all duration-200"
-                        :disabled="hasEventStarted">
-                        Click to scan attendance
-                    </RouterLink>
+                    <StateBlock v-if="Array.isArray(beneficiaries) && beneficiaries.length === 0"
+                        title="No sign-ups yet"
+                        description="Once this event is published, beneficiaries who register will appear here with their form responses." />
+                    <!-- Scanning is available for any event the operator owns,
+                         regardless of sign-up count, and stays available right
+                         up until the event ends — walk-ins get registered at
+                         the door, so gating on existing sign-ups locked the
+                         scanner out of exactly the case it's needed for.
+                         Rendered as a span once the event has ended so the
+                         dead state can't be clicked, matching the desktop
+                         tile below; `disabled` does nothing on an anchor. -->
+                    <component
+                        :is="hasEventEnded ? 'span' : 'RouterLink'"
+                        v-if="role === 'operator'"
+                        :to="hasEventEnded ? undefined : { name: 'operatorattendance', query: { eventId: store.selectedEvent?.event_id } }"
+                        :aria-disabled="hasEventEnded ? 'true' : undefined"
+                        class="ps-btn lg:hidden w-full !min-h-12"
+                        :class="hasEventEnded ? 'ps-btn-ghost opacity-50 cursor-not-allowed' : 'ps-btn-primary'">
+                        {{ hasEventEnded ? 'Event has ended' : 'Scan attendance' }}
+                    </component>
                 </section>
 
                 <section class="lg:col-span-3 flex lg:flex-col items-center justify-center space-y-10 animate-fade-in">
                     <component
                         :is="hasEventEnded ? 'div' : 'RouterLink'"
-                        v-if="role === 'operator' && beneficiaries.length > 0"
+                        v-if="role === 'operator'"
                         :to="hasEventEnded ? undefined : { name: 'operatorattendance', query: { eventId: store.selectedEvent?.event_id } }"
+                        :aria-disabled="hasEventEnded ? 'true' : undefined"
                         :class="[
-                          'hidden lg:flex relative -translate-y-2 w-40 aspect-square bg-white shadow-[0_0_15px_rgba(0,0,0,0.15)] flex-col items-center justify-center rounded-2xl transition-all duration-200',
-                          hasEventEnded
-                            ? 'opacity-50 cursor-not-allowed'
-                            : 'focus:outline-none focus:ring-2 focus:ring-purple-400 hover:scale-110 group'
+                          'ps-card hidden lg:flex relative w-40 aspect-square flex-col items-center justify-center overflow-hidden',
+                          hasEventEnded ? 'opacity-50 cursor-not-allowed' : 'ps-hover-lift group'
                         ]">
-                        <div class="absolute top-0 left-0 w-6 h-6 border-t-4 border-l-4 border-purple-600 z-1"></div>
-                        <div class="absolute top-0 right-0 w-6 h-6 border-t-4 border-r-4 border-purple-600 z-1"></div>
-                        <div class="absolute bottom-0 left-0 w-6 h-6 border-b-4 border-l-4 border-purple-600 z-1"></div>
-                        <div class="absolute bottom-0 right-0 w-6 h-6 border-b-4 border-r-4 border-purple-600 z-1"></div>
-                        <div class="absolute inset-0 bg-purple-100/60 opacity-0 group-hover:opacity-100
+                        <div class="absolute top-0 left-0 w-6 h-6 border-t-4 border-l-4 border-brand z-1"></div>
+                        <div class="absolute top-0 right-0 w-6 h-6 border-t-4 border-r-4 border-brand z-1"></div>
+                        <div class="absolute bottom-0 left-0 w-6 h-6 border-b-4 border-l-4 border-brand z-1"></div>
+                        <div class="absolute bottom-0 right-0 w-6 h-6 border-b-4 border-r-4 border-brand z-1"></div>
+                        <div class="absolute inset-0 bg-brand-tint/60 opacity-0 group-hover:opacity-100
                                     transition-opacity duration-300 flex items-center justify-center">
-                            <span class="text-purple-600 font-medium text-center px-2 translate-y-4 group-hover:translate-y-0
+                            <span class="text-brand font-medium text-center px-2 translate-y-4 group-hover:translate-y-0
                             transition-transform duration-300">Click to scan attendance</span>
                         </div>
                     </component>
@@ -129,10 +154,12 @@
             </div>
 
             <div class="mt-1 animate-fade-in">
-                <div class="flex border-b border-gray-200 mb-4">
+                <div class="ps-tabstrip w-fit mb-5" role="tablist">
                     <button v-for="tab in peopleTabs" :key="tab.key" @click="activeTab = tab.key"
-                        :class="['px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors',
-                          activeTab === tab.key ? 'border-purple-600 text-purple-600' : 'border-transparent text-gray-500 hover:text-gray-700']">
+                        role="tab" :aria-selected="activeTab === tab.key"
+                        class="ps-navpill"
+                        :class="activeTab === tab.key ? 'ps-navpill-active' : ''">
+                        <span v-if="activeTab === tab.key" class="h-2 w-2 shrink-0 rounded-full bg-teal-deep" aria-hidden="true"></span>
                         {{ tab.label }}
                     </button>
                 </div>
@@ -188,6 +215,7 @@
   import { useRoute } from 'vue-router'
 
   import Header from '@/components/Header/Header.vue'
+import StateBlock from '@/components/StateBlock.vue'
   import ClubSelectEvent from '@/components/Button/ClubSelectEvent.vue'
   import ClubSummaryCard from '@/components/Card/ClubSummaryCard.vue'
   import ConfirmUnregisterModal from '@/components/Modal/ConfirmUnregisterModal.vue'
@@ -204,7 +232,7 @@
   ]
   const activeTab = ref('beneficiaries')
 
-  const { loading: loadingUser, error: authError, role, loadOnce } = useAuth();
+  const { loading: loadingUser, error: authError, role, loadOnce, refresh } = useAuth();
   const { showSuccess, showError } = useToast();
   const route = useRoute();
 
@@ -216,6 +244,8 @@
   const showEditFormModal = ref(false)
   const showConfirmModal = ref(false)
   const showDeleteEventModal = ref(false)
+  const publishing = ref(false)
+  const loadingEvents = ref(true)
   const beneficiaryToDelete = ref(null)
   const queuedMessage = ref('')
   const queuedEventId = ref(null)
@@ -249,9 +279,25 @@
     return { ...store.selectedEvent, present: presentCount };
   });
 
-  onMounted(async () => {
+  // Right after login the session cookie can lose a narrow race against
+  // this call (browser hasn't committed Set-Cookie yet) — shows up as a
+  // transient 401, not a real logged-out state. Same race documented in
+  // Home.vue's loadOnceWithRetry; refresh() (not loadOnce()) is used for
+  // the retry since loadOnce() shares one in-flight promise across every
+  // caller, including the router guard's own call moments earlier.
+  async function loadOnceWithRetry() {
     try {
       await loadOnce();
+    } catch (e) {
+      if (e?.code !== 401) throw e;
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await refresh();
+    }
+  }
+
+  onMounted(async () => {
+    try {
+      await loadOnceWithRetry();
       await store.loadAllEvents();
       const eventIdFromRoute = route.params.eventId;
       if (eventIdFromRoute) {
@@ -263,6 +309,7 @@
         store.setEvent(store.allEvents[0]);
       }
     } catch (e) { console.error('Error initializing OperatorEvents:', e); }
+    finally { loadingEvents.value = false; }
   })
 
   let suppressWatcher = false;
@@ -317,6 +364,50 @@
       console.error('Error deleting event:', e);
       showDeleteEventModal.value = false;
       showError('Failed to delete event. Please try again.');
+    }
+  }
+
+  // Opt-in per publish, defaulting to off: publishing should never
+  // silently broadcast to every beneficiary, and republishing after an
+  // edit rarely warrants a second "new event" message.
+  const announceOnPublish = ref(false);
+
+  async function publishEvent() {
+    const eventId = store.selectedEvent?.event_id;
+    if (!eventId || publishing.value) return;
+    publishing.value = true;
+    try {
+      await apiClient.patch(`/operator/events/${eventId}/publish`, {
+        announce: announceOnPublish.value,
+      });
+      store.setEvent({ ...store.selectedEvent, is_published: true });
+      showSuccess(
+        announceOnPublish.value
+          ? 'Event published and announced to beneficiaries.'
+          : 'Event published — beneficiaries can now sign up.'
+      );
+      announceOnPublish.value = false;
+    } catch (e) {
+      console.error('Error publishing event:', e);
+      showError('Failed to publish event. Please try again.');
+    } finally {
+      publishing.value = false;
+    }
+  }
+
+  async function unpublishEvent() {
+    const eventId = store.selectedEvent?.event_id;
+    if (!eventId || publishing.value) return;
+    publishing.value = true;
+    try {
+      await apiClient.patch(`/operator/events/${eventId}/unpublish`);
+      store.setEvent({ ...store.selectedEvent, is_published: false });
+      showSuccess('Event moved back to recruiting — no longer visible to beneficiaries.');
+    } catch (e) {
+      console.error('Error unpublishing event:', e);
+      showError('Failed to unpublish event. Please try again.');
+    } finally {
+      publishing.value = false;
     }
   }
 

@@ -1,13 +1,29 @@
 <template>
-  <article class="relative w-full border bg-white shadow-sm overflow-hidden">
+  <article
+    class="ps-card relative w-full overflow-hidden transition-colors"
+    :class="unread ? '!bg-brand-tint/60 !border-l-[10px] !border-l-brand' : ''"
+  >
     <!-- Status badge -->
+    <!-- Passive type label (cancelled / rescheduled / update / new event).
+         Not interactive — styled as a tag rather than a filled pill so it
+         isn't mistaken for a button. -->
     <div
       v-if="status"
-      class="absolute right-2 top-2 rounded-md px-2.5 py-1 text-xs font-semibold text-white"
+      class="absolute right-2 top-2 select-none rounded-full border-2 px-3 py-1 text-[0.6875rem] font-bold uppercase tracking-[0.08em]"
       :class="statusClasses"
     >
       {{ status }}
     </div>
+
+    <!-- Unread marker. Sits bottom-left so it can't collide with the
+         status badge (top-right) or the edit/delete controls below it. -->
+    <span
+      v-if="unread"
+      class="absolute left-4 bottom-4 inline-flex items-center gap-1.5 rounded-full border-2 border-line bg-brand px-3 py-1 text-xs font-bold text-white"
+    >
+      <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+      {{ t('announcements.new') }}
+    </span>
     <div
       v-if="canEdit"
       class="absolute right-2 top-10 flex gap-2"
@@ -18,7 +34,7 @@
 
     <div class="p-4">
       <div class="flex flex-col sm:flex-row gap-4">
-        <div class="w-[120px] h-[120px] md:w-[178px] md:h-[178px] bg-gray-100 overflow-hidden flex-shrink-0">
+        <div class="h-[120px] w-[120px] flex-shrink-0 overflow-hidden rounded-2xl border-2 border-line/12 bg-canvas-deep md:h-[178px] md:w-[178px]">
           <img
             v-if="displayImage && !imageLoadError"
             :src="displayImage"
@@ -26,17 +42,17 @@
             alt="Event photo"
             class="h-full w-full object-cover"
           />
-          <div v-else class="h-full w-full grid place-items-center text-xs text-gray-500">
+          <div v-else class="h-full w-full grid place-items-center text-xs text-ink-soft">
             Event photo
           </div>
         </div>
 
         <div class="min-w-0 flex-1">
-          <h3 class="break-words text-base font-semibold text-gray-900">
+          <h3 class="ps-display break-words text-2xl">
             {{ title }}
           </h3>
 
-          <ul class="mt-1.5 flex flex-col text-xs text-gray-500">
+          <ul class="mt-1.5 flex flex-col text-xs text-ink-soft">
             <li class="flex items-center gap-1.5 mb-2">
               <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"
@@ -50,14 +66,27 @@
             </li>
           </ul>
 
-          <p class="hidden md:block mt-3 text-sm leading-6 text-gray-700 whitespace-pre-line break-words">
+          <!-- Delivery feedback (operator only). Answers "did this land?",
+               which nothing in the app previously told them. -->
+          <div v-if="showStats" class="mt-3 flex items-center gap-2.5">
+            <div class="h-2 w-24 overflow-hidden rounded-full border-2 border-line/15 bg-canvas-deep">
+              <div class="h-full rounded-full bg-lime-deep transition-all"
+                   :style="{ width: readPercent + '%' }"></div>
+            </div>
+            <span class="ps-eyebrow !text-[0.625rem]">
+              <template v-if="reach === 0">Reached no one yet</template>
+              <template v-else>Read by {{ readCount }} of {{ reach }} ({{ readPercent }}%)</template>
+            </span>
+          </div>
+
+          <p class="hidden md:block mt-3 text-sm leading-6 text-ink-soft whitespace-pre-line break-words">
             {{ body }}
           </p>
         </div>
       </div>
       
-      <hr class="md:hidden text-gray-400 mt-3">
-      <p class="md:hidden mt-3 text-sm leading-6 text-gray-700 whitespace-pre-line break-words">
+      <hr class="md:hidden text-ink-soft mt-3">
+      <p class="md:hidden mt-3 text-sm leading-6 text-ink-soft whitespace-pre-line break-words">
         {{ body }}
       </p>
     </div>
@@ -66,10 +95,13 @@
 
 <script setup>
 import { computed, ref, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { apiClient } from '@/utils/api'
 import Edit from '@/components/Button/EditAnnouncement.vue'
 import Delete from '@/components/Button/DeleteAnnouncement.vue'
 import defaultAvatar from '@/assets/profile_picture.png'
+
+const { t } = useI18n()
 
 const props = defineProps({
   title:      { type: String, required: true },
@@ -80,9 +112,29 @@ const props = defineProps({
   body:       { type: String, default: 'Insert Update / News…' },
   status:     { type: String, default: '' }, // e.g. 'Cancelled', 'Postponed'
   audience:   { type: String, default: '' },
+  // Unread = the reader has no read row for this announcement yet.
+  unread:     { type: Boolean, default: false },
   edit:       { type: Boolean, default: false },
   announcementId: { type: [Number], default: null },
-  eventId:    { type: [Number], default: null }
+  eventId:    { type: [Number], default: null },
+  // Operator-side delivery feedback. Both null on the reader-facing pages —
+  // a beneficiary has no business seeing how many others opened it.
+  readCount:  { type: Number, default: null },
+  reach:      { type: Number, default: null }
+})
+
+// Only render the stats row once we actually have numbers. `reach === 0` is
+// a real, meaningful answer ("this reached nobody") so it must not be
+// falsy-filtered away — hence the explicit null checks.
+const showStats = computed(
+  () => props.readCount !== null && props.reach !== null
+)
+
+// The denominator is recomputed live server-side, so it can grow after
+// sending. Guard the divide so an empty audience doesn't render NaN%.
+const readPercent = computed(() => {
+  if (!showStats.value || props.reach === 0) return 0
+  return Math.round((props.readCount / props.reach) * 100)
 })
 
 const displayAvatarUrl = ref(props.avatarUrl || defaultAvatar)
@@ -117,14 +169,22 @@ const relativeTime = computed(() => {
 })
 
 // badge color by status
+// Soft tinted labels, not solid saturated pills. A filled brand-blue pill in
+// a card corner reads as a button — brand blue is the primary action colour
+// everywhere else in the app — but this is a passive type label and isn't
+// clickable. Tinted background + same-hue text is the conventional way to
+// signal "status", and it leaves the solid brand fill free for the unread
+// marker, which IS meant to grab attention.
 const statusClasses = computed(() => {
   const map = {
-    Cancelled: 'bg-red-600',
-    Rescheduled: 'bg-amber-600',
-    Update:   'bg-purple-400',
-    'New Event' : 'bg-green-600',
+    // main's tinted-pill shape is kept (it carries a text colour, not just a
+    // fill) and re-expressed in the token palette.
+    Cancelled:   'bg-coral/20 text-coral-deep border-coral/40',
+    Rescheduled: 'bg-sun/25 text-sun-deep border-sun/50',
+    Update:      'bg-brand-tint text-brand-deep border-brand/25',
+    'New Event': 'bg-lime-tint text-lime-deep border-lime-deep/30',
   }
-  return map[props.status] || 'bg-gray-600'
+  return map[props.status] || 'bg-canvas-deep text-ink-soft border-line/15'
 })
 
 // Check if event has started

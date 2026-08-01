@@ -1,15 +1,17 @@
 <template>
   <div>
-    <div v-if="loading" class="text-center text-gray-500 py-6">Loading volunteers…</div>
+    <div v-if="loading" class="text-center text-ink-soft py-6">Loading volunteers…</div>
 
-    <div v-else-if="volunteers.length === 0" class="text-gray-500 text-center py-6">No volunteers yet</div>
+    <StateBlock v-else-if="volunteers.length === 0"
+      title="No volunteers yet"
+      description="Volunteers who sign up for this event will appear here, with their match score and assigned tasks." />
 
     <template v-else>
       <!-- Complete Event button -->
       <div class="flex justify-end mb-3">
         <button
           @click="showCompleteConfirm = true"
-          class="flex items-center gap-2 px-4 py-2 rounded-lg bg-purple-600 text-white text-sm font-medium hover:bg-purple-700 transition-colors"
+          class="flex items-center gap-2 px-4 py-2 rounded-lg bg-brand text-white text-sm font-medium hover:bg-brand-deep transition-colors"
         >
           <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
@@ -19,32 +21,32 @@
       </div>
 
       <div class="overflow-x-auto lg:overflow-x-hidden relative">
-        <table class="min-w-full border border-gray-200 divide-y divide-gray-200">
-          <thead class="bg-gray-50">
+        <table class="ps-table min-w-full">
+          <thead>
             <tr>
-              <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Name</th>
-              <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Phone</th>
-              <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Tasks</th>
-              <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Skills</th>
-              <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Languages</th>
-              <th class="px-4 py-2 text-center text-sm font-medium text-gray-700">Status</th>
-              <th class="px-4 py-2 text-center text-sm font-medium text-gray-700">No-shows</th>
-              <th class="px-4 py-2 text-center text-sm font-medium text-gray-700">Hours Issued</th>
-              <th class="px-4 py-2 text-center text-sm font-medium text-gray-700">Adjust Hours</th>
-              <th class="px-4 py-2 text-center text-sm font-medium text-gray-700"></th>
+              <th >Name</th>
+              <th >Phone</th>
+              <th >Tasks</th>
+              <th >Skills</th>
+              <th >Languages</th>
+              <th class="!text-center">Status</th>
+              <th class="!text-center">No-shows</th>
+              <th class="!text-center">Hours Issued</th>
+              <th class="!text-center">Adjust Hours</th>
+              <th class="!text-center"></th>
             </tr>
           </thead>
-          <tbody class="bg-white divide-y divide-gray-200">
+          <tbody>
             <tr v-for="v in volunteers" :key="v.assignment_id">
-              <td class="px-4 py-2 text-sm text-gray-800">{{ v.volunteer_name }}</td>
-              <td class="px-4 py-2 text-sm text-gray-800">{{ v.volunteer_phone }}</td>
+              <td >{{ v.volunteer_name }}</td>
+              <td >{{ v.volunteer_phone }}</td>
               <td class="px-4 py-2 text-sm">
-                <span v-if="v.roles?.length" class="text-gray-800">{{ v.roles.join(', ') }}</span>
-                <span v-else class="text-gray-400 italic">Not assigned</span>
+                <span v-if="v.roles?.length" class="text-ink">{{ v.roles.join(', ') }}</span>
+                <span v-else class="text-ink-soft italic">Not assigned</span>
               </td>
-              <td class="px-4 py-2 text-sm text-gray-800">{{ (v.skills || []).join(', ') }}</td>
-              <td class="px-4 py-2 text-sm text-gray-800">{{ (v.languages || []).join(', ') }}</td>
-              <td class="px-4 py-2 text-sm text-gray-800 text-center capitalize">{{ v.status }}</td>
+              <td >{{ (v.skills || []).join(', ') }}</td>
+              <td >{{ (v.languages || []).join(', ') }}</td>
+              <td class="px-4 py-2 text-sm text-ink text-center capitalize">{{ v.status }}</td>
               <td class="px-4 py-2 text-sm text-center">
                 <span
                   v-if="v.no_show_count > 0"
@@ -53,28 +55,28 @@
                 >
                   ⚠️ {{ v.no_show_count }}
                 </span>
-                <span v-else class="text-gray-300">—</span>
+                <span v-else class="text-ink-soft">—</span>
               </td>
-              <td class="px-4 py-2 text-sm text-center">
-                <span :class="hoursByVolunteer[v.volunteer_id] ? 'text-purple-600 font-medium' : 'text-gray-400'">
+              <td class="text-center">
+                <span :class="hoursByVolunteer[v.volunteer_id] ? 'text-brand font-medium' : 'text-ink-soft'">
                   {{ hoursByVolunteer[v.volunteer_id] || 0 }}h
                 </span>
               </td>
-              <td class="px-4 py-2 text-center">
+              <td class="text-center">
                 <input
                   type="number"
                   min="0"
                   step="0.5"
                   v-model.number="hourInputs[v.volunteer_id]"
-                  class="w-20 border border-gray-300 rounded px-1 py-0.5 text-sm focus:outline-none focus:border-purple-400 text-center"
+                  class="w-16 border border-line/20 rounded px-1 py-0.5 text-sm focus:outline-none focus:border-brand"
                 />
               </td>
               <td class="px-4 py-2 text-center">
                 <button
                   @click="confirmRemove(v)"
-                  class="relative group text-gray-400 hover:text-red-500"
+                  class="relative group text-ink-soft hover:text-coral-deep"
                 >✕
-                  <span class="absolute bottom-full mb-1 left-1/2 -translate-x-[60%] bg-gray-700 text-white text-xs rounded px-2 py-1 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+                  <span class="absolute bottom-full mb-1 left-1/2 -translate-x-[60%] bg-ink text-white text-xs rounded-lg px-2.5 py-1.5 font-semibold opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
                     Remove</span>
                 </button>
               </td>
@@ -153,6 +155,7 @@
 </template>
 
 <script setup>
+import StateBlock from '@/components/StateBlock.vue'
 import { reactive, ref, watch } from 'vue'
 import { apiClient } from '@/utils/api'
 import { useToast } from '@/composables/useToast'

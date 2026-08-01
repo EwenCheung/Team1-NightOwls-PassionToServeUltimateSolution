@@ -3,7 +3,7 @@
     ref="spanRef"
     :class="
       cn(
-        'inline-block tabular-nums text-black dark:text-white tracking-wider',
+        'inline-block tabular-nums text-black tracking-wider',
         props.class,
       )
     "

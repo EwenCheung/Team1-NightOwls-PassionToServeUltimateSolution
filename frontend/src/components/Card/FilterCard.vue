@@ -1,23 +1,32 @@
 <template>
-  <section class="rounded-2xl border border-gray-200 bg-white shadow p-4 md:p-6">
+  <section class="ps-panel p-4 md:p-6">
     <!-- Search + actions -->
     <div v-if="showSearch" class="relative w-full">
       <div class="flex w-full items-center gap-3">
         <!-- Search -->
         <div class="relative flex-1 align-items-center">
           <input
+            ref="searchInput"
             v-model="local.query"
             type="text"
             :placeholder="t('filters.searchEvents')"
-            class="w-full rounded-lg border px-10 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 hover:border-purple-400 align-items-center transition-shadow duration-200"
+            class="ps-input !min-h-12 pl-11 pr-16"
           />
           <!-- magnifier -->
           <svg
-            class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400"
+            class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-teal-deep"
             xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M21 21l-4.35-4.35M10 18a8 8 0 110-16 8 8 0 010 16z"/>
           </svg>
+          <!-- Shortcut hint. Hidden on touch-sized screens where there is no
+               keyboard to press it with, and aria-hidden because the same
+               affordance is not reachable by assistive tech users anyway. -->
+          <kbd
+            class="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-md border-2
+                   border-line/15 bg-canvas-deep px-2 py-0.5 font-sans text-[0.6875rem] font-bold text-ink-soft sm:block"
+            aria-hidden="true"
+          >/</kbd>
         </div>
 
         <!-- Desktop-only side actions (new event / customise) -->
@@ -33,7 +42,7 @@
         <!-- Mobile Filters toggle button -->
         <button
           v-if="showTags || showDates || showFollowed || showStatusDropdown"
-          class="sm:hidden shrink-0 rounded-lg border px-3 py-2 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-purple-500 transition-shadow duration-200"
+          class="ps-btn ps-btn-ghost sm:hidden shrink-0"
           type="button"
           @click="mobileFiltersOpen = !mobileFiltersOpen"
           :aria-expanded="mobileFiltersOpen ? 'true' : 'false'"
@@ -41,10 +50,10 @@
         >
           <span class="inline-flex items-center gap-2">
             {{ t('filters.filters') }}
-            <span v-if="activeFilterCount > 0" class="text-xs rounded-full bg-purple-600 text-white px-2 py-0.5">
+            <span v-if="activeFilterCount > 0" class="rounded-full border-2 border-line bg-lime px-2 py-0.5 text-xs font-bold text-ink">
               {{ activeFilterCount }}
             </span>
-            <svg class="h-5 w-5 text-gray-600" xmlns="http://www.w3.org/2000/svg" fill="none"
+            <svg class="h-5 w-5 text-ink-soft" xmlns="http://www.w3.org/2000/svg" fill="none"
                  viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                     :d="mobileFiltersOpen ? 'M5 15l7-7 7 7' : 'M19 9l-7 7-7-7'"/>
@@ -63,13 +72,13 @@
     >
       <!-- CBD filter -->
       <div v-if="showTags" class="mt-2">
-        <p class="text-sm text-gray-700 mb-2">{{ t('filters.filterByInterests') }}</p>
+        <p class="ps-label mb-2.5">{{ t('filters.filterByInterests') }}</p>
 
         <!-- mobile dropdown -->
         <div class="relative" ref="mobileDropdownRef">
           <button
             type="button"
-            class="w-full rounded-lg border px-3 py-2 text-left flex items-center justify-between gap-2 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-purple-500 transition-shadow duration-200"
+            class="ps-input flex items-center justify-between gap-2 text-left"
             @click="toggleMobileDropdown"
             @keydown.esc="closeMobileDropdown"
             :aria-expanded="mobileOpen ? 'true' : 'false'"
@@ -78,7 +87,7 @@
             <span class="truncate">
               {{ selectedSummary }}
             </span>
-            <svg class="h-5 w-5 text-gray-500 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+            <svg class="h-5 w-5 shrink-0 text-ink-soft" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
                  stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                     :d="mobileOpen ? 'M5 15l7-7 7 7' : 'M19 9l-7 7-7-7'"/>
@@ -88,41 +97,41 @@
           <!-- dropdown panel -->
           <div
             v-show="mobileOpen"
-            class="absolute z-50 mt-2 w-full rounded-xl border bg-white shadow-lg overflow-hidden"
+            class="ps-card absolute z-50 mt-2 w-full overflow-hidden !rounded-2xl"
             role="dialog"
           >
             <div class="max-h-64 overflow-auto p-2">
               <label
                 v-for="tag in normalizedTags"
                 :key="tag.value"
-                class="flex items-center gap-2 px-2 py-2 rounded hover:bg-gray-50 cursor-pointer"
+                class="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl px-2.5 hover:bg-brand-tint"
               >
                 <input
                   type="checkbox"
-                  class="h-4 w-4 rounded border-gray-300"
+                  class="h-5 w-5 rounded-md border-2 border-line/25 accent-[var(--color-brand)]"
                   :checked="mobileTempTags.has(tag.value)"
                   @change="toggleTempTag(tag.value)"
                 />
-                <span class="text-sm text-gray-800">{{ tag.label }}</span>
+                <span class="text-sm font-semibold text-ink">{{ tag.label }}</span>
               </label>
             </div>
 
-            <div class="flex items-center justify-between gap-2 p-2 border-t bg-gray-50">
+            <div class="flex items-center justify-between gap-2 border-t-2 border-line/10 bg-canvas p-2.5">
               <button
-                class="text-sm text-gray-700 px-3 py-1 rounded hover:bg-white border"
+                class="ps-btn ps-btn-ghost"
                 @click="clearTempTags"
               >
                 {{ t('filters.clear') }}
               </button>
               <div class="flex gap-2">
                 <button
-                  class="text-sm px-3 py-1 rounded border hover:bg-white"
+                  class="ps-btn ps-btn-ghost"
                   @click="closeMobileDropdown"
                 >
                   {{ t('filters.cancel') }}
                 </button>
                 <button
-                  class="text-sm px-3 py-1 rounded bg-purple-600 text-white hover:bg-purple-700"
+                  class="ps-btn ps-btn-primary"
                   @click="applyTempTags"
                 >
                   {{ t('filters.apply') }}
@@ -137,35 +146,35 @@
       <div class="mt-4 grid grid-cols-1 gap-3">
         <div v-if="showDates" class="grid grid-cols-2 gap-3">
           <label class="block">
-            <span class="block text-sm text-gray-700 mb-1">{{ t('filters.startDate') }}</span>
+            <span class="ps-label">{{ t('filters.startDate') }}</span>
             <input
               v-model="local.startDate"
               type="date"
               @click="openDatePicker"
-              class="hover:cursor-pointer w-full rounded-lg border px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-shadow duration-200"
+              class="ps-input cursor-pointer"
             />
           </label>
 
           <label class="block">
-            <span class="block text-sm text-gray-700 mb-1">{{ t('filters.endDate') }}</span>
+            <span class="ps-label">{{ t('filters.endDate') }}</span>
             <input
               v-model="local.endDate"
               type="date"
-              class="w-full rounded-lg border px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-shadow duration-200"
+              class="ps-input cursor-pointer"
             />
           </label>
         </div>
 
         <label v-if="showFollowed" class="flex items-center gap-2">
-          <input v-model="local.followedOnly" type="checkbox" class="h-4 w-4 rounded border-gray-300" />
-          <span class="text-gray-800">{{ t('filters.followedOrganisers') }}</span>
+          <input v-model="local.followedOnly" type="checkbox" class="h-5 w-5 rounded-md border-2 border-line/25 accent-[var(--color-brand)]" />
+          <span class="font-semibold text-ink">{{ t('filters.followedOrganisers') }}</span>
         </label>
 
         <label v-if="showStatusDropdown" class="block">
-          <span class="block text-sm text-gray-700 mb-1">{{ t('filters.status') }}</span>
+          <span class="ps-label">{{ t('filters.status') }}</span>
           <select
             v-model="local.status" @change="maybeEmit()"
-            class="w-full rounded-lg border px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 cursor-pointer transition-shadow duration-200"
+            class="ps-input cursor-pointer"
           >
             <option value="All">{{ t('filters.statusAll') }}</option>
             <option value="Ongoing">{{ t('filters.statusOngoing') }}</option>
@@ -177,7 +186,7 @@
         <div class="flex items-center justify-between mt-1">
           <button
             type="button"
-            class="text-sm text-gray-700 px-3 py-1 rounded hover:bg-gray-100 border"
+            class="ps-btn ps-btn-ghost"
             @click="resetAll"
             title="Clear all filters"
           >
@@ -185,7 +194,7 @@
           </button>
           <button
             type="button"
-            class="text-sm px-3 py-1 rounded bg-purple-600 text-white hover:bg-purple-700"
+            class="ps-btn ps-btn-primary"
             @click="mobileFiltersOpen = false"
           >
             Done
@@ -196,7 +205,7 @@
 
     <!-- ===== Desktop / tablet filters (visible ≥ sm) ===== -->
     <div v-if="showTags" class="mt-4 hidden sm:block">
-      <p class="text-sm text-gray-700 mb-2">{{ t('filters.filterByInterests') }}</p>
+      <p class="ps-label mb-2.5">{{ t('filters.filterByInterests') }}</p>
       <div class="flex flex-wrap gap-2">
         <CBD
           v-for="tag in normalizedTags"
@@ -211,37 +220,37 @@
     <div class="mt-4 hidden sm:grid sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto] gap-3 items-end">
       <div v-if="showDates" class="grid grid-cols-2 gap-3">
         <label class="block">
-          <span class="block text-sm text-gray-700 mb-1">{{ t('filters.startDate') }}</span>
+          <span class="ps-label">{{ t('filters.startDate') }}</span>
           <input
             v-model="local.startDate"
             type="date"
             @click="($event) => $event.target.showPicker()"
-            class="w-full rounded-lg border px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-shadow duration-200"
+            class="ps-input cursor-pointer"
           />
         </label>
 
         <label class="block">
-          <span class="block text-sm text-gray-700 mb-1">{{ t('filters.endDate') }}</span>
+          <span class="ps-label">{{ t('filters.endDate') }}</span>
           <input
             v-model="local.endDate"
             type="date"
             @click="($event) => $event.target.showPicker()"
-            class="w-full rounded-lg border px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-shadow duration-200"
+            class="ps-input cursor-pointer"
           />
         </label>
       </div>
 
       <label v-if="showFollowed" class="flex items-center gap-2 sm:col-span-1 lg:col-span-1 mb-2">
-        <input v-model="local.followedOnly" type="checkbox" class="h-4 w-4 rounded border-gray-300" />
-        <span class="text-gray-800">{{ t('filters.followedOrganisers') }}</span>
+        <input v-model="local.followedOnly" type="checkbox" class="h-5 w-5 rounded-md border-2 border-line/25 accent-[var(--color-brand)]" />
+        <span class="font-semibold text-ink">{{ t('filters.followedOrganisers') }}</span>
       </label>
 
       <label v-if="showStatusDropdown" class="block">
         <div class="relative">
-          <span class="block text-sm text-gray-700 mb-1">{{ t('filters.status') }}</span>
+          <span class="ps-label">{{ t('filters.status') }}</span>
           <select
             v-model="local.status" @change="maybeEmit()"
-            class="w-full rounded-lg border px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-shadow duration-200 appearance-none"
+            class="ps-input cursor-pointer appearance-none pr-10"
           >
             <option value="All">{{ t('filters.statusAll') }}</option>
             <option value="Ongoing">{{ t('filters.statusOngoing') }}</option>
@@ -249,7 +258,7 @@
             <option value="Past">{{ t('filters.statusPast') }}</option>
           </select>
           <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 pt-6">
-            <svg class="h-5 w-5 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
+            <svg class="h-5 w-5 text-ink-soft" viewBox="0 0 20 20" fill="currentColor">
               <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
             </svg>
           </div>
@@ -259,7 +268,7 @@
       <div class="flex justify-end sm:col-span-2 lg:col-span-1 lg:col-start-3">
         <button
           type="button"
-          class="text-sm text-gray-700 px-3 py-1 rounded hover:bg-gray-100 border"
+          class="ps-btn ps-btn-ghost"
           @click="resetAll"
           title="Clear all filters"
         >
@@ -378,11 +387,27 @@ function onWindowClick(e) {
     closeMobileDropdown()
   }
 }
+/* "/" jumps to search, Escape leaves it. Guarded so it never steals the key
+   while the user is typing into some other field on the page. */
+const searchInput = ref(null)
+function onSearchShortcut(e) {
+  const tag = e.target?.tagName
+  const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable
+  if (e.key === '/' && !typing) {
+    e.preventDefault()
+    searchInput.value?.focus()
+  } else if (e.key === 'Escape' && e.target === searchInput.value) {
+    searchInput.value.blur()
+  }
+}
+
 onMounted(() => {
   window.addEventListener('click', onWindowClick)
+  window.addEventListener('keydown', onSearchShortcut)
 })
 onBeforeUnmount(() => {
   window.removeEventListener('click', onWindowClick)
+  window.removeEventListener('keydown', onSearchShortcut)
 })
 
 /* Desktop chip toggle */

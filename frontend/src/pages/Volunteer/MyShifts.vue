@@ -1,60 +1,103 @@
 <template>
-  <div class="min-h-screen bg-gray-50">
+  <div class="min-h-screen bg-canvas">
     <Header />
     <main class="max-w-3xl mx-auto px-4 py-8">
-      <h1 class="text-2xl font-bold text-gray-900 mb-1">My Shifts</h1>
-      <p class="text-sm text-gray-500 mb-6">Your upcoming and pending volunteer assignments.</p>
+      <PageHero
+        eyebrow="Volunteer"
+        title="My"
+        highlight="shifts"
+        lede="What you've signed up for, when it starts, and the tasks you're holding. Tap a shift to see its board."
+        accent="teal"
+      />
 
       <div v-if="loading" class="flex justify-center py-20">
-        <div class="h-8 w-8 border-4 border-purple-500 border-t-transparent rounded-full animate-spin"></div>
+        <LoadingScreen />
       </div>
 
-      <div v-else-if="error" class="rounded-lg bg-red-50 border border-red-200 p-4 text-red-700 text-sm">{{ error }}</div>
+      <StateBlock v-else-if="error" variant="error" title="Something went wrong" :description="error" />
 
-      <div v-else-if="shifts.length === 0" class="text-center py-20 text-gray-400">
-        No upcoming shifts. <RouterLink to="/volunteer/opportunities" class="text-purple-600 hover:underline">Browse opportunities →</RouterLink>
+      <div v-else-if="shifts.length === 0" class="text-center py-20 text-ink-soft">
+        No upcoming shifts. <RouterLink to="/volunteer/opportunities" class="text-brand hover:underline">Browse opportunities →</RouterLink>
       </div>
 
       <div v-else class="space-y-4">
         <div
           v-for="shift in shifts"
           :key="shift.assignment_id"
-          class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 flex gap-4"
+          role="button"
+          tabindex="0"
+          @click="activeShift = shift"
+          @keydown.enter="activeShift = shift"
+          @keydown.space.prevent="activeShift = shift"
+          class="ps-card ps-hover-lift flex cursor-pointer gap-4 p-5"
         >
           <!-- Date block -->
-          <div class="flex-shrink-0 w-14 text-center bg-purple-50 rounded-lg py-2">
-            <p class="text-xs text-purple-500 font-medium uppercase">{{ monthShort(shift.start_ts) }}</p>
-            <p class="text-2xl font-bold text-purple-700 leading-none">{{ dayNum(shift.start_ts) }}</p>
+          <div class="w-16 flex-shrink-0 rounded-2xl border-2 border-line bg-lime py-2.5 text-center">
+            <p class="text-[0.625rem] font-bold uppercase tracking-[0.14em] text-ink/70">{{ monthShort(shift.start_ts) }}</p>
+            <p class="ps-display text-3xl">{{ dayNum(shift.start_ts) }}</p>
           </div>
 
           <div class="flex-1 min-w-0">
             <div class="flex items-start justify-between gap-2">
-              <h2 class="font-semibold text-gray-900 text-sm">{{ shift.title }}</h2>
-              <span :class="statusClass(shift.status)" class="text-xs px-2 py-0.5 rounded-full font-medium flex-shrink-0">
+              <h2 class="ps-display text-xl">{{ shift.title }}</h2>
+              <span :class="statusClass(shift.status)" class="flex-shrink-0 rounded-full border-2 px-3 py-1 text-[0.6875rem] font-bold uppercase tracking-[0.08em]">
                 {{ capitalize(shift.status) }}
               </span>
             </div>
-            <p class="text-xs text-gray-500 mt-0.5">{{ shift.operator_name }}</p>
-            <p class="text-xs text-gray-400 mt-1">
+            <p class="ps-eyebrow mt-1.5 text-teal-deep">{{ shift.operator_name }}</p>
+            <p class="text-xs text-ink-soft mt-1">
               {{ formatTime(shift.start_ts) }} – {{ formatTime(shift.end_ts) }}
               <span v-if="shift.location"> · {{ shift.location }}</span>
             </p>
-            <p v-if="shift.role" class="text-xs text-purple-600 mt-1 font-medium">Role: {{ shift.role }}</p>
+
+            <div class="flex items-center justify-between gap-2 mt-1">
+              <!-- Prefer real task role tags; fall back to a task count, since
+                   falling back to task titles produces a sentence, not a label. -->
+              <p v-if="summaryLine(shift)" class="ps-eyebrow text-teal-deep">{{ summaryLine(shift) }}</p>
+              <span v-else class="text-xs font-semibold text-ink-soft">No tasks yet</span>
+              <span class="text-base font-bold text-ink-soft">›</span>
+            </div>
+
+            <p v-if="helpCount(shift)" class="mt-2 inline-flex w-fit items-center gap-1.5 rounded-full border-2 border-line bg-coral px-2.5 py-0.5 text-xs font-bold text-ink">
+              {{ helpCount(shift) }} task{{ helpCount(shift) === 1 ? ' needs' : 's need' }} help
+            </p>
+            <p v-else-if="shift.open_tasks?.length" class="mt-2 text-xs font-semibold text-ink-soft">
+              {{ shift.open_tasks.length }} task{{ shift.open_tasks.length === 1 ? '' : 's' }} still unassigned
+            </p>
           </div>
         </div>
       </div>
     </main>
+
+    <ShiftDetailModal
+      v-if="activeShift"
+      :shift="activeShift"
+      :busy-task-id="busyTaskId"
+      @close="activeShift = null"
+      @express-interest="expressInterest"
+      @withdraw-interest="withdrawInterest"
+      @set-status="setTaskStatus"
+    />
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted } from 'vue'
 import Header from '@/components/Header/Header.vue'
+import PageHero from '@/components/PageHero.vue'
+import StateBlock from '@/components/StateBlock.vue'
+import LoadingScreen from '@/components/LoadingScreen.vue'
+import ShiftDetailModal from '@/components/Modal/ShiftDetailModal.vue'
 import { apiClient } from '@/utils/api'
+import { useToast } from '@/composables/useToast'
 
 const shifts = ref([])
 const loading = ref(true)
 const error = ref('')
+const activeShift = ref(null)
+const busyTaskId = ref(null)
+
+const { showSuccess, showError, showInfo } = useToast()
 
 onMounted(async () => {
   try {
@@ -66,6 +109,117 @@ onMounted(async () => {
   }
 })
 
+// needs_help no longer gates who may offer for a task, so it's only a
+// priority signal now — worth its own louder line, with the plain unassigned
+// count as the quieter fallback.
+function helpCount(shift) {
+  return (shift.open_tasks ?? []).filter(t => t.needs_help).length
+}
+
+function summaryLine(shift) {
+  if (shift.roles?.length) return shift.roles.join(', ')
+  const n = shift.tasks?.length ?? 0
+  if (n === 0) return ''
+  return `${n} task${n === 1 ? '' : 's'} · ${shift.tasks_done ?? 0} done`
+}
+
+// Registering interest doesn't assign anything — the operator decides — so
+// the card stays in the open column and only its own state flips. That's the
+// whole visible difference from the old self-claiming flow.
+async function expressInterest(task) {
+  if (busyTaskId.value) return
+  const source = findOpen(activeShift.value, task.task_id)
+  if (!source || source.interested) return
+
+  source.interested = true                       // optimistic
+  source.interest_count = (source.interest_count ?? 0) + 1
+  busyTaskId.value = task.task_id
+  try {
+    await apiClient.post(`/volunteer/tasks/${task.task_id}/interest`)
+    showSuccess("Interest sent — the organiser will confirm who takes it")
+  } catch (e) {
+    source.interested = false
+    source.interest_count = Math.max(0, (source.interest_count ?? 1) - 1)
+    // 409 means the operator assigned it while the card was on screen. The
+    // task isn't open any more and no local edit can express that correctly
+    // (we don't know who got it), so re-read rather than guess.
+    if (e.status === 409) {
+      showInfo('That task has just been assigned to someone')
+      await refreshShifts()
+    } else {
+      console.error('Failed to register interest:', e)
+      showError(e.message || 'Could not register your interest')
+    }
+  } finally {
+    busyTaskId.value = null
+  }
+}
+
+async function withdrawInterest(task) {
+  if (busyTaskId.value) return
+  const source = findOpen(activeShift.value, task.task_id)
+  if (!source || !source.interested) return
+
+  source.interested = false                      // optimistic
+  source.interest_count = Math.max(0, (source.interest_count ?? 1) - 1)
+  busyTaskId.value = task.task_id
+  try {
+    await apiClient.delete(`/volunteer/tasks/${task.task_id}/interest`)
+  } catch (e) {
+    console.error('Failed to withdraw interest:', e)
+    source.interested = true
+    source.interest_count = (source.interest_count ?? 0) + 1
+    showError('Could not withdraw your interest')
+  } finally {
+    busyTaskId.value = null
+  }
+}
+
+function findOpen(shift, taskId) {
+  return shift?.open_tasks?.find(t => t.task_id === taskId) ?? null
+}
+
+// Re-reads the whole list and re-points the open modal at the fresh copy, so
+// the board the volunteer is looking at doesn't keep rendering stale objects.
+async function refreshShifts() {
+  const openId = activeShift.value?.assignment_id
+  try {
+    shifts.value = await apiClient.get('/volunteer/shifts')
+    if (openId) activeShift.value = shifts.value.find(s => s.assignment_id === openId) ?? null
+  } catch (e) {
+    console.error('Failed to refresh shifts:', e)
+  }
+}
+
+async function setTaskStatus(task, status) {
+  if (busyTaskId.value) return
+  // The board hands back a tagged copy of the task, not the object in
+  // shift.tasks — mutating the copy would leave the source stale and the card
+  // would snap back on the next rebuild. Always update the original.
+  const source = activeShift.value.tasks.find(t => t.task_id === task.task_id)
+  if (!source) return
+  const previous = source.status
+  if (previous === status) return
+
+  source.status = status                     // optimistic
+  recountDone(activeShift.value)
+  busyTaskId.value = task.task_id
+  try {
+    await apiClient.patch(`/volunteer/tasks/${task.task_id}/status`, { status })
+  } catch (e) {
+    console.error('Failed to update task status:', e)
+    source.status = previous
+    recountDone(activeShift.value)
+    showError('Could not update that task')
+  } finally {
+    busyTaskId.value = null
+  }
+}
+
+function recountDone(shift) {
+  shift.tasks_done = shift.tasks.filter(t => t.status === 'done').length
+}
+
 function monthShort(ts) { return new Date(ts).toLocaleDateString('en-SG', { month: 'short' }) }
 function dayNum(ts)      { return new Date(ts).getDate() }
 function formatTime(ts)  { return new Date(ts).toLocaleTimeString('en-SG', { hour: '2-digit', minute: '2-digit' }) }
@@ -73,10 +227,10 @@ function capitalize(s)   { return s ? s[0].toUpperCase() + s.slice(1) : '' }
 
 function statusClass(status) {
   return {
-    pending:   'bg-yellow-100 text-yellow-700',
-    confirmed: 'bg-green-100 text-green-700',
-    completed: 'bg-blue-100 text-blue-700',
-    cancelled: 'bg-red-100 text-red-700',
-  }[status] ?? 'bg-gray-100 text-gray-600'
+    pending:   'bg-sun/30 text-sun-deep border-sun/50',
+    confirmed: 'bg-lime text-ink border-line',
+    completed: 'bg-brand-tint text-brand-deep border-brand/25',
+    cancelled: 'bg-coral/20 text-coral-deep border-coral/40',
+  }[status] ?? 'bg-canvas-deep text-ink-soft border-line/15'
 }
 </script>

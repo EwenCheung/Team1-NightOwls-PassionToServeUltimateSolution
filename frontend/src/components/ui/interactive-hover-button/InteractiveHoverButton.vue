@@ -4,7 +4,7 @@
     :disabled="disabled"
     :class="
       cn(
-        'group relative w-auto overflow-hidden rounded-full border border-purple-700 bg-background p-2 px-6 text-center font-semibold',
+        'group relative w-auto overflow-hidden rounded-full border border-brand bg-background p-2 px-6 text-center font-semibold',
         disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer',
         props.class,
       )
@@ -13,7 +13,7 @@
     <div class="flex items-center gap-2">
       <div
         :class="[
-          'size-2 scale-100 rounded-lg bg-purple-700 transition-all duration-500',
+          'size-2 scale-100 rounded-lg bg-brand-deep transition-all duration-500',
           !disabled && 'group-hover:scale-[100.8]'
         ]"
       ></div>

@@ -64,6 +64,10 @@ export const messages = {
       full: 'Full',
       youAreGoing: "You're going to this event",
     },
+    announcements: {
+      new: 'New',
+      unreadTitle: '{count} unread',
+    },
     home: {
       continueLearning: 'Continue learning',
       continue: 'Continue',
@@ -218,6 +222,10 @@ export const messages = {
       joined: 'பேர் சேர்ந்துள்ளனர்',
       full: 'நிரம்பியது',
       youAreGoing: 'நீங்கள் இந்த நிகழ்வுக்குச் செல்கிறீர்கள்',
+    },
+    announcements: {
+      new: 'புதியது',
+      unreadTitle: '{count} படிக்கப்படாதவை',
     },
     home: {
       continueLearning: 'கற்றலைத் தொடரவும்',
@@ -374,6 +382,10 @@ export const messages = {
       full: 'পূর্ণ',
       youAreGoing: 'আপনি এই ইভেন্টে যাচ্ছেন',
     },
+    announcements: {
+      new: 'নতুন',
+      unreadTitle: '{count}টি অপঠিত',
+    },
     home: {
       continueLearning: 'শেখা চালিয়ে যান',
       continue: 'চালিয়ে যান',
@@ -528,6 +540,10 @@ export const messages = {
       joined: '人已参加',
       full: '已满',
       youAreGoing: '您已报名参加此活动',
+    },
+    announcements: {
+      new: '新',
+      unreadTitle: '{count} 条未读',
     },
     home: {
       continueLearning: '继续学习',
@@ -684,6 +700,10 @@ export const messages = {
       full: 'Penuh',
       youAreGoing: 'Anda akan menghadiri acara ini',
     },
+    announcements: {
+      new: 'Baru',
+      unreadTitle: '{count} belum dibaca',
+    },
     home: {
       continueLearning: 'Lanjutkan belajar',
       continue: 'Lanjutkan',
@@ -838,6 +858,10 @@ export const messages = {
       joined: 'ဦး ပါဝင်ပြီး',
       full: 'ပြည့်နေပါပြီ',
       youAreGoing: 'သင်ဤအစီအစဉ်သို့တက်ရောက်မည်',
+    },
+    announcements: {
+      new: 'အသစ်',
+      unreadTitle: 'မဖတ်ရသေး {count} ခု',
     },
     home: {
       continueLearning: 'ဆက်လက်လေ့လာရန်',

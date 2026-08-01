@@ -49,6 +49,7 @@ CREATE TABLE public.volunteers (
     skills       TEXT[],
     languages    TEXT[],
     availability JSONB,
+    background   TEXT,  -- freeform "tell us about yourself", read by the AI skill-suggestion endpoint
     picture      TEXT,
     created_at   TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
     updated_at   TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
@@ -71,7 +72,9 @@ CREATE TABLE public.form_fields (
     label      TEXT    NOT NULL,
     required   BOOLEAN NOT NULL DEFAULT false,
     max_len    INTEGER NOT NULL DEFAULT 500,
-    sort_order INTEGER NOT NULL DEFAULT 0
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    type       TEXT    NOT NULL DEFAULT 'text',  -- 'text' | 'single_select' | 'dropdown' | 'multi_select'
+    options    TEXT[]                            -- 2+ entries required when type != 'text'
 );
 CREATE INDEX idx_form_fields_form_id ON public.form_fields (form_id);
 
@@ -109,6 +112,11 @@ CREATE TABLE public.events (
                                 -- interest_tags={'computer_literacy'} (it's about computers, for beneficiary matching).
     signup_link    TEXT,
     form_id        INTEGER REFERENCES public.forms(id) ON DELETE SET NULL,
+    is_published   BOOLEAN NOT NULL DEFAULT false,  -- "recruiting" until the operator publishes it.
+                                                     -- Volunteers can see/sign up regardless of this;
+                                                     -- beneficiaries only once true. See
+                                                     -- docs/feature/event-publish-workflow/SPEC.md.
+    published_at   TIMESTAMP WITH TIME ZONE,
     created_at     TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
     updated_at     TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
     CONSTRAINT events_operator_id_fkey
@@ -193,8 +201,8 @@ CREATE TABLE public.announcements (
     announcement_id INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
     operator_id     INTEGER      NOT NULL,
     event_id        INTEGER,
-    title           VARCHAR(30)  NOT NULL,
-    description     VARCHAR(250) NOT NULL,
+    title           TEXT NOT NULL,
+    description     TEXT NOT NULL,
     type            announcement_type_enum NOT NULL,
     audience        TEXT,
     created_at      TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
@@ -205,6 +213,25 @@ CREATE TABLE public.announcements (
         FOREIGN KEY (event_id)    REFERENCES public.events (event_id)       ON DELETE CASCADE
 );
 CREATE INDEX idx_announcements_operator_id ON public.announcements (operator_id);
+
+-- Per-recipient read state, shared across roles. Absence of a row means
+-- unread, so no backfill is needed and a standing welcome announcement
+-- shows as new to every fresh signup automatically.
+-- No FK on recipient_id: it points at beneficiaries or volunteers
+-- depending on recipient_role, which one FK can't express.
+CREATE TABLE public.announcement_reads (
+    announcement_id INTEGER NOT NULL,
+    recipient_role  TEXT    NOT NULL,  -- 'beneficiary' | 'volunteer'
+    recipient_id    INTEGER NOT NULL,
+    read_at         TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    CONSTRAINT announcement_reads_pkey
+        PRIMARY KEY (announcement_id, recipient_role, recipient_id),
+    CONSTRAINT announcement_reads_announcement_fkey
+        FOREIGN KEY (announcement_id)
+        REFERENCES public.announcements (announcement_id) ON DELETE CASCADE
+);
+CREATE INDEX idx_announcement_reads_recipient
+    ON public.announcement_reads (recipient_role, recipient_id);
 
 CREATE TABLE public.operator_calendar (
     calendar_event_id INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
@@ -327,3 +354,19 @@ CREATE TABLE public.event_tasks (
 );
 CREATE INDEX idx_event_tasks_event_id ON public.event_tasks (event_id);
 CREATE INDEX idx_event_tasks_assigned_volunteer ON public.event_tasks (assigned_volunteer_id);
+
+-- Volunteers register interest in unassigned tasks; the operator decides who
+-- gets assigned. Presence of a row = "I'd like to do this", nothing more —
+-- it confers no permission over the task until the operator assigns it.
+CREATE TABLE public.task_interests (
+    task_id      INTEGER NOT NULL,
+    volunteer_id INTEGER NOT NULL,
+    created_at   TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    CONSTRAINT task_interests_pkey PRIMARY KEY (task_id, volunteer_id),
+    CONSTRAINT task_interests_task_fkey
+        FOREIGN KEY (task_id)      REFERENCES public.event_tasks (task_id)     ON DELETE CASCADE,
+    CONSTRAINT task_interests_volunteer_fkey
+        FOREIGN KEY (volunteer_id) REFERENCES public.volunteers (volunteer_id) ON DELETE CASCADE
+);
+CREATE INDEX idx_task_interests_task_id      ON public.task_interests (task_id);
+CREATE INDEX idx_task_interests_volunteer_id ON public.task_interests (volunteer_id);

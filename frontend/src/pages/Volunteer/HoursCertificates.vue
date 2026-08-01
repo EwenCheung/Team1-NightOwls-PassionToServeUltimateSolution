@@ -1,15 +1,20 @@
 <template>
-  <div class="min-h-screen bg-gray-50">
+  <div class="min-h-screen bg-canvas">
     <Header />
-    <main class="max-w-4xl mx-auto px-4 py-8">
-      <h1 class="text-2xl font-bold text-gray-900 mb-1">Hours & Certificates</h1>
-      <p class="text-sm text-gray-500 mb-6">Your completed volunteer hours and issued certificates.</p>
+    <main class="max-w-3xl mx-auto px-4 py-8">
+      <PageHero
+        eyebrow="Volunteer"
+        title="Hours &"
+        highlight="certificates"
+        lede="Every shift you've completed, and the certificates you've earned for them."
+        accent="sun"
+      />
 
       <div v-if="loading" class="flex justify-center py-20">
-        <div class="h-8 w-8 border-4 border-purple-500 border-t-transparent rounded-full animate-spin"></div>
+        <LoadingScreen />
       </div>
 
-      <div v-else-if="error" class="rounded-lg bg-red-50 border border-red-200 p-4 text-red-700 text-sm">{{ error }}</div>
+      <StateBlock v-else-if="error" variant="error" title="Something went wrong" :description="error" />
 
       <template v-else>
         <!-- Top section: summary (left) + org card (right) -->
@@ -262,28 +267,32 @@
           <div
             v-for="cert in pagedCertificates"
             :key="cert.certificate_id"
-            class="bg-white rounded-xl border border-gray-100 shadow-sm p-4 flex items-start gap-4"
+            class="ps-card ps-hover-lift flex items-center gap-4 p-4"
           >
-            <div class="h-10 w-10 rounded-full bg-purple-100 flex items-center justify-center flex-shrink-0 mt-0.5">
-              <svg class="h-5 w-5 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <div class="grid h-12 w-12 flex-shrink-0 place-items-center rounded-full border-2 border-line bg-lime">
+              <svg class="h-5 w-5 text-ink" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
               </svg>
             </div>
             <div class="flex-1 min-w-0">
-              <p class="font-semibold text-gray-900 text-sm">{{ cert.title ?? 'Passion to Serve Event' }}</p>
-              <p class="text-xs text-gray-500 mt-0.5">
+              <p class="ps-display truncate text-lg">{{ cert.title ?? 'Passion to Serve Event' }}</p>
+              <p class="mt-0.5 text-xs text-ink-soft">
                 <span v-if="cert.start_ts && cert.end_ts">
                   {{ formatDate(cert.start_ts) }} – {{ formatDate(cert.end_ts) }}
                 </span>
                 <span v-else>{{ formatDate(cert.issued_at) }}</span>
                 <span v-if="cert.operator_name"> · {{ cert.operator_name }}</span>
               </p>
+              <p v-if="cert.hours" class="ps-eyebrow mt-1 text-teal-deep">{{ cert.hours }}h</p>
             </div>
-            <div class="flex-shrink-0 bg-purple-50 border border-purple-100 rounded-lg px-3 py-1.5 text-center">
-              <p class="text-base font-bold text-purple-700 leading-none">{{ cert.hours }}</p>
-              <p class="text-xs text-purple-500 mt-0.5">hrs</p>
-            </div>
+            <a
+              v-if="cert.certificate_url"
+              :href="cert.certificate_url"
+              target="_blank"
+              rel="noopener"
+              class="ps-btn ps-btn-ghost !min-h-10 flex-shrink-0 !text-xs"
+            >Download</a>
           </div>
 
           <!-- Pagination -->
@@ -347,6 +356,9 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import Header from '@/components/Header/Header.vue'
+import PageHero from '@/components/PageHero.vue'
+import StateBlock from '@/components/StateBlock.vue'
+import LoadingScreen from '@/components/LoadingScreen.vue'
 import VolunteerCertificate from '@/components/Volunteer/VolunteerCertificate.vue'
 import VolunteerServiceRecord from '@/components/Volunteer/VolunteerServiceRecord.vue'
 import { apiClient } from '@/utils/api'
