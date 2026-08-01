@@ -48,7 +48,14 @@
             </thead>
             <tbody>
               <tr v-for="(row, idx) in scanned" :key="row.id + '-' + idx">
-                <td v-for="value in [row.id, row.name, row.time]" :key="value">{{ value }}</td>
+                <!-- Written out rather than looped: three fixed columns of
+                     heterogeneous data. The loop keyed on the cell's own
+                     value, so a row whose id happened to equal its time
+                     produced duplicate sibling keys and Vue could reuse the
+                     wrong <td> on update. -->
+                <td>{{ row.id }}</td>
+                <td>{{ row.name }}</td>
+                <td>{{ row.time }}</td>
                 <td>
                     <div class="flex h-full items-center justify-center">
                         <button @click="deleteRecord(row.id)" class="ps-btn-circle !h-9 !w-9" :aria-label="`Remove ${row.name}`">✕</button>

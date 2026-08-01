@@ -17,7 +17,7 @@
           <p class="text-sm font-bold text-ink">Complete your profile to see your match score</p>
           <p class="mt-1 text-xs leading-relaxed text-ink-soft">
             Add your skills and languages in
-            <a href="/volunteer/profile" class="underline">your profile</a>
+            <RouterLink to="/volunteer/profile" class="font-semibold underline">your profile</RouterLink>
             so we can show how well each opportunity fits you.
           </p>
         </div>
