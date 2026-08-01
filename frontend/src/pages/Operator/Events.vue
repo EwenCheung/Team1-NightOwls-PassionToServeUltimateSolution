@@ -187,7 +187,6 @@
   import { useRoute } from 'vue-router'
 
   import Header from '@/components/Header/Header.vue'
-import PageHero from '@/components/PageHero.vue'
 import StateBlock from '@/components/StateBlock.vue'
   import ClubSelectEvent from '@/components/Button/ClubSelectEvent.vue'
   import ClubSummaryCard from '@/components/Card/ClubSummaryCard.vue'

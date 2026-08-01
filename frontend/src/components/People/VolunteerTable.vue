@@ -2,7 +2,9 @@
   <div>
     <div v-if="loading" class="text-center text-ink-soft py-6">Loading volunteers…</div>
 
-    <div v-else-if="volunteers.length === 0" class="text-ink-soft text-center py-6">No volunteers yet</div>
+    <StateBlock v-else-if="volunteers.length === 0"
+      title="No volunteers yet"
+      description="Volunteers who sign up for this event will appear here, with their match score and assigned tasks." />
 
     <div v-else class="overflow-x-auto lg:overflow-x-hidden relative">
       <table class="ps-table min-w-full">

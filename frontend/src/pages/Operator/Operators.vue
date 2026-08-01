@@ -87,20 +87,22 @@
       <div v-if="showNewEventModal || showCustomiseFormModal" class="fixed inset-0 z-51 bg-ink/45 backdrop-blur-sm"></div>
     </Transition>
 
-    <div class="flex items-center justify-center gap-2 mt-8">
-      <button class="px-3 py-1 rounded border disabled:opacity-50"
+    <StateBlock v-if="!showLoading && events.length === 0" class="mt-6"
+      title="No events match your filters"
+      description="Try clearing the status filter or widening the date range to see everything you've created." />
+
+    <nav v-if="totalPages > 1" class="mt-8 flex flex-wrap items-center justify-center gap-2" aria-label="Pagination">
+      <button class="ps-btn ps-btn-ghost"
           :disabled="currentPage === 1" @click="currentPage--">Prev</button>
       <button v-for="p in totalPages" :key="p" @click="currentPage = p"
-          :class="['px-3 py-1 rounded border', currentPage === p ? 'bg-brand text-white border-brand' : '']">
+          class="ps-btn !min-w-11 !px-3"
+          :class="currentPage === p ? 'ps-btn-lime' : 'ps-btn-ghost'"
+          :aria-current="currentPage === p ? 'page' : undefined">
           {{ p }}
       </button>
-      <button class="px-3 py-1 rounded border disabled:opacity-50"
+      <button class="ps-btn ps-btn-ghost"
           :disabled="currentPage === totalPages || totalPages === 0" @click="currentPage++">Next</button>
-    </div>
-
-    <p v-if="events.length === 0" class="text-center text-ink-soft mt-6">
-        No events match your filters.
-    </p>
+    </nav>
   </section>
 </template>
 

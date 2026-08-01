@@ -1,7 +1,7 @@
 <template>
     <div class="fixed inset-0 flex justify-center items-start sm:items-center p-4 z-52" @click="!processing && close()">
         <div class=" ps-card !rounded-[1.75rem] w-full max-w-md sm:max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-6 p-6 sm:p-8 relative max-h-[90vh] overflow-y-auto" @click.stop>
-            <button class="absolute top right-3 text-ink-soft hover:text-ink-soft text-2xl"
+            <button class="ps-btn-circle absolute right-4 top-4 z-10 text-2xl"
                     @click="!processing && $emit('close')"
                     :disabled="processing"
                     aria-label="Close">×</button>
@@ -9,11 +9,11 @@
             <!-- Form -->
             <div class="space-y-4 overflow-y-auto pr-0 max-h-[80vh] md:pr-2 hide-scrollbar">
                 <div class="flex items-center justify-between">
-                    <h1 class="text-2xl font-bold text-brand-deep">{{ isNew ? 'New Event Form' : 'Edit Event Form' }}</h1>
-                    <button type="button" @click="clearForm" class="flex items-center gap-1 bg-brand-tint hover:bg-brand-tint text-ink-soft px-3 py-1 rounded-md text-sm font-medium">
+                    <h1 class="ps-display text-2xl">{{ isNew ? 'New Event Form' : 'Edit Event Form' }}</h1>
+                    <button type="button" @click="clearForm" class="ps-btn ps-btn-ghost !min-h-10 !px-4 !text-xs">
                       Clear</button>
                 </div>
-                <p class="text-sm text-coral-deep">* All fields are required unless stated otherwise.</p>
+                <p class="text-sm font-semibold text-coral-deep">* All fields are required unless stated otherwise.</p>
                 <hr />
 
                 <form @submit.prevent="submitForm" class="space-y-4 px-2">
@@ -94,11 +94,11 @@
                                     type="button"
                                     :disabled="!form.description.trim() || rewriting"
                                     @click="rewriteDescription"
-                                    class="font-medium text-brand hover:text-brand-deep disabled:opacity-40 disabled:cursor-not-allowed"
+                                    class="ps-btn ps-btn-lime !min-h-9 !px-3 !text-xs disabled:!bg-canvas-deep"
                                 >
                                     {{ rewriting ? 'Rewriting…' : '✨ Rewrite with AI' }}
                                 </button>
-                                <button v-if="rewriteStash !== null" type="button" @click="undoRewrite" class="text-ink-soft hover:text-ink-soft underline">
+                                <button v-if="rewriteStash !== null" type="button" @click="undoRewrite" class="ps-btn ps-btn-ghost !min-h-9 !px-3 !text-xs">
                                     Undo
                                 </button>
                             </div>
@@ -318,7 +318,7 @@
                         </div>                
                     </div>
                     <div class="flex justify-end mt-4 gap-2">
-                        <button class="rounded-full border border-brand bg-background p-2 px-6 text-center font-semibold">
+                        <button type="button" class="ps-btn ps-btn-primary" disabled>
                             Sign up for the event
                         </button>
                     </div>

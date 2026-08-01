@@ -16,25 +16,28 @@
   <div v-else>
   <div class="max-w-7xl mx-auto px-4 md:px-8 py-4 pb-0">
     <div class="flex items-center justify-between">
-        <h1 class="ps-display mb-2 text-3xl">Responses</h1>
-        <RouterLink :to="{name: 'operatorevents'}" class="text-brand hover:underline hover:text-brand-deep transition-colors italic">Return to My Events</RouterLink>
+        <div>
+          <p class="ps-eyebrow mb-2 text-teal-deep">Operator</p>
+          <h1 class="ps-display text-[clamp(1.9rem,5vw,3rem)]">Form responses</h1>
+        </div>
+        <RouterLink :to="{name: 'operatorevents'}" class="ps-btn ps-btn-ghost">Return to My Events</RouterLink>
     </div>
-    <div class="mb-4 relative w-[50%]">
-      <label for="beneficiary-select" class="block text-sm font-medium text-ink-soft mb-1">
+    <div class="relative mb-4 w-full max-w-md">
+      <label for="beneficiary-select" class="ps-label">
         Select Beneficiary
       </label>
       <select
         id="beneficiary-select"
         v-model="selectedBeneficiary"
         @change="onSelectBeneficiary"
-        class="w-full rounded-lg border px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand transition-shadow duration-200 appearance-none"
+        class="ps-input cursor-pointer appearance-none pr-10"
       >
         <option disabled value="">-- Choose a beneficiary --</option>
         <option v-for="b in beneficiaries" :key="b.beneficiary_id" :value="b.beneficiary_id">
           {{ b.name }}
         </option>
       </select>
-      <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 pt-6">
+      <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5 pt-6">
         <svg class="h-5 w-5 text-ink-soft" viewBox="0 0 20 20" fill="currentColor">
           <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
         </svg>
@@ -46,14 +49,14 @@
     <div class="md:col-span-7 space-y-4 overflow-y-auto pr-0 max-h-[80vh] md:pr-2 md:order-1 order-2">
       <!-- Show responses if they exist -->
       <template v-if="responses && responses.length > 0">
-        <div v-for="(q, index) in responses" :key="index" class="border border-line/20 rounded-xl p-4 bg-white shadow-sm animate-fade-in">
-          <h3 class="font-semibold text-ink-soft mb-2">{{ q.label }}</h3>
+        <div v-for="(q, index) in responses" :key="index" class="ps-card animate-fade-in p-5">
+          <h3 class="ps-eyebrow mb-2.5 text-teal-deep">{{ q.label }}</h3>
           <p class="mt-1 border-b px-2 py-1 bg-canvas text-ink-soft">{{ q.answer }}</p>
         </div>
       </template>
 
       <!-- Show message if no custom form responses -->
-      <div v-else-if="selectedBeneficiary && autoCollectedData" class="flex flex-col items-center justify-center h-64 border border-line/15 rounded-xl bg-canvas p-8 animate-fade-in">
+      <div v-else-if="selectedBeneficiary && autoCollectedData" class="ps-panel flex h-64 animate-fade-in flex-col items-center justify-center p-8 text-center">
         <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 text-ink-soft mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
         </svg>
@@ -62,7 +65,7 @@
       </div>
     </div>
 
-    <div v-if="autoCollectedData && Object.keys(autoCollectedData).length > 0" class="md:col-span-5 bg-brand-tint rounded-xl p-4 overflow-y-auto max-h-[80vh] border md:order-2 order-1 animate-fade-in">
+    <div v-if="autoCollectedData && Object.keys(autoCollectedData).length > 0" class="ps-card order-1 max-h-[80vh] animate-fade-in overflow-y-auto p-5 md:order-2 md:col-span-5">
       <h3 class="hidden md:block text-lg font-bold text-ink-soft mb-2">Participant's Information</h3>
       <ul class="text-ink-soft space-y-2">
         <li v-for="(value, field) in autoCollectedData" :key="field">

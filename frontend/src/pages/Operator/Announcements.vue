@@ -58,13 +58,14 @@
         />
       </TransitionGroup>
 
-      <div class="mt-6 flex items-center justify-center gap-2">
-        <button class="px-3 py-1 rounded border disabled:opacity-40" :disabled="currentPage === 1" @click="currentPage--">Prev</button>
-        <button v-for="p in totalPages" :key="p" class="px-3 py-1 rounded border"
-          :class="p === currentPage ? 'bg-brand text-white border-brand' : 'bg-white border-line/20 text-ink-soft'"
+      <nav v-if="totalPages > 1" class="mt-8 flex flex-wrap items-center justify-center gap-2" aria-label="Pagination">
+        <button class="ps-btn ps-btn-ghost" :disabled="currentPage === 1" @click="currentPage--">Prev</button>
+        <button v-for="p in totalPages" :key="p" class="ps-btn !min-w-11 !px-3"
+          :class="p === currentPage ? 'ps-btn-lime' : 'ps-btn-ghost'"
+          :aria-current="p === currentPage ? 'page' : undefined"
           @click="goTo(p)">{{ p }}</button>
-        <button class="px-3 py-1 rounded border disabled:opacity-40" :disabled="currentPage === totalPages" @click="currentPage++">Next</button>
-      </div>
+        <button class="ps-btn ps-btn-ghost" :disabled="currentPage === totalPages" @click="currentPage++">Next</button>
+      </nav>
     </div>
   </div>
 

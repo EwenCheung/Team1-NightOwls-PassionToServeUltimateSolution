@@ -19,7 +19,11 @@
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div v-for="col in COLUMNS" :key="col.status" class="rounded-2xl border-2 border-line/10 bg-canvas p-3">
-          <h3 :class="['font-semibold mb-3', col.headerClass]">{{ col.label }}</h3>
+          <h3 class="ps-eyebrow mb-3 !text-ink">
+            <span class="h-2.5 w-2.5 rounded-full border border-line" :class="col.dotClass" aria-hidden="true"></span>
+            {{ col.label }}
+            <span class="ml-auto text-ink-soft">{{ columns[col.status].length }}</span>
+          </h3>
 
           <div v-if="col.status === 'todo'" class="space-y-2 mb-3">
             <div class="flex gap-2">
@@ -111,10 +115,13 @@ const props = defineProps({
 const { showError, showSuccess, showInfo } = useToast()
 const { displayName: operatorDisplayName } = useAuth()
 
+// The column is named in text and marked with a dot; the dot's colour is the
+// secondary signal, never the only one. "To Do" was previously coral, which
+// read as an error rather than a starting state.
 const COLUMNS = [
-  { status: 'todo', label: 'To Do', headerClass: 'text-coral-deep' },
-  { status: 'in_progress', label: 'In Progress', headerClass: 'text-sun-deep' },
-  { status: 'done', label: 'Done', headerClass: 'text-lime-deep' },
+  { status: 'todo', label: 'To Do', dotClass: 'bg-white' },
+  { status: 'in_progress', label: 'In Progress', dotClass: 'bg-sun' },
+  { status: 'done', label: 'Done', dotClass: 'bg-lime' },
 ]
 
 const columns = reactive({ todo: [], in_progress: [], done: [] })

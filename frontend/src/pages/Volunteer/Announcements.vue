@@ -80,19 +80,11 @@
     </div>
 
     <!-- Pagination -->
-    <div v-if="totalPages > 1" class="mt-6 flex items-center justify-center gap-2">
-      <button
-        class="min-h-[44px] px-3 rounded border disabled:opacity-40"
-        :disabled="page === 1"
-        @click="page--"
-      >Prev</button>
-      <span class="text-sm text-ink-soft">{{ page }} / {{ totalPages }}</span>
-      <button
-        class="min-h-[44px] px-3 rounded border disabled:opacity-40"
-        :disabled="page === totalPages"
-        @click="page++"
-      >Next</button>
-    </div>
+    <nav v-if="totalPages > 1" class="mt-8 flex flex-wrap items-center justify-center gap-3" aria-label="Pagination">
+      <button class="ps-btn ps-btn-ghost" :disabled="page === 1" @click="page--">Prev</button>
+      <span class="ps-eyebrow">{{ page }} / {{ totalPages }}</span>
+      <button class="ps-btn ps-btn-ghost" :disabled="page === totalPages" @click="page++">Next</button>
+    </nav>
   </section>
 </template>
 
