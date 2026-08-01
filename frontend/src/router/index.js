@@ -19,6 +19,7 @@ import OperatorAttendance from '@/pages/Operator/AttendanceTaking.vue'
 import OperatorEvents from '@/pages/Operator/Events.vue'
 import ViewResponse from '@/pages/Operator/ViewResponse.vue'
 import OperatorCalendar from '@/pages/Operator/Calendar.vue'
+import OperatorAiSettings from '@/pages/Operator/AiSettings.vue'
 import VolunteerPortal from '@/pages/Volunteer/Portal.vue'
 import VolunteerOpportunities from '@/pages/Volunteer/OpportunityBrowser.vue'
 import VolunteerShifts from '@/pages/Volunteer/MyShifts.vue'
@@ -95,6 +96,12 @@ const router = createRouter({
       path: '/operatorcalendar',
       name: 'operatorcalendar',
       component: OperatorCalendar,
+      meta: { requiresAuth: true, role: 'operator' },
+    },
+    {
+      path: '/operatoraisettings',
+      name: 'operatoraisettings',
+      component: OperatorAiSettings,
       meta: { requiresAuth: true, role: 'operator' },
     },
     {

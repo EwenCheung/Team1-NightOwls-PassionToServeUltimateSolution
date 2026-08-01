@@ -1,4 +1,5 @@
 import fetch from "node-fetch";
+import { composePrompt, DEFAULT_MODEL } from "../helpers/aiSettings.js";
 
 const OPENAI_URL = "https://api.openai.com/v1/chat/completions";
 const TIMEOUT_MS = 15000;
@@ -100,31 +101,37 @@ export async function generateTasks({ title, description, category, existingTitl
       ? `\nThese tasks are ALREADY on this event's board:\n${existingTitles.map((t) => `- ${t}`).join("\n")}\n\nDo not repeat any of them, and do not reword them into near-duplicates. Only add work that genuinely isn't covered yet — gaps in the workflow, or specifics this event needs that the list above misses. If the board already covers the event well, it is correct to return only one or two tasks, or an empty array [].\n`
       : "";
 
-    const prompt = playbook
+    // The output contract is kept separate from the task body and handed to
+    // composePrompt last, so that operator-authored house rules land before it
+    // and can shape wording without being able to break the JSON parsed below.
+    const CONTRACT = `Respond with ONLY a JSON array, no markdown, no commentary: [{"title": "...", "role": "...", "description": "..."}, ...]`;
+
+    // Who Passion to Serve is no longer appears here — composePrompt supplies
+    // the organisation description from ai_settings, so the NGO can correct it
+    // themselves instead of it being five copy-pasted strings in the backend.
+    const task = playbook
       ? `Event: "${title}" (category: ${playbook.label})
 Description: ${description || "(none given)"}
 ${alreadyCovered}
 
-Passion to Serve runs "${playbook.label}" events with this real workflow — use it as the basis for the checklist, adapting task wording to this specific event's details, but keep it in Planning → Execution → Post-execution order and keep the concrete stakeholders/channels it mentions:
+The organisation runs "${playbook.label}" events with this real workflow — use it as the basis for the checklist, adapting task wording to this specific event's details, but keep it in Planning → Execution → Post-execution order and keep the concrete stakeholders/channels it mentions:
 
 ${playbook.reference}
 
 Turn this into a checklist of up to ${MAX_TASKS} concrete tasks in that order. ${specificity} For each task give:
 - title: a short, specific action (e.g. "Coordinate collection schedule with transport company")
 - role: a 1-3 word category tag for who'd handle it (e.g. "Transport", "Warehouse", "Registration", "Social Media", "Venue") — reuse the same tag across tasks needing the same kind of person
-- description: one sentence of concrete detail, mentioning the channel (WhatsApp/email/notice board/social media/giving.sg) where the playbook specifies one
-
-Respond with ONLY a JSON array, no markdown, no commentary: [{"title": "...", "role": "...", "description": "..."}, ...]`
+- description: one sentence of concrete detail, mentioning the channel (WhatsApp/email/notice board/social media/giving.sg) where the playbook specifies one`
       : `Event: "${title}"
 Description: ${description || "(none given)"}
 ${alreadyCovered}
 
-Draft a starter checklist of up to ${MAX_TASKS} concrete logistics tasks an event organiser would need to do to prepare and run this event. ${specificity} For each task give:
+Draft a starter checklist of up to ${MAX_TASKS} concrete practical tasks an event organiser would need to do to prepare and run this event. ${specificity} For each task give:
 - title: a short, specific action (e.g. "Book venue", "Confirm catering headcount")
 - role: a 1-3 word category tag for who'd handle it (e.g. "Logistics", "Catering", "Photography", "Registration") — reuse the same tag across tasks that need the same kind of person
-- description: one sentence of concrete detail, or an empty string if the title is already self-explanatory
+- description: one sentence of concrete detail, or an empty string if the title is already self-explanatory`;
 
-Respond with ONLY a JSON array, no markdown, no commentary: [{"title": "...", "role": "...", "description": "..."}, ...]`;
+    const prompt = await composePrompt("event_tasks", { task, contract: CONTRACT });
 
     const res = await fetch(OPENAI_URL, {
       method: "POST",
@@ -133,7 +140,7 @@ Respond with ONLY a JSON array, no markdown, no commentary: [{"title": "...", "r
         Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        model: "gpt-4o-mini",
+        model: DEFAULT_MODEL,
         messages: [{ role: "user", content: prompt }],
         max_tokens: 800,
         temperature: 0.5,

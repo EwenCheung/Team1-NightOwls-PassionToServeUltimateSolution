@@ -370,3 +370,35 @@ CREATE TABLE public.task_interests (
 );
 CREATE INDEX idx_task_interests_task_id      ON public.task_interests (task_id);
 CREATE INDEX idx_task_interests_volunteer_id ON public.task_interests (volunteer_id);
+
+-- ============================================================
+-- AI configuration
+-- ============================================================
+
+-- Singleton row holding the organisation's AI "voice". Every AI call site
+-- reads this instead of hardcoding who Passion to Serve is and how it speaks.
+-- Holds the VOICE layer only — the prompts themselves stay in the backend
+-- under version control, and the output contracts are unreachable from here
+-- because editing one silently breaks parsing.
+--
+-- Global rather than per-operator: six of the eleven AI call sites are
+-- triggered by beneficiaries or volunteers and have no operator in scope, and
+-- the AI's voice belongs to the organisation rather than to one staff member.
+--
+-- Deliberately holds no language column — language is a per-user property
+-- (see helpers/languages.js and course_notes_translations), not an org one.
+CREATE TABLE public.ai_settings (
+    id                        INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    org_context               TEXT,     -- who the org is / who it serves; feeds every AI call
+    house_rules               TEXT,     -- "always mention if free"; composed BEFORE the output contract so it can't override it
+    tone                      TEXT NOT NULL DEFAULT 'warm',    -- warm | neutral | formal
+    beneficiary_reading_level TEXT NOT NULL DEFAULT 'simple',  -- simple | standard; only beneficiary-facing features consume it
+    updated_by                INTEGER,
+    updated_at                TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    CONSTRAINT ai_settings_tone_check
+        CHECK (tone IN ('warm', 'neutral', 'formal')),
+    CONSTRAINT ai_settings_reading_level_check
+        CHECK (beneficiary_reading_level IN ('simple', 'standard')),
+    CONSTRAINT ai_settings_updated_by_fkey
+        FOREIGN KEY (updated_by) REFERENCES public.operators (operator_id) ON DELETE SET NULL
+);
