@@ -28,7 +28,21 @@
               </div>
             </div>
 
-            <!-- Download certificate button -->
+            <!-- Progress to next hour badge -->
+            <div v-if="nextHourMilestone" class="mt-4 bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+              <div class="flex justify-between text-xs text-gray-500 mb-1.5">
+                <span>Progress to next badge</span>
+                <span class="font-medium text-purple-700">{{ nextHourMilestone.current }} / {{ nextHourMilestone.target }} hrs</span>
+              </div>
+              <div class="w-full bg-gray-100 rounded-full h-2">
+                <div
+                  class="bg-purple-500 h-2 rounded-full transition-all duration-500"
+                  :style="{ width: `${Math.min(100, (nextHourMilestone.current / nextHourMilestone.target) * 100)}%` }"
+                ></div>
+              </div>
+            </div>
+
+            <!-- Download buttons -->
             <button
               @click="printCertificate"
               :disabled="!summary.total_hours || summary.total_hours <= 0"
@@ -44,7 +58,6 @@
               Download Certificate
             </button>
 
-            <!-- Download service record button -->
             <button
               @click="printServiceRecord"
               :disabled="!summary.total_hours || summary.total_hours <= 0"
@@ -77,6 +90,97 @@
           </div>
         </div>
 
+        <!-- ── BADGES ─────────────────────────────────────────────────── -->
+        <div class="mb-8">
+          <h2 class="font-semibold text-gray-700 mb-4">Your Badges</h2>
+
+          <!-- Streak widget -->
+          <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-4 mb-4 flex items-center justify-around text-center">
+            <div>
+              <p class="text-2xl">🔥</p>
+              <p class="text-2xl font-bold text-purple-700 mt-1">{{ streak.current_weeks }}</p>
+              <p class="text-xs text-gray-500 mt-0.5">Current streak</p>
+              <p class="text-xs text-gray-400">weeks</p>
+            </div>
+            <div class="w-px h-12 bg-gray-100"></div>
+            <div>
+              <p class="text-2xl">🏆</p>
+              <p class="text-2xl font-bold text-amber-600 mt-1">{{ streak.personal_best_weeks }}</p>
+              <p class="text-xs text-gray-500 mt-0.5">Personal best</p>
+              <p class="text-xs text-gray-400">weeks</p>
+            </div>
+          </div>
+
+          <!-- Badge groups -->
+          <div v-if="badgeGroups.length === 0" class="text-center py-8 text-gray-400 text-sm">
+            No badges loaded yet.
+          </div>
+
+          <div v-else class="space-y-6">
+            <div v-for="group in badgeGroups" :key="group.name">
+              <h3 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">{{ groupLabel(group.name) }}</h3>
+              <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                <div
+                  v-for="badge in group.badges"
+                  :key="badge.badge_key"
+                  class="relative rounded-xl border p-3 flex flex-col items-center text-center transition-all group/badge cursor-default"
+                  :class="badge.earned
+                    ? 'bg-white border-purple-100 shadow-sm'
+                    : 'bg-gray-50 border-gray-100'"
+                >
+                  <!-- Icon -->
+                  <div
+                    class="text-2xl mb-2 w-12 h-12 rounded-full flex items-center justify-center"
+                    :class="badge.earned ? 'bg-purple-50' : 'bg-gray-100'"
+                  >
+                    <span v-if="badge.earned">{{ badge.icon }}</span>
+                    <span v-else class="text-gray-300 text-xl font-bold select-none">?</span>
+                  </div>
+
+                  <!-- Label — always shown -->
+                  <p
+                    class="text-xs font-semibold leading-tight mb-1"
+                    :class="badge.earned ? 'text-gray-800' : 'text-gray-500'"
+                  >
+                    {{ badge.label }}
+                  </p>
+
+                  <!-- Earned date or progress bar or how-to hint -->
+                  <template v-if="badge.earned">
+                    <p class="text-xs text-purple-500">{{ formatDate(badge.earned_at) }}</p>
+                  </template>
+                  <template v-else-if="badge.progress">
+                    <div class="w-full mt-1">
+                      <div class="flex justify-between text-xs text-gray-400 mb-0.5">
+                        <span>{{ badge.progress.current }}</span>
+                        <span>{{ badge.progress.target }}</span>
+                      </div>
+                      <div class="w-full bg-gray-200 rounded-full h-1.5">
+                        <div
+                          class="bg-purple-300 h-1.5 rounded-full"
+                          :style="{ width: `${Math.min(100, (badge.progress.current / badge.progress.target) * 100)}%` }"
+                        ></div>
+                      </div>
+                    </div>
+                  </template>
+                  <template v-else>
+                    <p class="text-xs text-gray-400 leading-snug">{{ badge.description }}</p>
+                  </template>
+
+                  <!-- Hover tooltip for earned badges -->
+                  <div
+                    v-if="badge.earned"
+                    class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-2 bg-gray-900 text-white text-xs rounded-lg w-44 pointer-events-none opacity-0 group-hover/badge:opacity-100 transition-opacity z-10 shadow-lg"
+                  >
+                    {{ badge.description }}
+                    <div class="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-gray-900"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- Session list -->
         <h2 class="font-semibold text-gray-700 mb-3">Volunteer Sessions</h2>
 
@@ -90,15 +194,12 @@
             :key="cert.certificate_id"
             class="bg-white rounded-xl border border-gray-100 shadow-sm p-4 flex items-start gap-4"
           >
-            <!-- Icon -->
             <div class="h-10 w-10 rounded-full bg-purple-100 flex items-center justify-center flex-shrink-0 mt-0.5">
               <svg class="h-5 w-5 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
               </svg>
             </div>
-
-            <!-- Details -->
             <div class="flex-1 min-w-0">
               <p class="font-semibold text-gray-900 text-sm">{{ cert.title ?? 'Passion to Serve Event' }}</p>
               <p class="text-xs text-gray-500 mt-0.5">
@@ -109,8 +210,6 @@
                 <span v-if="cert.operator_name"> · {{ cert.operator_name }}</span>
               </p>
             </div>
-
-            <!-- Hours badge -->
             <div class="flex-shrink-0 bg-purple-50 border border-purple-100 rounded-lg px-3 py-1.5 text-center">
               <p class="text-base font-bold text-purple-700 leading-none">{{ cert.hours }}</p>
               <p class="text-xs text-purple-500 mt-0.5">hrs</p>
@@ -120,7 +219,22 @@
       </template>
     </main>
 
-    <!-- Hidden printable components (made visible per print mode) -->
+    <!-- New badge toast -->
+    <Transition name="toast">
+      <div
+        v-if="toastBadge"
+        class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-white border border-purple-200 shadow-lg rounded-2xl px-5 py-3 flex items-center gap-3 max-w-xs w-full"
+      >
+        <span class="text-2xl">{{ toastBadge.icon }}</span>
+        <div>
+          <p class="text-xs font-semibold text-purple-700">New badge earned!</p>
+          <p class="text-sm font-bold text-gray-800">{{ toastBadge.label }}</p>
+        </div>
+        <button @click="dismissToast" class="ml-auto text-gray-300 hover:text-gray-500 text-lg leading-none">&times;</button>
+      </div>
+    </Transition>
+
+    <!-- Hidden printable components -->
     <VolunteerCertificate
       :volunteerName="volunteerName"
       :totalHours="Number(summary.total_hours ?? 0)"
@@ -134,30 +248,106 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import Header from '@/components/Header/Header.vue'
 import VolunteerCertificate from '@/components/Volunteer/VolunteerCertificate.vue'
 import VolunteerServiceRecord from '@/components/Volunteer/VolunteerServiceRecord.vue'
 import { apiClient } from '@/utils/api'
 
-const certificates = ref([])
-const summary = ref({})
-const volunteerName = ref('')
-const loading = ref(true)
-const error = ref('')
+const certificates    = ref([])
+const summary         = ref({})
+const volunteerName   = ref('')
+const loading         = ref(true)
+const error           = ref('')
+
+const badges          = ref([])
+const streak          = ref({ current_weeks: 0, personal_best_weeks: 0 })
+const nextHourMilestone = ref(null)
+
+const toastQueue      = ref([])
+const toastBadge      = ref(null)
+let toastTimer        = null
+
+const GROUP_LABELS = {
+  hours:       'Hour Milestones',
+  consistency: 'Consistency',
+  streak:      'Streak',
+  first_times: 'First Times',
+  depth:       'Depth',
+  tenure:      'Tenure',
+  comeback:    'Comeback',
+}
+
+function groupLabel(name) {
+  return GROUP_LABELS[name] ?? name
+}
+
+const GROUP_ORDER = ['hours', 'streak', 'consistency', 'first_times', 'depth', 'tenure', 'comeback']
+
+const badgeGroups = computed(() => {
+  const map = {}
+  for (const b of badges.value) {
+    if (!map[b.group_name]) map[b.group_name] = []
+    map[b.group_name].push(b)
+  }
+  return GROUP_ORDER
+    .filter(g => map[g])
+    .map(g => ({ name: g, badges: map[g] }))
+})
 
 onMounted(async () => {
   try {
-    const data = await apiClient.get('/volunteer/certificates')
-    certificates.value = data.certificates
-    summary.value = data.summary
-    volunteerName.value = data.volunteerName ?? ''
+    const [certData, badgeData] = await Promise.all([
+      apiClient.get('/volunteer/certificates'),
+      apiClient.get('/volunteer/badges'),
+    ])
+    certificates.value  = certData.certificates
+    summary.value       = certData.summary
+    volunteerName.value = certData.volunteerName ?? ''
+
+    badges.value        = badgeData.badges ?? []
+    streak.value        = badgeData.streak ?? { current_weeks: 0, personal_best_weeks: 0 }
+    nextHourMilestone.value = badgeData.next_hour_milestone ?? null
+
+    checkNewBadges(badgeData.badges ?? [])
   } catch (e) {
-    error.value = e.message || 'Failed to load certificates.'
+    error.value = e.message || 'Failed to load data.'
   } finally {
     loading.value = false
   }
 })
+
+function checkNewBadges(allBadges) {
+  const storageKey = `seen_badges_${volunteerName.value || 'default'}`
+  const seen = new Set(JSON.parse(localStorage.getItem(storageKey) || '[]'))
+
+  const newOnes = allBadges.filter(b => b.earned && !seen.has(b.badge_key))
+
+  // Update localStorage with everything earned now
+  const allEarned = allBadges.filter(b => b.earned).map(b => b.badge_key)
+  localStorage.setItem(storageKey, JSON.stringify(allEarned))
+
+  if (newOnes.length > 0) {
+    toastQueue.value = [...newOnes]
+    showNextToast()
+  }
+}
+
+function showNextToast() {
+  if (toastQueue.value.length === 0) return
+  toastBadge.value = toastQueue.value.shift()
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => {
+    toastBadge.value = null
+    setTimeout(showNextToast, 400)
+  }, 4000)
+}
+
+function dismissToast() {
+  clearTimeout(toastTimer)
+  toastBadge.value = null
+  setTimeout(showNextToast, 400)
+}
 
 function formatDate(ts) {
   return new Date(ts).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -179,3 +369,15 @@ function printServiceRecord() {
   printWithElement('volunteer-service-record')
 }
 </script>
+
+<style scoped>
+.toast-enter-active,
+.toast-leave-active {
+  transition: all 0.3s ease;
+}
+.toast-enter-from,
+.toast-leave-to {
+  opacity: 0;
+  transform: translate(-50%, 1.5rem);
+}
+</style>
