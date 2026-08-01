@@ -31,6 +31,10 @@ def chat_endpoint(body: ChatRequest):
             window_start=body.windowStart,
             window_end=body.windowEnd,
             language=body.language,
+            org_context=body.orgContext,
+            course_title=body.courseTitle,
+            persona=body.persona,
+            teaching_notes=body.teachingNotes,
         )
     except Exception:
         raise HTTPException(status_code=502, detail={"error": "ai_unavailable"})

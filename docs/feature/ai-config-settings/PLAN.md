@@ -153,12 +153,36 @@ non-technical user actually uses it:
 - The assembled prompt is visible but behind a collapsed *"See exactly what the AI is told"* disclosure — full
   transparency for whoever wants it, invisible to whoever doesn't.
 
-**Phase 3 — AI teacher course skills.** Per-course teaching persona, teaching notes, `skills_taught` and
-`prerequisites`. Notable finding: `backend/controllers/beneficiary/ai-teacher.controller.js` is a **pure proxy** that
-forwards `req.body` untouched to the Python service, so Node is already the chokepoint. The Python service needs two
-optional schema fields, not a database driver. Structured `skills_taught`/`prerequisites` also turn `courses` into a
-real dependency graph, which is the nonprofit's second explicitly-unsolved problem — currently approximated by the
-rigid linear `order_in_track`.
+**Phase 3 — AI teacher course skills. Built.** Per-course `teaching_persona` and `teaching_notes`, edited on a second
+tab of the AI settings screen, injected into the AI teacher.
+
+The cross-service problem turned out to be cheap: `backend/controllers/beneficiary/ai-teacher.controller.js` was a
+**pure proxy** forwarding `req.body` untouched, so Node was already the single point every chat request passes through.
+It does the lookup and hands the result to Python as plain optional fields; the Python service still has no database
+connection and stays a pure function of its request. All the new fields default to `None`, so the service can deploy
+independently of the Node side and behaves exactly as before without them.
+
+**The profile is stored on the track, and courses inherit it.** The first version of this stored it per course, seeded
+per track — which looks equivalent and isn't. It failed the question "what happens when staff add a sixth computer
+lesson?": the new course would arrive with `NULL` notes and silently fall back to the generic teacher, even though the
+platform already knew exactly how that subject should be taught, and staff would have to re-enter the same coaching for
+every new lesson forever. A `course_tracks` table now holds the default and a course-level value is an *override* for
+the rare lesson that breaks the pattern; clearing it returns the lesson to inheriting. `label` lives there too, so a new
+track gets a readable name without a frontend change.
+
+That reframing also simplified the screen — five subject cards instead of fifteen course accordions, with per-lesson
+overrides folded away, because putting them at the same level would imply they are meant to be filled in.
+
+Verified against live data twice over. Asking the same question ("explain this simply") on a computer-literacy and a
+financial-literacy course, the teacher defined "double click" and compared a folder to a paper folder on one, and used
+Singapore dollars and framed saving around sending money home on the other. Then, inserting a brand-new course into an
+existing track with no notes written for it: it inherited the track's coaching immediately, an override took precedence
+when set, and clearing the override returned it to inheriting.
+
+`skills_taught` and `prerequisites` were **added as columns and accepted by the API, but deliberately given no UI and
+no consumer.** Nothing reads them yet — unlocking still runs off `order_in_track`. Shipping form fields that do nothing
+would be worse than not shipping them, and wiring the dependency graph touches the course-progression work that
+belongs to whoever owns it. The columns exist so that work doesn't have to ask the NGO to enter the same data twice.
 
 **Phase 4 — per-feature overrides.** Reintroduces the `ai_feature_settings` table dropped from Phase 1: per-feature
 `enabled`, per-feature house rules, and a model picker. Cheap once the helper exists. `enabled` matters more than it

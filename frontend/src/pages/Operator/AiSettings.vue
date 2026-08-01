@@ -18,6 +18,7 @@
         lede="Tell the AI who you are and how you'd like it to write. These settings apply everywhere the platform uses AI — event descriptions, task boards, announcements and sign-up forms."
         accent="brand"
       />
+      <PageTabs :tabs="AI_TABS" class="mb-6" />
 
       <div v-if="loading" class="py-16">
         <LoadingScreen />
@@ -203,11 +204,13 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import Header from '@/components/Header/Header.vue'
 import PageHero from '@/components/PageHero.vue'
+import PageTabs from '@/components/PageTabs.vue'
 import StateBlock from '@/components/StateBlock.vue'
 import LoadingScreen from '@/components/LoadingScreen.vue'
 import { apiClient } from '@/utils/api'
 import { useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
+import { AI_TABS } from '@/constants/aiTabs'
 
 const { loading: loadingUser, error: authError } = useAuth()
 const { showSuccess, showError } = useToast()
