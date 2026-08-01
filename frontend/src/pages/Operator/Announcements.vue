@@ -49,6 +49,8 @@
           :edit="true"
           :announcementId="event.id"
           :eventId="event.event_id"
+          :readCount="readStats[event.id]?.readCount ?? null"
+          :reach="readStats[event.id]?.reach ?? null"
           @edit="openEditModal"
           @delete="confirmDelete"
           class="mb-3"
@@ -129,6 +131,11 @@ const pagedEvents = events;
 const totalResults = ref(0);
 const totalPages = ref(1)
 
+// announcement_id -> { readCount, reach }. Fetched for ALL of this
+// operator's announcements in one call rather than per page, because it's a
+// single cheap query and paging shouldn't re-hit it.
+const readStats = ref({});
+
 const confirmVisible = ref(false);
 const confirmTitle = ref('');
 const confirmMessage = ref('');
@@ -177,6 +184,18 @@ async function getAnnouncements() {
     errorMsg.value = e?.message || 'Failed to load announcements';
     showError('Failed to load announcements');
   } finally { loading.value = false; }
+  // Deliberately not awaited by the caller and never allowed to throw: the
+  // list must still render if the stats endpoint is unavailable.
+  loadReadStats();
+}
+
+async function loadReadStats() {
+  try {
+    const res = await apiClient.get('/operator/announcements/read-stats');
+    readStats.value = res?.stats ?? {};
+  } catch {
+    readStats.value = {};
+  }
 }
 
 watch([currentPage, totalPages], () => {

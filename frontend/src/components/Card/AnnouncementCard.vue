@@ -68,6 +68,19 @@
             </li>
           </ul>
 
+          <!-- Delivery feedback (operator only). Answers "did this land?",
+               which nothing in the app previously told them. -->
+          <div v-if="showStats" class="mt-3 flex items-center gap-2">
+            <div class="h-1.5 w-24 rounded-full bg-gray-200 overflow-hidden">
+              <div class="h-full rounded-full bg-purple-500 transition-all"
+                   :style="{ width: readPercent + '%' }"></div>
+            </div>
+            <span class="text-xs text-gray-500">
+              <template v-if="reach === 0">Reached no one yet</template>
+              <template v-else>Read by {{ readCount }} of {{ reach }} ({{ readPercent }}%)</template>
+            </span>
+          </div>
+
           <p class="hidden md:block mt-3 text-sm leading-6 text-gray-700 whitespace-pre-line break-words">
             {{ body }}
           </p>
@@ -105,7 +118,25 @@ const props = defineProps({
   unread:     { type: Boolean, default: false },
   edit:       { type: Boolean, default: false },
   announcementId: { type: [Number], default: null },
-  eventId:    { type: [Number], default: null }
+  eventId:    { type: [Number], default: null },
+  // Operator-side delivery feedback. Both null on the reader-facing pages —
+  // a beneficiary has no business seeing how many others opened it.
+  readCount:  { type: Number, default: null },
+  reach:      { type: Number, default: null }
+})
+
+// Only render the stats row once we actually have numbers. `reach === 0` is
+// a real, meaningful answer ("this reached nobody") so it must not be
+// falsy-filtered away — hence the explicit null checks.
+const showStats = computed(
+  () => props.readCount !== null && props.reach !== null
+)
+
+// The denominator is recomputed live server-side, so it can grow after
+// sending. Guard the divide so an empty audience doesn't render NaN%.
+const readPercent = computed(() => {
+  if (!showStats.value || props.reach === 0) return 0
+  return Math.round((props.readCount / props.reach) * 100)
 })
 
 const displayAvatarUrl = ref(props.avatarUrl || defaultAvatar)

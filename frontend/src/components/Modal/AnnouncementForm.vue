@@ -117,6 +117,24 @@
 
         <!-- ===== FOOTER ===== -->
         <div class="px-6 py-4 mt-4">
+
+        <!-- Who this will actually reach. Shown before sending, because
+             operators previously had no idea. -->
+        <div v-if="audience" class="mb-3 flex items-center gap-2 text-sm">
+            <svg class="h-4 w-4 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-3-3h-2M9 20H4v-2a3 3 0 013-3h2m6-4a4 4 0 100-8 4 4 0 000 8zm-6 0a4 4 0 100-8 4 4 0 000 8z" />
+            </svg>
+            <span v-if="reachLoading" class="text-gray-400">Checking who this reaches…</span>
+            <span v-else-if="reachNeedsEvent" class="text-amber-700">
+                Choose an event to see who this reaches.
+            </span>
+            <span v-else-if="reach" class="text-gray-600">
+                This will reach <strong class="text-gray-900">{{ reach.total }}</strong>
+                {{ reach.total === 1 ? 'person' : 'people' }}<template v-if="reach.beneficiaries && reach.volunteers">
+                ({{ reach.beneficiaries }} beneficiaries, {{ reach.volunteers }} volunteers)</template>.
+            </span>
+        </div>
+
         <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-end">
             <div class="flex flex-col gap-3 md:flex-row md:items-stretch md:w-full lg:w-auto">
             <div class="relative inline-block text-left w-full md:flex-1 lg:w-auto" @keydown="onAudienceKeydown">
@@ -132,7 +150,7 @@
                 :aria-expanded="audienceOpen"
                 aria-label="Select audience"
                 >
-                <span class="truncate" :class="audience ? '' : 'text-black'">{{ audience || 'Select Audience' }}</span>
+                <span class="truncate" :class="audience ? '' : 'text-black'">{{ selectedAudienceLabel || 'Select Audience' }}</span>
                 <svg class="h-4 w-4 opacity-70" viewBox="0 0 20 20" fill="currentColor">
                     <path d="M5.23 7.27a.75.75 0 011.06-.02L10 10.48l3.71-3.23a.75.75 0 111.04 1.08l-4.25 3.7a.75.75 0 01-1.02 0l-4.25-3.7a.75.75 0 01-.02-1.06z"/>
                 </svg>
@@ -146,20 +164,20 @@
                 >
                 <li
                     v-for="(opt, i) in audienceOptions"
-                    :key="opt"
+                    :key="opt.value"
                     :class="[
                     'px-3 py-2 text-sm cursor-pointer flex items-center justify-between',
                     i === audienceActiveIndex ? 'bg-gray-100 dark:bg-gray-700' : '',
-                    audience === opt ? 'font-semibold' : ''
+                    audience === opt.value ? 'font-semibold' : ''
                     ]"
                     role="option"
-                    :aria-selected="audience === opt"
+                    :aria-selected="audience === opt.value"
                     @mouseenter="audienceActiveIndex = i"
                     @mouseleave="audienceActiveIndex = -1"
                     @click="selectAudience(opt)"
                 >
-                    <span>{{ opt }}</span>
-                    <svg v-if="audience === opt" class="h-4 w-4 opacity-70" viewBox="0 0 20 20" fill="currentColor">
+                    <span>{{ opt.label }}</span>
+                    <svg v-if="audience === opt.value" class="h-4 w-4 opacity-70" viewBox="0 0 20 20" fill="currentColor">
                     <path fill-rule="evenodd" d="M16.704 5.29a1 1 0 010 1.414l-7.25 7.25a1 1 0 01-1.414 0l-3-3a1 1 0 111.414-1.414l2.293 2.293 6.543-6.543a1 1 0 011.414 0z" clip-rule="evenodd"/>
                     </svg>
                 </li>
@@ -313,8 +331,84 @@ const canPost = computed(() =>
 const audienceOpen = ref(false);
 const audienceBtnRef = ref(null);
 const audienceListRef = ref(null);
-const audienceOptions = ['All', 'Participants', 'Following'];
+// Audience vocabulary shared with the backend (helpers/announcementAudiences.js).
+// 'Following' is gone: the follow feature was removed from the product, so
+// it could only ever have reached the same people as all_beneficiaries.
+// Volunteer audiences are new — volunteers previously had no announcements.
+const audienceOptions = [
+    { value: 'all_beneficiaries', label: 'All beneficiaries' },
+    { value: 'event_participants', label: 'Registered for this event' },
+    { value: 'all_volunteers',    label: 'All volunteers' },
+    { value: 'event_volunteers',  label: 'Volunteers on this event' },
+    { value: 'everyone',          label: 'Everyone' },
+];
+// Audiences that only mean something with an event attached.
+const EVENT_SCOPED = ['event_participants', 'event_volunteers'];
 const audienceActiveIndex = ref(-1);
+
+// Rows created before the vocabulary change still hold the old values.
+// Mirrors LEGACY_MAP in backend/helpers/announcementAudiences.js — kept in
+// sync by hand because the frontend can't import from the backend package.
+const LEGACY_AUDIENCE_MAP = {
+    all: 'all_beneficiaries',
+    following: 'all_beneficiaries',
+    participants: 'event_participants',
+};
+
+// Maps whatever is stored onto an option this form can actually display.
+// Returns '' for an unknown value so the picker shows "Select Audience"
+// and canPost blocks submission, rather than posting something meaningless.
+function normaliseAudienceValue(value) {
+    const key = String(value ?? '').trim().toLowerCase();
+    if (!key) return '';
+    if (audienceOptions.some(o => o.value === key)) return key;
+    return LEGACY_AUDIENCE_MAP[key] ?? '';
+}
+
+const selectedAudienceLabel = computed(
+    () => audienceOptions.find(o => o.value === audience.value)?.label ?? ''
+);
+
+// ── Live recipient count ─────────────────────────────────────────────────
+// Operators had no way to tell who a message would actually reach before
+// sending it. This resolves the audience (plus event, for event-scoped
+// audiences) into a headcount.
+const reach = ref(null);
+const reachLoading = ref(false);
+
+const reachEventId = computed(() => {
+    const ev = eventsNormalized.value.find(e => e.title === selectedEventTitle.value);
+    return ev?.id ?? null;
+});
+
+async function loadReach() {
+    if (!audience.value) { reach.value = null; return; }
+    // Event-scoped audiences can't be counted until an event is chosen.
+    if (EVENT_SCOPED.includes(audience.value) && !reachEventId.value) {
+        reach.value = null;
+        return;
+    }
+    reachLoading.value = true;
+    try {
+        const params = new URLSearchParams({ audience: audience.value });
+        if (reachEventId.value) params.set('event_id', String(reachEventId.value));
+        reach.value = await apiClient.get(`/operator/announcements/reach?${params}`);
+    } catch (e) {
+        // Advisory only — never block sending because the count failed.
+        console.warn('Failed to load recipient count:', e);
+        reach.value = null;
+    } finally {
+        reachLoading.value = false;
+    }
+}
+
+// An event-scoped audience with no event chosen yet: tell the operator why
+// there's no count rather than showing nothing.
+const reachNeedsEvent = computed(
+    () => EVENT_SCOPED.includes(audience.value) && !reachEventId.value
+);
+
+watch([audience, reachEventId], loadReach, { immediate: true });
 
 const statusOptions = ['cancelled', 'rescheduled', 'update', 'new_event']
 const statusOpen = ref(false)
@@ -395,9 +489,13 @@ onMounted(async () => {
         };
         status.value = normalizeStatusType(props.existingData.type) || '';
 
-        // Capitalize first letter of audience for display
-        const aud = props.existingData.audience || '';
-        audience.value = aud.charAt(0).toUpperCase() + aud.slice(1).toLowerCase();
+        // Match the stored value to an option by its own vocabulary. This
+        // used to capitalise the first letter for display, which was correct
+        // back when audiences were 'All'/'Following'. With the snake_case
+        // vocabulary it produced 'All_beneficiaries', matching no option, so
+        // opening an announcement to edit it showed an empty audience picker
+        // and quietly dropped the operator's original choice.
+        audience.value = normaliseAudienceValue(props.existingData.audience);
 
         // Find and select the event by ID
         const eventToSelect = events.value.find(e => e.id === props.existingData.event_id);
@@ -419,7 +517,7 @@ async function submit() {
             description: body.value.trim(),
             event_id: selectedEvent?.id || '',
             type: status.value,
-            audience: audience.value.toLowerCase()
+            audience: audience.value
         };
 
         // If editing existing announcement, use PATCH, otherwise POST
@@ -452,7 +550,7 @@ async function submit() {
 function openAudience() { audienceOpen.value = true; }
 function closeAudience() { audienceOpen.value = false; audienceActiveIndex.value = -1; }
 function toggleAudience() { audienceOpen.value ? closeAudience() : openAudience(); }
-function selectAudience(opt) { audience.value = opt; closeAudience(); }
+function selectAudience(opt) { audience.value = opt.value; closeAudience(); }
 function onAudienceKeydown(e) {
     if (!audienceOpen.value && (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ')) {
         e.preventDefault(); openAudience(); audienceActiveIndex.value = 0; return;
@@ -509,6 +607,6 @@ function trapEsc(e) {  if (e.key !== 'Escape') return;
 onMounted(() => document.addEventListener('keydown', trapEsc));
 onBeforeUnmount(() => document.removeEventListener('keydown', trapEsc));
 
-watch(audience, val => { audienceActiveIndex.value = audienceOptions.findIndex(o => o === val); })
+watch(audience, val => { audienceActiveIndex.value = audienceOptions.findIndex(o => o.value === val); })
 watch(status,   val => { statusActiveIndex.value   = statusOptions.findIndex(o => o === val); })
 </script>

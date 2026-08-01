@@ -56,7 +56,10 @@ export const updateEvent = async (req, res) => {
 export const publishEvent = async (req, res) => {
   try {
     const operatorID = req.session?.user?.operator_id;
-    const result = await eventsModel.publishEvent(operatorID, req.params.id);
+    // Defaults to false: publishing must never silently broadcast to every
+    // beneficiary. The operator opts in explicitly per publish.
+    const announce = req.body?.announce === true;
+    const result = await eventsModel.publishEvent(operatorID, req.params.id, announce);
     return res.status(200).json(result[0]);
   } catch (e) {
     if (e.status) {
