@@ -50,7 +50,7 @@
 
     <div v-if="selectedEvent" class="fixed inset-0 bg-ink/45 backdrop-blur-sm flex items-center justify-center z-[99]"
     @click="closeEventDetails">
-      <div class="bg-white rounded-3xl max-w-lg w-full p-6 relative shadow-lg"
+      <div class="ps-card relative w-full max-w-lg p-6"
       @click.stop>
         <div class="flex items-center justify-between mb-4">
           <h2 class="text-2xl font-bold">{{ selectedEvent.title }}</h2>

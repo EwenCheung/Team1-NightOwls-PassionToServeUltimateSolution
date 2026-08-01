@@ -35,7 +35,7 @@
             <section class="ps-card relative h-full p-5">
               <!-- QR button-->
                   <button
-                    class="absolute top-3 right-3 bg-white p-2 rounded-full shadow hover:bg-canvas ring-1 ring-line/15 z-10"
+                    class="ps-btn-circle absolute right-3 top-3 z-10 !h-10 !w-10"
                     aria-label="Show profile QR"
                     @click="showQR = true"
                   >
@@ -57,7 +57,7 @@
                     class="h-32 w-32 rounded-full object-cover"
                   />
                   <button
-                    class="absolute bottom-1 right-1 bg-white p-2 rounded-full shadow hover:bg-canvas ring-1 ring-line/15"
+                    class="ps-btn-circle absolute bottom-0 right-0 !h-10 !w-10"
                     aria-label="Change profile picture"
                     @click="showEdit = true"
                   >
@@ -89,42 +89,42 @@
               <div
                 role="button"
                 tabindex="0"
-                class="flex flex-col items-center justify-center cursor-pointer"
+                class="flex cursor-pointer flex-col items-center justify-center rounded-2xl py-2 transition-colors hover:bg-brand-tint/60"
                 @click="openPopup('events')"
                 @keydown.enter="openPopup('events')"
                 @keydown.space.prevent="openPopup('events')"
                 aria-label="Open My Events"
               >
-                <dt class="text-xs text-ink-soft whitespace-nowrap">Signed up</dt>
-                <dd class="text-lg font-semibold">{{ counts.events }}</dd>
+                <dt class="ps-eyebrow !text-[0.625rem] whitespace-nowrap">Signed up</dt>
+                <dd class="ps-display mt-1 text-3xl">{{ counts.events }}</dd>
               </div>
 
               <!-- Favourites -->
               <div
                 role="button"
                 tabindex="0"
-                class="flex flex-col items-center justify-center cursor-pointer"
+                class="flex cursor-pointer flex-col items-center justify-center rounded-2xl py-2 transition-colors hover:bg-brand-tint/60"
                 @click="openPopup('faves')"
                 @keydown.enter="openPopup('faves')"
                 @keydown.space.prevent="openPopup('faves')"
                 aria-label="Open Favourites"
               >
-                <dt class="text-xs text-ink-soft whitespace-nowrap">Favourites</dt>
-                <dd class="text-lg font-semibold">{{ counts.favourites }}</dd>
+                <dt class="ps-eyebrow !text-[0.625rem] whitespace-nowrap">Favourites</dt>
+                <dd class="ps-display mt-1 text-3xl">{{ counts.favourites }}</dd>
               </div>
 
               <!-- Following -->
               <div
                 role="button"
                 tabindex="0"
-                class="flex flex-col items-center justify-center cursor-pointer"
+                class="flex cursor-pointer flex-col items-center justify-center rounded-2xl py-2 transition-colors hover:bg-brand-tint/60"
                 @click="openPopup('follows')"
                 @keydown.enter="openPopup('follows')"
                 @keydown.space.prevent="openPopup('follows')"
                 aria-label="Open Following"
               >
-                <dt class="text-xs text-ink-soft whitespace-nowrap">Following</dt>
-                <dd class="text-lg font-semibold">{{ counts.following }}</dd>
+                <dt class="ps-eyebrow !text-[0.625rem] whitespace-nowrap">Following</dt>
+                <dd class="ps-display mt-1 text-3xl">{{ counts.following }}</dd>
               </div>
             </dl>
     
@@ -135,7 +135,7 @@
                 <li class="md:hidden">
                   <button
                     type="button"
-                    class="w-full rounded-lg px-3 py-2 text-left hover:bg-canvas flex items-center justify-between"
+                    class="flex min-h-11 w-full items-center justify-between rounded-2xl px-3 text-left font-semibold text-ink transition-colors hover:bg-brand-tint/60"
                     @click="toggleBasics"
                     :aria-expanded="showBasics ? 'true' : 'false'"
                     aria-controls="basic-info-inline"
@@ -207,7 +207,7 @@
                             <div class="mt-2 flex justify-end gap-2">
                               <button
                                 type="button"
-                                class="rounded-full border px-3 py-1.5 text-sm hover:bg-canvas"
+                                class="ps-btn ps-btn-ghost !min-h-10"
                                 @click="cancelInlineEdit"
                               >
                                 Cancel
@@ -230,7 +230,7 @@
                 <!-- My Events -> open popup -->
                 <li>
                   <a
-                    class="group block rounded-lg px-3 py-2 hover:bg-canvas hover:cursor-pointer"
+                    class="group flex min-h-11 items-center rounded-2xl px-3 font-semibold text-ink transition-colors hover:cursor-pointer hover:bg-brand-tint/60"
                     @click.prevent="openPopup('events')"
                   >
                     <div class="flex items-center justify-between">
@@ -242,7 +242,7 @@
                 <!-- Favourites -> open popup -->
                 <li>
                   <a
-                    class="group block rounded-lg px-3 py-2 hover:bg-canvas hover:cursor-pointer"
+                    class="group flex min-h-11 items-center rounded-2xl px-3 font-semibold text-ink transition-colors hover:cursor-pointer hover:bg-brand-tint/60"
                     @click.prevent="openPopup('faves')"
                   >
                     <div class="flex items-center justify-between">
@@ -254,7 +254,7 @@
                 <!-- Following -> open popup -->
                 <li>
                   <a
-                    class="group block rounded-lg px-3 py-2 hover:bg-canvas hover:cursor-pointer"
+                    class="group flex min-h-11 items-center rounded-2xl px-3 font-semibold text-ink transition-colors hover:cursor-pointer hover:bg-brand-tint/60"
                     @click.prevent="openPopup('follows')"
                   >
                     <div class="flex items-center justify-between">

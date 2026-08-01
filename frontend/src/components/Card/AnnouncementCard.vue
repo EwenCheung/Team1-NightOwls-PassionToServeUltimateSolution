@@ -1,9 +1,7 @@
 <template>
   <article
-    class="relative w-full border shadow-sm overflow-hidden transition-colors"
-    :class="unread
-      ? 'bg-brand-tint/50 border-l-[6px] border-l-brand border-y-brand/20 border-r-brand/20'
-      : 'bg-white'"
+    class="ps-card relative w-full overflow-hidden transition-colors"
+    :class="unread ? '!bg-brand-tint/60 !border-l-[10px] !border-l-brand' : ''"
   >
     <!-- Status badge -->
     <!-- Passive type label (cancelled / rescheduled / update / new event).
@@ -21,7 +19,7 @@
          status badge (top-right) or the edit/delete controls below it. -->
     <span
       v-if="unread"
-      class="absolute left-3 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-brand px-2.5 py-1 text-xs font-semibold text-white"
+      class="absolute left-4 bottom-4 inline-flex items-center gap-1.5 rounded-full border-2 border-line bg-brand px-3 py-1 text-xs font-bold text-white"
     >
       <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
       {{ t('announcements.new') }}
@@ -36,7 +34,7 @@
 
     <div class="p-4">
       <div class="flex flex-col sm:flex-row gap-4">
-        <div class="w-[120px] h-[120px] md:w-[178px] md:h-[178px] bg-canvas-deep overflow-hidden flex-shrink-0">
+        <div class="h-[120px] w-[120px] flex-shrink-0 overflow-hidden rounded-2xl border-2 border-line/12 bg-canvas-deep md:h-[178px] md:w-[178px]">
           <img
             v-if="displayImage && !imageLoadError"
             :src="displayImage"
@@ -50,7 +48,7 @@
         </div>
 
         <div class="min-w-0 flex-1">
-          <h3 class="break-words text-base font-semibold text-ink">
+          <h3 class="ps-display break-words text-2xl">
             {{ title }}
           </h3>
 

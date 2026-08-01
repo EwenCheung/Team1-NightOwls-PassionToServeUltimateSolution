@@ -35,13 +35,9 @@
       <!-- Cards: centered -->
       <div class="flex justify-center">
         <div class="w-full max-w-7xl">
-          <h3 class="mb-2 text-xl">Announcement</h3>
-          <!-- the filter results -->
-            <div class="mb-2"> 
-              <span v-if="events.length > 0">
-                <p class="text-sm font-light">Showing {{events.length}} out of {{ totalResults }} announcements — Page {{ currentPage }} of {{totalPages}} ({{ tabLabel }})</p>
-              </span>
-            </div>
+          <p v-if="events.length > 0" class="ps-eyebrow mb-4">
+            Showing {{ events.length }} of {{ totalResults }} — page {{ currentPage }} of {{ totalPages }} ({{ tabLabel }})
+          </p>
   
               <div v-if="loading" class="py-8 flex justify-center">
                 <LoadingScreen />
@@ -74,9 +70,9 @@
   
   
               <!-- Pagination controls -->
-              <div class="mt-6 mb-6 flex items-center justify-center gap-2">
+              <nav v-if="totalPages > 1" class="mt-8 mb-6 flex flex-wrap items-center justify-center gap-2" aria-label="Pagination">
                   <button
-                  class="px-3 py-1 rounded border disabled:opacity-40"
+                  class="ps-btn ps-btn-ghost"
                   :disabled="currentPage === 1"
                   @click="currentPage--"
                   >
@@ -87,23 +83,22 @@
                   <button
                   v-for="p in totalPages"
                   :key="p"
-                  class="px-3 py-1 rounded border"
-                  :class="p === currentPage 
-                      ? 'bg-brand text-white border-brand' 
-                      : 'bg-white border-line/20 text-ink-soft'"
+                  class="ps-btn !min-w-11 !px-3"
+                  :class="p === currentPage ? 'ps-btn-lime' : 'ps-btn-ghost'"
+                  :aria-current="p === currentPage ? 'page' : undefined"
                   @click="goTo(p)"
                   >
                   {{ p }}
                   </button>
   
                   <button
-                  class="px-3 py-1 rounded border disabled:opacity-40"
+                  class="ps-btn ps-btn-ghost"
                   :disabled="currentPage === totalPages"
                   @click="currentPage++"
                   >
                   Next
                   </button>
-              </div>
+              </nav>
           </div>
       </div>
       </div>

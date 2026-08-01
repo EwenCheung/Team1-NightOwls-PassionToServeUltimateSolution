@@ -3,7 +3,7 @@
     <!-- Header edit toggle -->
     <div class="flex justify-end items-center mb-4" v-if="editable && !editing">
   <button
-    class="px-3 py-1 text-sm rounded-md bg-brand-tint text-brand hover:bg-brand-tint transition"
+    class="ps-btn ps-btn-ghost !min-h-10 !px-4 !text-xs"
     @click="toggleEdit"
   >
     Edit
@@ -13,7 +13,7 @@
     <dl class="text-sm text-ink-soft">
       <template v-for="(f, idx) in fields" :key="f.key ?? idx">
         <div class="profile-grid items-start py-1">
-          <dt class="text-ink-soft font-medium">
+          <dt class="ps-eyebrow !text-[0.625rem]">
             {{ f.label }}:
           </dt>
 
@@ -32,7 +32,7 @@
             <select
               v-if="f.key === 'faculty'"
               v-model="form.faculty"
-              class="w-full rounded border px-2 py-1 text-sm border-line/20 focus:outline-none focus:ring focus:ring-brand bg-white"
+              class="ps-input !min-h-10 !rounded-xl"
             >
               <option disabled value="">Select faculty</option>
               <option v-for="fac in FACULTIES" :key="fac" :value="fac">{{ fac }}</option>
@@ -46,7 +46,7 @@
               min="1900"
               max="2999"
               inputmode="numeric"
-              class="w-full rounded border px-2 py-1 text-sm border-line/20 focus:outline-none focus:ring focus:ring-brand"
+              class="ps-input !min-h-10 !rounded-xl"
               @keyup.enter="save"
             />
 
@@ -55,7 +55,7 @@
               v-else
               v-model="form[f.key]"
               type="text"
-              class="w-full rounded border px-2 py-1 text-sm border-line/20 focus:outline-none focus:ring focus:ring-brand"
+              class="ps-input !min-h-10 !rounded-xl"
               @keyup.enter="save"
             />
           </dd>

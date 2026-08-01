@@ -2,14 +2,17 @@
   <!-- Rendered inside the course page's tab strip, so this component owns
        only the panel body — no collapse toggle, no fixed positioning. The
        tab itself is the show/hide control. -->
-  <div class="rounded-xl border bg-white flex flex-col overflow-hidden">
-    <div class="flex items-center gap-2 px-4 py-3 bg-brand-deep text-white">
-      <span class="grid place-items-center w-8 h-8 rounded-full bg-white/20 shrink-0">
+  <div class="ps-card flex flex-col overflow-hidden !rounded-2xl">
+    <div class="flex items-center gap-2.5 border-b-2 border-line bg-brand-deep px-4 py-3.5 text-white">
+      <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 border-white/30 bg-white/15">
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
           <path d="M12 2l1.9 4.6L18.5 8.5 13.9 10.4 12 15l-1.9-4.6L5.5 8.5l4.6-1.9L12 2zM18 14l.95 2.3 2.3.95-2.3.95L18 20.5l-.95-2.3-2.3-.95 2.3-.95L18 14z" />
         </svg>
       </span>
-      <span class="font-semibold truncate">{{ t('aiTeacher.title') }}</span>
+      <span class="min-w-0 flex-1 leading-tight">
+        <span class="ps-eyebrow !text-lime">AI generated</span>
+        <span class="block truncate font-bold">{{ t('aiTeacher.title') }}</span>
+      </span>
     </div>
 
     <div class="flex flex-col flex-1 min-h-0 bg-canvas">

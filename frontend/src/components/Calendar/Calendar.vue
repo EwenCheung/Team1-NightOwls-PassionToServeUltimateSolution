@@ -1,24 +1,24 @@
 <template>
   <div class="min-h-screen flex flex-col">
     <main class="flex-1 flex flex-col px-2 sm:px-6 lg:px-40 py-6 relative">
-      <div class="bg-white rounded-3xl shadow-lg overflow-hidden flex-1">
-        <div class="bg-brand p-3 sm:p-4 lg:p-6 text-white flex flex-wrap gap-3 justify-between items-center">
+      <div class="ps-card flex-1 overflow-hidden !rounded-[1.75rem]">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-line bg-brand-deep p-3 text-white sm:p-4 lg:p-6">
           <div class="flex items-center gap-1 sm:gap-2">
             <button
               @click="navigateMonth('prev')"
-              class="inline-flex items-center justify-center w-12 h-12 hover:bg-white/20 rounded-full"
+              class="inline-flex h-12 w-12 items-center justify-center rounded-full border-2 border-white/30 transition-colors hover:bg-white/20"
               :aria-label="t('calendar.prevMonth')"
             >
               <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
               </svg>
             </button>
-            <h2 class="text-xl sm:text-2xl font-bold whitespace-nowrap">
+            <h2 class="ps-display whitespace-nowrap text-2xl !text-white sm:text-3xl">
               {{ monthLabel }}
             </h2>
             <button
               @click="navigateMonth('next')"
-              class="inline-flex items-center justify-center w-12 h-12 hover:bg-white/20 rounded-full"
+              class="inline-flex h-12 w-12 items-center justify-center rounded-full border-2 border-white/30 transition-colors hover:bg-white/20"
               :aria-label="t('calendar.nextMonth')"
             >
               <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -34,15 +34,15 @@
             <div class="flex rounded-full bg-white/15 p-1">
               <button
                 @click="viewMode = 'list'"
-                class="min-h-[40px] px-4 rounded-full text-sm font-medium transition"
-                :class="viewMode === 'list' ? 'bg-white text-brand-deep' : 'text-white hover:bg-white/10'"
+                class="min-h-11 rounded-full px-4 text-sm font-bold transition"
+                :class="viewMode === 'list' ? 'bg-lime text-ink' : 'text-white hover:bg-white/10'"
               >
                 {{ t('calendar.listView') }}
               </button>
               <button
                 @click="viewMode = 'month'"
-                class="min-h-[40px] px-4 rounded-full text-sm font-medium transition"
-                :class="viewMode === 'month' ? 'bg-white text-brand-deep' : 'text-white hover:bg-white/10'"
+                class="min-h-11 rounded-full px-4 text-sm font-bold transition"
+                :class="viewMode === 'month' ? 'bg-lime text-ink' : 'text-white hover:bg-white/10'"
               >
                 {{ t('calendar.monthView') }}
               </button>
@@ -50,7 +50,7 @@
             <button
               v-if="canAddImport"
               @click="$emit('import-calendar')"
-              class="hidden md:block bg-white text-black hover:bg-coral/25 px-5 min-h-[48px] rounded-full font-medium transition"
+              class="ps-btn ps-btn-ghost hidden md:inline-flex"
             >
               Import
             </button>
@@ -58,7 +58,7 @@
             <button
               v-if="canAddExport"
               @click="exportCalendar"
-              class="hidden md:block bg-white text-black hover:bg-coral/25 px-5 min-h-[48px] rounded-full font-medium transition"
+              class="ps-btn ps-btn-ghost hidden md:inline-flex"
               :disabled="exporting"
             >
               <span v-if="exporting">Exporting…</span>
@@ -68,7 +68,7 @@
             <button
               v-if="canAddEvent"
               @click="$emit('add-event')"
-              class="hidden md:block bg-white text-black hover:bg-coral/25 px-5 min-h-[48px] rounded-full font-medium transition"
+              class="ps-btn ps-btn-ghost hidden md:inline-flex"
             >
               + New Event
             </button>
@@ -77,21 +77,17 @@
 
         <!-- ══ Agenda / list view ══════════════════════════════════════ -->
         <div v-if="viewMode === 'list'" class="p-4 sm:p-6">
-          <div v-if="groupedDays.length === 0" class="py-16 text-center">
-            <svg class="w-12 h-12 mx-auto text-ink-soft mb-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-              <rect x="3" y="5" width="18" height="16" rx="2" />
-              <path d="M3 10h18M8 3v4M16 3v4" stroke-linecap="round" />
-            </svg>
-            <p class="text-base text-ink-soft">{{ t('calendar.noEventsMonth') }}</p>
-          </div>
+          <StateBlock v-if="groupedDays.length === 0" class="!border-0 !bg-transparent !shadow-none"
+            :title="t('calendar.noEventsMonth')"
+            description="Use the arrows above to look at another month." />
 
           <div v-else class="space-y-6">
             <div v-for="group in groupedDays" :key="group.dateStr">
               <div class="flex items-baseline gap-2 mb-2">
-                <h3 class="text-lg font-semibold" :class="group.isToday ? 'text-brand-deep' : 'text-ink'">
+                <h3 class="ps-display text-xl" :class="group.isToday ? '!text-brand' : ''">
                   {{ group.dayLabel }}
                 </h3>
-                <span v-if="group.isToday" class="text-sm font-medium px-2 py-0.5 rounded-full bg-brand-tint text-brand-deep">
+                <span v-if="group.isToday" class="rounded-full border-2 border-line bg-lime px-3 py-0.5 text-xs font-bold uppercase tracking-[0.08em] text-ink">
                   {{ t('calendar.today') }}
                 </span>
               </div>
@@ -226,6 +222,7 @@
 </template>
 
 <script setup>
+import StateBlock from '@/components/StateBlock.vue'
 import { ref, computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { apiClient } from '@/utils/api';

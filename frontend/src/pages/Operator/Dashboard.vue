@@ -22,7 +22,7 @@
               class="h-12 w-12 rounded-full border-2 border-line object-cover"
             />
             <button
-              class="absolute bottom-0 right-0 bg-white p-1 rounded-full shadow hover:bg-canvas ring-1 ring-line/15"
+              class="ps-btn-circle absolute bottom-0 right-0 !h-8 !w-8"
               aria-label="Change operator picture"
               @click="showEdit = true"
             >
@@ -87,7 +87,7 @@
       <!-- RIGHT COLUMN -->
       <section class="lg:col-span-5 space-y-4">
         <h2 class="ps-eyebrow text-teal-deep">Recent Events</h2>
-        <div class="rounded-2xl border border-line/15 bg-white p-6 shadow-sm">
+        <div class="ps-card p-6">
           <ul class="divide-y divide-line/15">
             <RecentEvents
               v-for="(ev, i) in recentEvents"
@@ -101,7 +101,7 @@
         </div>
 
         <h2 class="ps-eyebrow mt-8 text-teal-deep">Recent Announcements</h2>
-        <div class="rounded-2xl border border-line/15 bg-white p-6 shadow-sm">
+        <div class="ps-card p-6">
           <ul class="divide-y divide-line/15">
             <RecentAnnouncements
               v-for="(a, i) in recentAnnouncements"

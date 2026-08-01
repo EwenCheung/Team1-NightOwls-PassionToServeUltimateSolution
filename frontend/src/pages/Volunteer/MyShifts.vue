@@ -32,19 +32,19 @@
           class="ps-card ps-hover-lift flex cursor-pointer gap-4 p-5"
         >
           <!-- Date block -->
-          <div class="flex-shrink-0 w-14 text-center bg-brand-tint rounded-lg py-2">
-            <p class="text-xs text-brand font-medium uppercase">{{ monthShort(shift.start_ts) }}</p>
-            <p class="text-2xl font-bold text-brand-deep leading-none">{{ dayNum(shift.start_ts) }}</p>
+          <div class="w-16 flex-shrink-0 rounded-2xl border-2 border-line bg-lime py-2.5 text-center">
+            <p class="text-[0.625rem] font-bold uppercase tracking-[0.14em] text-ink/70">{{ monthShort(shift.start_ts) }}</p>
+            <p class="ps-display text-3xl">{{ dayNum(shift.start_ts) }}</p>
           </div>
 
           <div class="flex-1 min-w-0">
             <div class="flex items-start justify-between gap-2">
-              <h2 class="font-semibold text-ink text-sm">{{ shift.title }}</h2>
-              <span :class="statusClass(shift.status)" class="text-xs px-2 py-0.5 rounded-full font-medium flex-shrink-0">
+              <h2 class="ps-display text-xl">{{ shift.title }}</h2>
+              <span :class="statusClass(shift.status)" class="flex-shrink-0 rounded-full border-2 px-3 py-1 text-[0.6875rem] font-bold uppercase tracking-[0.08em]">
                 {{ capitalize(shift.status) }}
               </span>
             </div>
-            <p class="text-xs text-ink-soft mt-0.5">{{ shift.operator_name }}</p>
+            <p class="ps-eyebrow mt-1.5 text-teal-deep">{{ shift.operator_name }}</p>
             <p class="text-xs text-ink-soft mt-1">
               {{ formatTime(shift.start_ts) }} – {{ formatTime(shift.end_ts) }}
               <span v-if="shift.location"> · {{ shift.location }}</span>
@@ -171,10 +171,10 @@ function capitalize(s)   { return s ? s[0].toUpperCase() + s.slice(1) : '' }
 
 function statusClass(status) {
   return {
-    pending:   'bg-sun/30 text-sun-deep',
-    confirmed: 'bg-lime-tint text-lime-deep',
-    completed: 'bg-brand-tint text-brand',
-    cancelled: 'bg-coral/20 text-coral-deep',
-  }[status] ?? 'bg-canvas-deep text-ink-soft'
+    pending:   'bg-sun/30 text-sun-deep border-sun/50',
+    confirmed: 'bg-lime text-ink border-line',
+    completed: 'bg-brand-tint text-brand-deep border-brand/25',
+    cancelled: 'bg-coral/20 text-coral-deep border-coral/40',
+  }[status] ?? 'bg-canvas-deep text-ink-soft border-line/15'
 }
 </script>

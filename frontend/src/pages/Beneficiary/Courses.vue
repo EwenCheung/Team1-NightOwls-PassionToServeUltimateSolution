@@ -59,7 +59,7 @@
             <div
               v-for="course in track.courses"
               :key="course.course_id"
-              class="rounded-xl border bg-white p-4 h-full flex flex-col justify-between"
+              class="ps-card ps-hover-lift flex h-full flex-col justify-between p-5"
               :class="course.status === 'locked' ? 'opacity-60' : 'hover:shadow-md transition-shadow'"
             >
               <div>

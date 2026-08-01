@@ -30,20 +30,20 @@
         </div>
 
         <!-- Certificates list -->
-        <h2 class="font-semibold text-ink-soft mb-3">Certificates</h2>
+        <h2 class="ps-eyebrow mb-4 text-teal-deep">Certificates</h2>
 
-        <div v-if="certificates.length === 0" class="text-center py-12 text-ink-soft text-sm">
-          No certificates yet. Complete a shift to earn one.
-        </div>
+        <StateBlock v-if="certificates.length === 0"
+          title="No certificates yet"
+          description="Complete a volunteer shift and your certificate is issued here automatically — ready to download or print." />
 
         <div v-else class="space-y-3">
           <div
             v-for="cert in certificates"
             :key="cert.certificate_id"
-            class="bg-white rounded-xl border border-line/10 shadow-sm p-4 flex items-center gap-4"
+            class="ps-card ps-hover-lift flex items-center gap-4 p-4"
           >
-            <div class="h-10 w-10 rounded-full bg-brand-tint flex items-center justify-center flex-shrink-0">
-              <svg class="h-5 w-5 text-brand" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <div class="grid h-12 w-12 flex-shrink-0 place-items-center rounded-full border-2 border-line bg-lime">
+              <svg class="h-5 w-5 text-ink" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0
                      3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946
@@ -54,16 +54,16 @@
               </svg>
             </div>
             <div class="flex-1 min-w-0">
-              <p class="font-medium text-ink text-sm truncate">{{ cert.title ?? 'Volunteer Certificate' }}</p>
-              <p class="text-xs text-ink-soft">{{ cert.operator_name }} · {{ formatDate(cert.issued_at) }}</p>
-              <p v-if="cert.hours" class="text-xs text-brand">{{ cert.hours }}h</p>
+              <p class="ps-display truncate text-lg">{{ cert.title ?? 'Volunteer Certificate' }}</p>
+              <p class="mt-0.5 text-xs text-ink-soft">{{ cert.operator_name }} · {{ formatDate(cert.issued_at) }}</p>
+              <p v-if="cert.hours" class="ps-eyebrow mt-1 text-teal-deep">{{ cert.hours }}h</p>
             </div>
             <a
               v-if="cert.certificate_url"
               :href="cert.certificate_url"
               target="_blank"
               rel="noopener"
-              class="text-xs text-brand hover:underline flex-shrink-0"
+              class="ps-btn ps-btn-ghost !min-h-10 flex-shrink-0 !text-xs"
             >Download</a>
           </div>
         </div>
