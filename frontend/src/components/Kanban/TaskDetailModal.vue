@@ -70,7 +70,12 @@
             <button v-for="v in rankedVolunteers" :key="v.volunteer_id" type="button" @click="choose(v.volunteer_id)"
               class="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs hover:bg-brand-tint"
               :class="v.volunteer_id === task.assigned_volunteer_id ? 'bg-brand-tint' : ''">
-              <span class="truncate text-ink">{{ v.volunteer_name }}</span>
+              <span class="flex items-center gap-1 min-w-0">
+                <span class="truncate text-ink">{{ v.volunteer_name }}</span>
+                <span v-if="v.interested" class="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-lime text-ink" title="Put their name down for this task">
+                  volunteered
+                </span>
+              </span>
               <span class="flex items-center gap-1 shrink-0">
                 <span v-if="assignmentCounts[v.volunteer_id]" class="text-[10px] text-ink-soft">
                   {{ assignmentCounts[v.volunteer_id] }} other task{{ assignmentCounts[v.volunteer_id] > 1 ? 's' : '' }}
@@ -83,11 +88,42 @@
             <p v-if="rankedVolunteers.length === 0" class="px-2.5 py-1.5 text-xs text-ink-soft">No volunteers signed up yet</p>
           </div>
 
-          <p v-if="task.needs_help && !task.assigned_volunteer_id && !task.assigned_to_operator && topPick"
+          <p v-if="task.needs_help && unassigned && !interested.length && topPick"
             class="mt-2 text-xs text-brand-deep bg-brand-tint rounded px-2 py-1.5">
             <span class="font-medium">AI suggestion:</span> {{ topPick.volunteer_name }} ({{ scoreLabel(topPick) }})
             <template v-if="topPick.ai_blurb"> — {{ topPick.ai_blurb }}</template>
           </p>
+        </div>
+
+        <!-- The operator's half of the interest flow: volunteers put their name
+             down, this is where one of them gets picked. Kept visible after
+             assignment too, so the shortlist is still there if the choice gets
+             changed — the alternative is asking again over WhatsApp, which is
+             the coordination cost this board exists to remove. -->
+        <div v-if="interested.length" class="pt-2 border-t border-line/10">
+          <p class="text-xs font-medium text-ink-soft mb-1.5">
+            Volunteered for this task ({{ interested.length }})
+          </p>
+          <ul class="space-y-1">
+            <li v-for="v in interestedRanked" :key="v.volunteer_id"
+              class="flex items-center justify-between gap-2 text-xs rounded-lg border border-line/20 px-2.5 py-1.5"
+              :class="v.volunteer_id === task.assigned_volunteer_id ? 'bg-brand-tint border-brand/25' : ''">
+              <span class="flex items-center gap-1.5 min-w-0">
+                <span class="truncate text-ink">{{ v.volunteer_name }}</span>
+                <span v-if="v.match_score != null" :class="scorePillClass(v)" :title="matchTooltip(v)"
+                  class="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded-full">
+                  {{ scoreLabel(v) }}
+                </span>
+              </span>
+              <span v-if="v.volunteer_id === task.assigned_volunteer_id" class="shrink-0 text-[10px] font-semibold text-brand-deep">
+                Assigned
+              </span>
+              <button v-else type="button" @click="choose(v.volunteer_id)"
+                class="shrink-0 text-[11px] px-2 py-0.5 rounded-md bg-brand text-white hover:bg-brand-deep">
+                Assign
+              </button>
+            </li>
+          </ul>
         </div>
 
         <div class="flex items-center justify-between pt-2 border-t border-line/10">
@@ -161,6 +197,17 @@ async function saveChanges() {
 
 const rankedVolunteers = computed(() => rankVolunteersForTask(props.volunteers, props.task))
 const topPick = computed(() => rankedVolunteers.value[0] ?? null)
+const interested = computed(() => props.task.interested ?? [])
+const unassigned = computed(() => !props.task.assigned_volunteer_id && !props.task.assigned_to_operator)
+
+// Reuses the ranked list so the shortlist carries the same scores and ordering
+// as the picker above it. Falls back to the raw interest row for a volunteer
+// who has since left the event and so isn't in `volunteers` any more.
+const interestedRanked = computed(() =>
+  interested.value.map(
+    (i) => rankedVolunteers.value.find((v) => v.volunteer_id === i.volunteer_id) ?? { ...i, match_score: null }
+  )
+)
 const selected = computed(() => {
   if (props.task.assigned_to_operator) return { isOperator: true, name: props.operatorDisplayName }
   const v = rankedVolunteers.value.find((v) => v.volunteer_id === props.task.assigned_volunteer_id)

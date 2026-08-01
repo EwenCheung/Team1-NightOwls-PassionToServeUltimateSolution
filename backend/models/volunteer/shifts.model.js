@@ -56,8 +56,25 @@ export const getShifts = async (volunteer_id) => {
     ORDER BY et.status, et.sort_order;
   `;
 
+  // Who has registered interest in what. One query for the whole board rather
+  // than per task: the counts are rendered on every open card, and the "did I
+  // already put my name down" flag is needed for all of them at once.
+  const taskIDs = relevant.map((t) => t.task_id);
+  const interests = taskIDs.length
+    ? await sql`
+        SELECT task_id, volunteer_id FROM task_interests
+        WHERE task_id = ANY(${taskIDs})`
+    : [];
+
+  const interestCount = {};
+  const interestedByMe = new Set();
+  for (const i of interests) {
+    interestCount[i.task_id] = (interestCount[i.task_id] ?? 0) + 1;
+    if (i.volunteer_id === volunteer_id) interestedByMe.add(i.task_id);
+  }
+
   const mine = {};
-  const help = {};
+  const open = {};
   const board = {};
   for (const t of relevant) {
     const row = {
@@ -68,15 +85,23 @@ export const getShifts = async (volunteer_id) => {
       status: t.status,
       needs_help: t.needs_help,
       assignee_name: t.assignee_name,
+      interest_count: interestCount[t.task_id] ?? 0,
+      interested: interestedByMe.has(t.task_id),
     };
-    // A task the volunteer already holds is theirs, even if it's also flagged
-    // as needing help — it must not show up as claimable to its own owner.
+    // A task the volunteer already holds is theirs first and foremost — it must
+    // never also appear as something they could put their name down for.
     if (t.assigned_volunteer_id === volunteer_id) {
       (mine[t.event_id] ??= []).push(row);
-    } else if (t.needs_help && !t.assigned_volunteer_id && !t.assigned_to_operator) {
-      (help[t.event_id] ??= []).push(row);
+    } else if (!t.assigned_volunteer_id && !t.assigned_to_operator) {
+      // Unassigned and not the operator's own: anyone on this event may offer
+      // to take it. needs_help is no longer the gate — it survives only as the
+      // operator's "please, someone" highlight, because gating on it made the
+      // default state "volunteers can't help", which is backwards for a board
+      // whose work volunteers do.
+      (open[t.event_id] ??= []).push(row);
     } else {
-      // Everything else: visible, but read-only for this volunteer.
+      // Held by someone else (a volunteer or the operator): visible for
+      // context, but not something to offer for or move.
       (board[t.event_id] ??= []).push(row);
     }
   }
@@ -90,7 +115,7 @@ export const getShifts = async (volunteer_id) => {
     return {
       ...s,
       tasks,
-      help_tasks: help[s.event_id] ?? [],
+      open_tasks: open[s.event_id] ?? [],
       board_tasks: board[s.event_id] ?? [],
       roles,
       tasks_done: tasks.filter((t) => t.status === 'done').length,
