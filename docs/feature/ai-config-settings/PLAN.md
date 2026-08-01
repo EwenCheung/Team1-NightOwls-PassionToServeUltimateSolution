@@ -162,11 +162,22 @@ It does the lookup and hands the result to Python as plain optional fields; the 
 connection and stays a pure function of its request. All the new fields default to `None`, so the service can deploy
 independently of the Node side and behaves exactly as before without them.
 
-Seeded per **track** rather than per course, because how you teach is mostly a property of the subject rather than of
-the individual video — an operator starts from something real instead of an empty box, and can still change any single
-course. Verified against live data: asked the same question ("explain this simply") on a computer-literacy and a
+**The profile is stored on the track, and courses inherit it.** The first version of this stored it per course, seeded
+per track — which looks equivalent and isn't. It failed the question "what happens when staff add a sixth computer
+lesson?": the new course would arrive with `NULL` notes and silently fall back to the generic teacher, even though the
+platform already knew exactly how that subject should be taught, and staff would have to re-enter the same coaching for
+every new lesson forever. A `course_tracks` table now holds the default and a course-level value is an *override* for
+the rare lesson that breaks the pattern; clearing it returns the lesson to inheriting. `label` lives there too, so a new
+track gets a readable name without a frontend change.
+
+That reframing also simplified the screen — five subject cards instead of fifteen course accordions, with per-lesson
+overrides folded away, because putting them at the same level would imply they are meant to be filled in.
+
+Verified against live data twice over. Asking the same question ("explain this simply") on a computer-literacy and a
 financial-literacy course, the teacher defined "double click" and compared a folder to a paper folder on one, and used
-Singapore dollars and framed saving around sending money home on the other.
+Singapore dollars and framed saving around sending money home on the other. Then, inserting a brand-new course into an
+existing track with no notes written for it: it inherited the track's coaching immediately, an override took precedence
+when set, and clearing the override returned it to inheriting.
 
 `skills_taught` and `prerequisites` were **added as columns and accepted by the API, but deliberately given no UI and
 no consumer.** Nothing reads them yet — unlocking still runs off `order_in_track`. Shipping form fields that do nothing

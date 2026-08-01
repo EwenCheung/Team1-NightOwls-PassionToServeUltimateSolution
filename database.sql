@@ -249,6 +249,22 @@ CREATE TABLE public.operator_calendar (
 );
 
 -- ── BENEFICIARY COURSE LIBRARY ────────────────────────────────────────────
+-- Teaching profile for the AI teacher, held per TRACK. Every course in a track
+-- shares it, so adding a lesson to an existing track needs no new coaching —
+-- which matters because nonprofit staff, not developers, will be adding them.
+-- `label` lives here so a new track gets a readable name without a frontend
+-- change. Courses may override (see courses.teaching_* below).
+CREATE TABLE public.course_tracks (
+    track            TEXT PRIMARY KEY,   -- matches courses.track
+    label            TEXT NOT NULL,
+    teaching_persona TEXT,               -- who the teacher should be
+    teaching_notes   TEXT,               -- how to teach this subject; what the learner may not know yet
+    updated_by       INTEGER,
+    updated_at       TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    CONSTRAINT course_tracks_updated_by_fkey
+        FOREIGN KEY (updated_by) REFERENCES public.operators (operator_id) ON DELETE SET NULL
+);
+
 CREATE TABLE public.courses (
     course_id        INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
     track            TEXT    NOT NULL,   -- computer_literacy | language_literacy | financial_literacy
@@ -256,12 +272,12 @@ CREATE TABLE public.courses (
     title            TEXT    NOT NULL,
     description      TEXT,
     youtube_video_id TEXT    NOT NULL,
-    -- Per-course teaching profile for the AI teacher. All nullable: with these
-    -- NULL the teacher falls back to its built-in default persona, i.e. exactly
-    -- how it behaved before. Editable by operators so the NGO can say how each
-    -- subject should be taught without a code change.
-    teaching_persona TEXT,             -- who the teacher should be for this course
-    teaching_notes   TEXT,             -- how to teach THIS subject; what the learner may not know yet
+    -- OVERRIDES of the track's teaching profile (see course_tracks above).
+    -- NULL = inherit, which is the normal case: how you teach is a property of
+    -- the subject, so a course added later is coached correctly for free. Only
+    -- set these when one specific lesson needs something different.
+    teaching_persona TEXT,
+    teaching_notes   TEXT,
     skills_taught    TEXT[],           -- what a learner can do after finishing
     prerequisites    TEXT[],           -- what they should already be able to do
     created_at       TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),

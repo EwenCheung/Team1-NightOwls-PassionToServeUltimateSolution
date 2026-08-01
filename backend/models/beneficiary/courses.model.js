@@ -108,16 +108,26 @@ export const markComplete = async (beneficiaryId, courseId) => {
   return { ok: true, courseId: Number(courseId) };
 };
 
-// How this specific course should be taught, for the AI teacher.
+// How this course should be taught, for the AI teacher.
 //
-// Returns null rather than throwing when the course is missing: a chat request
-// with a stale course id should still get an answer from the transcript, just
-// without course-specific coaching. The teacher is not the place to enforce
-// that a course exists.
+// The profile normally lives on the TRACK — how you teach is a property of the
+// subject, not of the individual video — so a course added tomorrow inherits
+// its track's coaching without anyone re-entering it. A value on the course row
+// is an override for the rare lesson that needs something different, which is
+// why COALESCE puts the course first.
+//
+// LEFT JOIN, not INNER: a course whose track has no row yet should still get an
+// answer, just an uncoached one. Returns null rather than throwing for a missing
+// course too — a chat with a stale id should still be answered from the
+// transcript. The teacher is not the place to enforce that a course exists.
 export const getTeachingProfile = async (courseId) => {
   const rows = await sql`
-    SELECT course_id, title, track, teaching_persona, teaching_notes
-    FROM courses WHERE course_id = ${courseId};
+    SELECT c.course_id, c.title, c.track,
+           COALESCE(c.teaching_persona, t.teaching_persona) AS teaching_persona,
+           COALESCE(c.teaching_notes,   t.teaching_notes)   AS teaching_notes
+    FROM courses c
+    LEFT JOIN course_tracks t ON t.track = c.track
+    WHERE c.course_id = ${courseId};
   `;
   return rows[0] ?? null;
 };

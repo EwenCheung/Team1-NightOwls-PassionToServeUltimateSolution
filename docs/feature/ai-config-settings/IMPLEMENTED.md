@@ -17,7 +17,7 @@ Operator → avatar menu → **AI Settings**. Two tabs:
 | Tab | Route | What it controls |
 | --- | --- | --- |
 | **How the AI writes** | `/operatoraisettings` | Org description, house rules, tone, plain language |
-| **How the AI teaches** | `/operatoraiteaching` | Per-course teaching persona and subject notes |
+| **How the AI teaches** | `/operatoraiteaching` | Teaching persona and subject notes, per subject (track) |
 
 ## The four writing settings
 
@@ -62,7 +62,7 @@ sequenceDiagram
 
     B->>N: POST /beneficiary/ai-teacher/chat<br/>{ transcript, history, message, courseId }
     N->>DB: SELECT ai_settings (30s cache)
-    N->>DB: SELECT teaching_persona, teaching_notes<br/>FROM courses WHERE course_id
+    N->>DB: COALESCE(course override, track default)<br/>courses LEFT JOIN course_tracks
     Note over N: best-effort — a failed lookup<br/>costs tailoring, never the answer
     N->>P: POST /chat<br/>+ orgContext, courseTitle,<br/>persona, teachingNotes<br/>(courseId stripped)
     P->>P: build_messages() composes<br/>persona → org → notes → transcript
@@ -78,7 +78,27 @@ pinning that.
 - *Computer literacy* → defines "file manager" and "double click", compares a folder to a paper folder
 - *Financial literacy* → uses Singapore dollars, frames saving around sending money home
 
-Neither behaviour is in any prompt file. Both come from `teaching_notes` rows an operator can edit.
+Neither behaviour is in any prompt file. Both come from `teaching_notes` an operator can edit.
+
+### The profile lives on the TRACK, not the course
+
+This is the part to understand before changing anything here. `course_tracks` holds the default; `courses.teaching_*`
+is an **override**, and `NULL` means inherit:
+
+```sql
+COALESCE(c.teaching_persona, t.teaching_persona)
+COALESCE(c.teaching_notes,   t.teaching_notes)
+```
+
+Because how you teach is a property of the *subject*, not the individual video. A first version stored it per course and
+failed the obvious question — what happens when staff add a sixth computer lesson? It would have arrived with no notes
+and fallen back to the generic teacher, and staff would re-enter the same coaching forever. Now a new course in an
+existing track is correctly taught with **zero work from anyone**. Verified by inserting one and checking.
+
+Clearing a course override is how you return it to inheriting — there is deliberately no separate "reset" action to
+drift out of step with that. Note in the UI that a course's edit box seeds from its **own** override only, never the
+inherited value: seeding it with inherited text would make the first save silently copy the subject default onto every
+lesson, destroying the inheritance.
 
 ## Decisions worth knowing before you change this
 
