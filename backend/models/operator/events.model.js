@@ -131,6 +131,40 @@ export const updateEvent = async (operatorID, event_id, eventData, file) => {
   return response;
 };
 
+export const publishEvent = async (operatorID, event_id) => {
+  const event = await getEventByID(event_id);
+  if (!event || event.length === 0) {
+    throw new HttpError(404, "No such event");
+  }
+  if (event[0].operator_id !== operatorID) {
+    throw new HttpError(403, "Not your event");
+  }
+
+  const response = await sql`
+        UPDATE events
+        SET is_published = true, published_at = NOW(), updated_at = NOW()
+        WHERE event_id = ${event_id}
+        RETURNING *;`;
+  return response;
+};
+
+export const unpublishEvent = async (operatorID, event_id) => {
+  const event = await getEventByID(event_id);
+  if (!event || event.length === 0) {
+    throw new HttpError(404, "No such event");
+  }
+  if (event[0].operator_id !== operatorID) {
+    throw new HttpError(403, "Not your event");
+  }
+
+  const response = await sql`
+        UPDATE events
+        SET is_published = false, published_at = NULL, updated_at = NOW()
+        WHERE event_id = ${event_id}
+        RETURNING *;`;
+  return response;
+};
+
 export const deleteEvent = async (event_id, operatorID) => {
   const event = await getEventByID(event_id);
   if (!event || event.length === 0) {

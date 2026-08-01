@@ -33,7 +33,11 @@
     </div>
 
     <div class="max-w-7xl mx-auto px-4 md:px-8 pt-8 pb-4">
-        <div v-if="!store.selectedEvent" class="text-center text-gray-500 mt-10">
+        <div v-if="loadingEvents" class="text-center text-gray-500 mt-10">
+            <LoadingScreen />
+        </div>
+
+        <div v-else-if="!store.selectedEvent" class="text-center text-gray-500 mt-10">
             You have no events created
         </div>
 
@@ -43,6 +47,23 @@
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-10 mb-3">
                 <ClubSelectEvent @update:selected="store.setEvent($event)" />
                 <div class="flex flex-col sm:flex-row gap-2 sm:gap-3 w-full sm:w-auto">
+                  <button v-if="!store.selectedEvent?.is_published"
+                    @click="publishEvent"
+                    :disabled="publishing"
+                    class="px-4 py-2 rounded-lg flex items-center justify-center gap-2 transition
+                           bg-purple-600 text-white hover:bg-purple-700 disabled:opacity-60 disabled:cursor-not-allowed">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    </svg>
+                    <span class="whitespace-nowrap">{{ publishing ? 'Publishing…' : 'Publish' }}</span>
+                  </button>
+                  <button v-else
+                    @click="unpublishEvent"
+                    :disabled="publishing"
+                    class="px-3 py-1.5 rounded-lg flex items-center justify-center gap-1.5 text-sm transition
+                           bg-white border border-gray-300 text-gray-500 hover:bg-gray-50 disabled:opacity-60 disabled:cursor-not-allowed">
+                    <span class="whitespace-nowrap">{{ publishing ? 'Unpublishing…' : 'Unpublish' }}</span>
+                  </button>
                   <button @click="openEditForm"
                     :disabled="hasEventStarted"
                     :class="[
@@ -215,6 +236,8 @@
   const showEditFormModal = ref(false)
   const showConfirmModal = ref(false)
   const showDeleteEventModal = ref(false)
+  const publishing = ref(false)
+  const loadingEvents = ref(true)
   const beneficiaryToDelete = ref(null)
   const queuedMessage = ref('')
   const queuedEventId = ref(null)
@@ -262,6 +285,7 @@
         store.setEvent(store.allEvents[0]);
       }
     } catch (e) { console.error('Error initializing OperatorEvents:', e); }
+    finally { loadingEvents.value = false; }
   })
 
   let suppressWatcher = false;
@@ -316,6 +340,38 @@
       console.error('Error deleting event:', e);
       showDeleteEventModal.value = false;
       showError('Failed to delete event. Please try again.');
+    }
+  }
+
+  async function publishEvent() {
+    const eventId = store.selectedEvent?.event_id;
+    if (!eventId || publishing.value) return;
+    publishing.value = true;
+    try {
+      await apiClient.patch(`/operator/events/${eventId}/publish`);
+      store.setEvent({ ...store.selectedEvent, is_published: true });
+      showSuccess('Event published — beneficiaries can now sign up.');
+    } catch (e) {
+      console.error('Error publishing event:', e);
+      showError('Failed to publish event. Please try again.');
+    } finally {
+      publishing.value = false;
+    }
+  }
+
+  async function unpublishEvent() {
+    const eventId = store.selectedEvent?.event_id;
+    if (!eventId || publishing.value) return;
+    publishing.value = true;
+    try {
+      await apiClient.patch(`/operator/events/${eventId}/unpublish`);
+      store.setEvent({ ...store.selectedEvent, is_published: false });
+      showSuccess('Event moved back to recruiting — no longer visible to beneficiaries.');
+    } catch (e) {
+      console.error('Error unpublishing event:', e);
+      showError('Failed to unpublish event. Please try again.');
+    } finally {
+      publishing.value = false;
     }
   }
 

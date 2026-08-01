@@ -229,7 +229,7 @@
                     <div class="flex justify-end">
                       <InteractiveHoverButton
                         type="submit"
-                        :text="processing ? (isNew ? 'Publishing…' : 'Saving…') : (isNew ? 'Publish' : 'Save Edits')"
+                        :text="processing ? (isNew ? 'Creating…' : 'Saving…') : (isNew ? 'Create Event' : 'Save Edits')"
                         class="self-end disabled:opacity-50 disabled:cursor-not-allowed"
                         :disabled="processing"
                       />
@@ -240,6 +240,13 @@
             <!-- Preview -->
             <div class="bg-gray-50 rounded-xl p-4 overflow-y-auto max-h-[80vh] mt-4 md:mt-0">
                 <div class="bg-white rounded-2xl shadow p-6 max-w-md mx-auto">
+                    <span class="inline-flex items-center gap-2 text-xs font-medium text-neutral-700 mb-3">
+                        <span
+                            class="h-2.5 w-2.5 rounded-full transition-colors duration-700 ease-in-out"
+                            :class="previewIsPublished ? 'bg-green-500' : 'bg-amber-400'"
+                        ></span>
+                        {{ previewIsPublished ? 'Published' : 'Recruiting — not visible to beneficiaries yet' }}
+                    </span>
                     <div class="relative mb-4">
                         <div class="h-56 w-full bg-neutral-100 flex items-center justify-center text-neutral-400 rounded-lg overflow-hidden">
                             <img v-if="form.posterPreview" :src="form.posterPreview" alt="event poster" class="w-full h-full object-cover"/>
@@ -588,6 +595,8 @@ const formattedEndDate   = computed(() => formatDate(form.end_date))
 const formattedStartTime = computed(() => formatTime(form.start_time))
 const formattedEndTime   = computed(() => formatTime(form.end_time))
 
+const previewIsPublished = computed(() => !props.isNew && !!props.eventData?.is_published);
+
 const title_counter = computed(() => form.event_name.length);
 const location_counter = computed(() => form.location.length);
 
@@ -760,7 +769,7 @@ console.log('errors object:', errors);
     res = await apiClient.post('/operator/events/create', payload, {
         headers: { 'Content-Type': 'multipart/form-data' }
     });
-    message = 'Event published successfully!';
+    message = 'Event created — open for volunteer sign-ups now. Publish it from the event page once it\'s ready for beneficiaries.';
     eventId = res.data?.event_id || res.event_id;
     } else {
     eventId = props.eventData?.event_id;

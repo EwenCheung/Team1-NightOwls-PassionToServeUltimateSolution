@@ -23,7 +23,9 @@ const normalizeEvent = (e) => {
     languages_needed: e.languages_needed ?? [],
     interest_tags: e.interest_tags ?? [],
     signup_link: e.signup_link ?? null,
-    form_id: e.form_id ?? null
+    form_id: e.form_id ?? null,
+    is_published: e.is_published ?? false,
+    published_at: e.published_at ?? null
   };
 };
 
