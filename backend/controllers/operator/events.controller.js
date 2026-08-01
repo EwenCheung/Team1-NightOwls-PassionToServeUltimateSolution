@@ -1,7 +1,10 @@
+import OpenAI from "openai";
 import * as eventsModel from "../../models/operator/events.model.js";
 import { HttpError } from "../../helpers/HttpError.js";
 import { buildIcsFromEvents } from "../../helpers/exportIcs.js";
 import fs from "fs";
+
+const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 export const getEventByOperatorID = async (req, res) => {
   try {
@@ -151,6 +154,110 @@ export const getOperatorEventByEventID = async (req, res) => {
     } else {
       return res.status(500).json({ error: e.message });
     }
+  }
+};
+
+export const rewriteDescription = async (req, res) => {
+  const title = req.body?.title?.trim();
+  const description = req.body?.description?.trim();
+  const category = req.body?.category?.trim();
+  if (!description) {
+    return res.status(400).json({ error: "description is required" });
+  }
+  if (!process.env.OPENAI_API_KEY) {
+    return res.status(503).json({ error: "AI rewrite isn't configured (no OPENAI_API_KEY)" });
+  }
+
+  const prompt = `You are helping a nonprofit event organiser (Passion to Serve, running events for migrant workers in Singapore) turn a rough event description into a genuinely exciting one that makes people want to join.
+${title ? `\nEvent title: "${title}"` : ""}${category ? `\nCategory: ${category}` : ""}
+Rough description written by the organiser:
+"${description}"
+
+Many readers are migrant worker beneficiaries in Singapore — some are not fluent English speakers, so write in simple, warm, welcoming language. Avoid idioms and jargon. Where it's true and relevant, reassure that no experience is needed and mention if it's free — don't invent this if the rough description doesn't support it. Keep every concrete fact from the original (day, time, what it is, who it's for) — don't invent new facts.
+
+Sound genuinely excited, not corporate — like a friend enthusiastically inviting someone, not a brochure. Use energetic, encouraging language and exclamation marks where they feel natural. Make the reader feel welcomed and eager to come.
+
+Write it as three short flowing paragraphs (1-2 sentences each), covering in order: (1) what the event is and the hook that makes it exciting, (2) what the reader will personally gain from joining, (3) a warm, energetic invitation to come. Do NOT print labels like "Summary:" or "What You'll Gain:" — write it as natural prose, not a labeled list. Plain text only, no markdown, no bullets, no quotes around the output.`;
+
+  try {
+    const completion = await openai.chat.completions.create({
+      model: "gpt-4o-mini",
+      messages: [{ role: "user", content: prompt }],
+      temperature: 0.7,
+    });
+    const rewritten = completion.choices[0].message.content.trim();
+    return res.status(200).json({ description: rewritten });
+  } catch (e) {
+    console.error("Description rewrite error:", e);
+    return res.status(502).json({ error: "Failed to rewrite description" });
+  }
+};
+
+// Mirrors frontend/src/components/Modal/NewEventForm.vue's CATEGORY_OPTIONS
+// and frontend/src/constants/interests.js's ALL_INTEREST_TAGS — kept as a
+// plain list here since backend/frontend are separate packages and this is
+// only used to validate/prompt, not to render UI.
+const VALID_CATEGORIES = ["distribution", "wellness", "skill_enhancement"];
+const VALID_INTEREST_TAGS = [
+  "computer_literacy", "language_literacy", "financial_literacy",
+  "sports_fitness", "health_wellness", "social_activities", "arts_creativity",
+];
+
+export const autofillDetails = async (req, res) => {
+  const description = req.body?.description?.trim();
+  if (!description) {
+    return res.status(400).json({ error: "description is required" });
+  }
+  if (!process.env.OPENAI_API_KEY) {
+    return res.status(503).json({ error: "AI autofill isn't configured (no OPENAI_API_KEY)" });
+  }
+
+  const prompt = `A nonprofit event organiser (Passion to Serve, running events for migrant workers in Singapore) wrote this event description:
+
+"${description}"
+
+Based on it, suggest values for the event's other fields. Respond with ONLY raw JSON, no markdown, in this exact shape:
+{
+  "title": "<short event name, max 40 characters, no quotes>",
+  "subheader": "<short one-line tagline, max ~60 characters>",
+  "category": "<one of: distribution, wellness, skill_enhancement — or null if genuinely unclear>",
+  "interest_tags": [<0 or more of: computer_literacy, language_literacy, financial_literacy, sports_fitness, health_wellness, social_activities, arts_creativity>],
+  "skills_needed": [<0-4 short skill labels a VOLUNTEER helping run this specific event would need, e.g. "Teaching", "Translation", "First Aid", "Event Setup", "Patience with Beginners" — grounded in what this event actually involves, not generic filler>],
+  "languages_needed": [<0 or more specific languages, ONLY if the description clearly implies volunteers need to speak a particular language to help beneficiaries — leave empty if there's no such signal, don't guess>]
+}
+
+Category meanings: distribution = giving away pre-loved items; wellness = yoga/zumba/meditation/fitness sessions; skill_enhancement = teaching computer/language/financial literacy.
+Only include interest_tags that clearly match the description's actual content — an empty array is fine if nothing clearly matches.
+skills_needed and languages_needed describe what the VOLUNTEERS need (to help run/teach the event), not what beneficiaries will learn.`;
+
+  try {
+    const completion = await openai.chat.completions.create({
+      model: "gpt-4o-mini",
+      messages: [{ role: "user", content: prompt }],
+      temperature: 0.3,
+    });
+    const text = completion.choices[0].message.content.trim();
+    const jsonText = text.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
+    const parsed = JSON.parse(jsonText);
+
+    const cleanTagList = (arr, max) =>
+      Array.isArray(arr)
+        ? arr.filter((t) => typeof t === "string" && t.trim()).map((t) => t.trim().slice(0, 40)).slice(0, max)
+        : [];
+
+    return res.status(200).json({
+      title: typeof parsed.title === "string" ? parsed.title.trim().slice(0, 40) : "",
+      subheader: typeof parsed.subheader === "string" ? parsed.subheader.trim() : "",
+      category: VALID_CATEGORIES.includes(parsed.category) ? parsed.category : "",
+      interest_tags: Array.isArray(parsed.interest_tags)
+        ? parsed.interest_tags.filter((t) => VALID_INTEREST_TAGS.includes(t))
+        : [],
+      skills_needed: cleanTagList(parsed.skills_needed, 4),
+      languages_needed: cleanTagList(parsed.languages_needed, 4),
+    });
+  } catch (e) {
+    console.error("Autofill details error:", e);
+    return res.status(502).json({ error: "Failed to autofill details" });
   }
 };
 
