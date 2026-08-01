@@ -138,12 +138,12 @@ const relativeTime = computed(() => {
 })
 
 // badge color by status
-// Soft tinted labels, not solid saturated pills. A filled purple pill in a
-// card corner reads as a button — purple is the primary action colour
+// Soft tinted labels, not solid saturated pills. A filled brand-blue pill in
+// a card corner reads as a button — brand blue is the primary action colour
 // everywhere else in the app — but this is a passive type label and isn't
 // clickable. Tinted background + same-hue text is the conventional way to
-// signal "status", and it leaves solid purple free for the unread marker,
-// which IS meant to grab attention.
+// signal "status", and it leaves the solid brand fill free for the unread
+// marker, which IS meant to grab attention.
 const statusClasses = computed(() => {
   const map = {
     // main's tinted-pill shape is kept (it carries a text colour, not just a

@@ -127,7 +127,7 @@
             </div>
 
             <div class="mt-1 animate-fade-in">
-                <div class="mb-5 inline-flex gap-1 rounded-full border-2 border-line/10 bg-white/70 p-1 backdrop-blur-xl" role="tablist">
+                <div class="ps-tabstrip w-fit mb-5" role="tablist">
                     <button v-for="tab in peopleTabs" :key="tab.key" @click="activeTab = tab.key"
                         role="tab" :aria-selected="activeTab === tab.key"
                         class="ps-navpill"

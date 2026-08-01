@@ -186,6 +186,15 @@
         @apply bg-white text-ink;
         box-shadow: var(--shadow-pop-sm);
     }
+    /* Segmented tab strip. It scrolls inside itself rather than widening the
+       page: three pills exceed 320px, and a page that scrolls sideways is
+       worse than a control that does. */
+    .ps-tabstrip {
+        @apply flex max-w-full gap-1 overflow-x-auto rounded-full border-2 border-line/10 bg-white/70 p-1 backdrop-blur-xl;
+        scrollbar-width: none;
+    }
+    .ps-tabstrip::-webkit-scrollbar { display: none; }
+    .ps-tabstrip > * { flex: 0 0 auto; }
 
     /* --- Forms ------------------------------------------------------------ */
     .ps-input {

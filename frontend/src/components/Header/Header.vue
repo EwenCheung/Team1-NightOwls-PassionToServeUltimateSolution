@@ -50,7 +50,7 @@
       </nav>
 
       <!-- Right actions -->
-      <div class="ml-auto flex items-center gap-2">
+      <div class="ml-auto flex min-w-0 items-center gap-2">
         <!-- Language switcher.
              Shown to beneficiaries, and to anyone not yet logged in.
              The logged-out case matters: a beneficiary who doesn't read
@@ -60,11 +60,14 @@
              Operators and volunteers are staff/local volunteers, so once
              they're signed in the switcher is hidden to keep their
              header uncluttered. -->
-        <div v-if="role === 'beneficiary' || !role" class="relative">
+        <!-- Capped width: the select sizes itself to its widest option, and a
+             long endonym (e.g. বাংলা spelled out) pushed the whole bar past
+             320px. It truncates instead; the full name stays in the dropdown. -->
+        <div v-if="role === 'beneficiary' || !role" class="relative min-w-0">
           <select
             :value="locale"
             @change="onLocaleChange"
-            class="ps-input min-h-11 w-auto appearance-none rounded-full border-line/20 bg-white/80 pl-9 pr-8 text-sm font-semibold"
+            class="ps-input min-h-11 w-auto max-w-[7.5rem] appearance-none truncate rounded-full border-line/20 bg-white/80 pl-9 pr-8 text-sm font-semibold sm:max-w-none"
             :aria-label="$t('nav.language')"
           >
             <option v-for="(name, code) in SUPPORTED_LANGUAGES" :key="code" :value="code">{{ name }}</option>

@@ -21,7 +21,7 @@
     </div>
     <!-- tabs. "Following" was removed alongside the follow button — with a
          single organisation posting events it would always match All. -->
-    <nav class="mx-auto flex max-w-7xl gap-1 rounded-full border-2 border-line/10 bg-white/70 p-1 px-1 backdrop-blur-xl md:px-1 w-fit ml-4 md:ml-8 mb-6" role="tablist">
+    <nav class="ps-tabstrip w-fit mx-auto ml-4 md:ml-8 mb-6" role="tablist">
       <button class="ps-navpill" :class="tab==='all' ? 'ps-navpill-active' : ''"
         :aria-selected="tab==='all'" role="tab" @click="tab='all'">
         <span v-if="tab==='all'" class="h-2 w-2 rounded-full bg-teal-deep" aria-hidden="true"></span>All

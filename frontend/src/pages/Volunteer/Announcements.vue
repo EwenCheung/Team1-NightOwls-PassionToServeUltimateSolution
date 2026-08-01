@@ -19,7 +19,7 @@
     />
 
     <!-- Tabs -->
-    <nav class="mb-6 inline-flex gap-1 rounded-full border-2 border-line/10 bg-white/70 p-1 backdrop-blur-xl" role="tablist">
+    <nav class="ps-tabstrip w-fit mb-6" role="tablist">
       <button
         v-for="tb in tabs"
         :key="tb.key"
@@ -139,7 +139,7 @@ function prettyType(t) {
 }
 
 // Soft tinted tags, not filled pills — these are passive labels, and a
-// solid purple pill reads as a button (purple is the action colour).
+// solid brand-blue pill reads as a button (blue is the action colour).
 function typeClasses(type) {
   const map = {
     Cancelled:   'bg-coral/10 text-coral-deep ring-1 ring-coral/40',

@@ -33,7 +33,7 @@
             />
             <button
               type="button"
-              class="px-3 py-2 text-sm rounded-md border border-line/20 hover:bg-canvas"
+              class="ps-btn ps-btn-ghost"
               @click="fileInput?.click()"
             >
               Choose image

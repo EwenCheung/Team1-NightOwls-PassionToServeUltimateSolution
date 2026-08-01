@@ -22,14 +22,14 @@
 
               <form class="space-y-4">
                 <div>
-                  <label class="block text-sm font-medium text-ink-soft mb-1">Name</label>
+                  <label class="ps-label">Name</label>
                   <div class="w-full rounded-lg border border-line/15 bg-canvas px-3 py-2 text-sm text-ink-soft">
                     {{ displayName }}
                   </div>
                 </div>
 
                 <div>
-                  <label for="phone" class="block text-sm font-medium text-ink-soft mb-1">
+                  <label for="phone" class="ps-label">
                     Phone Number
                   </label>
                   <input
@@ -43,7 +43,7 @@
                 </div>
 
                 <div>
-                  <label for="picture" class="block text-sm font-medium text-ink-soft mb-1">
+                  <label for="picture" class="ps-label">
                     Profile Photo <span class="text-ink-soft font-normal">(optional)</span>
                   </label>
                   <input
@@ -51,7 +51,9 @@
                     accept="image/*"
                     id="picture"
                     @change="onPictureChange"
-                    class="w-full text-sm text-ink-soft file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-brand-tint file:text-brand-deep hover:file:bg-brand-tint"
+                    class="block w-full max-w-full text-sm text-ink-soft
+                           file:mr-3 file:min-h-10 file:cursor-pointer file:rounded-full file:border-2
+                           file:border-line file:bg-lime file:px-4 file:text-sm file:font-bold file:text-ink"
                   />
                 </div>
               </form>
@@ -95,7 +97,7 @@
               <div class="font-bold text-3xl mb-4 text-center text-brand">Your goals</div>
 
               <div class="mb-5">
-                <label for="learning_goal" class="block text-sm font-medium text-ink-soft mb-1">
+                <label for="learning_goal" class="ps-label">
                   What do you want to learn?
                 </label>
                 <textarea
@@ -109,7 +111,7 @@
               </div>
 
               <div v-if="selectedInterests.length">
-                <p class="block text-sm font-medium text-ink-soft mb-1">
+                <p class="ps-label">
                   What do you already know? <span class="text-ink-soft font-normal">(optional)</span>
                 </p>
                 <div class="space-y-3">

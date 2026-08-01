@@ -3,7 +3,7 @@
        single nav entry. Each tab is just a route link, so the underlying
        pages keep their own data loading and state — no component surgery
        needed to merge two pages into one nav item. -->
-  <nav class="mb-6 inline-flex gap-1 rounded-full border-2 border-line/10 bg-white/70 p-1 backdrop-blur-xl" role="tablist">
+  <nav class="ps-tabstrip w-fit mb-6" role="tablist">
     <RouterLink
       v-for="tab in tabs"
       :key="tab.href"
