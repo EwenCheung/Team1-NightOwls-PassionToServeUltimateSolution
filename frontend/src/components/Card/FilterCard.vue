@@ -8,7 +8,7 @@
           <input
             v-model="local.query"
             type="text"
-            placeholder="Search events..."
+            :placeholder="t('filters.searchEvents')"
             class="w-full rounded-lg border px-10 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 hover:border-purple-400 align-items-center transition-shadow duration-200"
           />
           <!-- magnifier -->
@@ -40,7 +40,7 @@
           aria-controls="mobile-filters-panel"
         >
           <span class="inline-flex items-center gap-2">
-            Filters
+            {{ t('filters.filters') }}
             <span v-if="activeFilterCount > 0" class="text-xs rounded-full bg-purple-600 text-white px-2 py-0.5">
               {{ activeFilterCount }}
             </span>
@@ -63,7 +63,7 @@
     >
       <!-- CBD filter -->
       <div v-if="showTags" class="mt-2">
-        <p class="text-sm text-gray-700 mb-2">Filter by Interests:</p>
+        <p class="text-sm text-gray-700 mb-2">{{ t('filters.filterByInterests') }}</p>
 
         <!-- mobile dropdown -->
         <div class="relative" ref="mobileDropdownRef">
@@ -93,17 +93,17 @@
           >
             <div class="max-h-64 overflow-auto p-2">
               <label
-                v-for="t in normalizedTags"
-                :key="t.value"
+                v-for="tag in normalizedTags"
+                :key="tag.value"
                 class="flex items-center gap-2 px-2 py-2 rounded hover:bg-gray-50 cursor-pointer"
               >
                 <input
                   type="checkbox"
                   class="h-4 w-4 rounded border-gray-300"
-                  :checked="mobileTempTags.has(t.value)"
-                  @change="toggleTempTag(t.value)"
+                  :checked="mobileTempTags.has(tag.value)"
+                  @change="toggleTempTag(tag.value)"
                 />
-                <span class="text-sm text-gray-800">{{ t.label }}</span>
+                <span class="text-sm text-gray-800">{{ tag.label }}</span>
               </label>
             </div>
 
@@ -112,20 +112,20 @@
                 class="text-sm text-gray-700 px-3 py-1 rounded hover:bg-white border"
                 @click="clearTempTags"
               >
-                Clear
+                {{ t('filters.clear') }}
               </button>
               <div class="flex gap-2">
                 <button
                   class="text-sm px-3 py-1 rounded border hover:bg-white"
                   @click="closeMobileDropdown"
                 >
-                  Cancel
+                  {{ t('filters.cancel') }}
                 </button>
                 <button
                   class="text-sm px-3 py-1 rounded bg-purple-600 text-white hover:bg-purple-700"
                   @click="applyTempTags"
                 >
-                  Apply
+                  {{ t('filters.apply') }}
                 </button>
               </div>
             </div>
@@ -137,7 +137,7 @@
       <div class="mt-4 grid grid-cols-1 gap-3">
         <div v-if="showDates" class="grid grid-cols-2 gap-3">
           <label class="block">
-            <span class="block text-sm text-gray-700 mb-1">Start Date:</span>
+            <span class="block text-sm text-gray-700 mb-1">{{ t('filters.startDate') }}</span>
             <input
               v-model="local.startDate"
               type="date"
@@ -147,7 +147,7 @@
           </label>
 
           <label class="block">
-            <span class="block text-sm text-gray-700 mb-1">End Date:</span>
+            <span class="block text-sm text-gray-700 mb-1">{{ t('filters.endDate') }}</span>
             <input
               v-model="local.endDate"
               type="date"
@@ -158,19 +158,19 @@
 
         <label v-if="showFollowed" class="flex items-center gap-2">
           <input v-model="local.followedOnly" type="checkbox" class="h-4 w-4 rounded border-gray-300" />
-          <span class="text-gray-800">Organisers you follow</span>
+          <span class="text-gray-800">{{ t('filters.followedOrganisers') }}</span>
         </label>
 
         <label v-if="showStatusDropdown" class="block">
-          <span class="block text-sm text-gray-700 mb-1">Status:</span>
+          <span class="block text-sm text-gray-700 mb-1">{{ t('filters.status') }}</span>
           <select
             v-model="local.status" @change="maybeEmit()"
             class="w-full rounded-lg border px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 cursor-pointer transition-shadow duration-200"
           >
-            <option value="All">All</option>
-            <option value="Ongoing">Ongoing</option>
-            <option value="Upcoming">Upcoming</option>
-            <option value="Past">Past</option>
+            <option value="All">{{ t('filters.statusAll') }}</option>
+            <option value="Ongoing">{{ t('filters.statusOngoing') }}</option>
+            <option value="Upcoming">{{ t('filters.statusUpcoming') }}</option>
+            <option value="Past">{{ t('filters.statusPast') }}</option>
           </select>
         </label>
 
@@ -181,7 +181,7 @@
             @click="resetAll"
             title="Clear all filters"
           >
-            Reset
+            {{ t('filters.reset') }}
           </button>
           <button
             type="button"
@@ -196,14 +196,14 @@
 
     <!-- ===== Desktop / tablet filters (visible ≥ sm) ===== -->
     <div v-if="showTags" class="mt-4 hidden sm:block">
-      <p class="text-sm text-gray-700 mb-2">Filter by Interests:</p>
+      <p class="text-sm text-gray-700 mb-2">{{ t('filters.filterByInterests') }}</p>
       <div class="flex flex-wrap gap-2">
         <CBD
-          v-for="t in normalizedTags"
-          :key="t.value"
-          :label="t.label"
-          :active="local.tags.has(t.value)"
-          @click="toggleTag(t.value)"
+          v-for="tag in normalizedTags"
+          :key="tag.value"
+          :label="tag.label"
+          :active="local.tags.has(tag.value)"
+          @click="toggleTag(tag.value)"
         />
       </div>
     </div>
@@ -211,7 +211,7 @@
     <div class="mt-4 hidden sm:grid sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto] gap-3 items-end">
       <div v-if="showDates" class="grid grid-cols-2 gap-3">
         <label class="block">
-          <span class="block text-sm text-gray-700 mb-1">Start Date:</span>
+          <span class="block text-sm text-gray-700 mb-1">{{ t('filters.startDate') }}</span>
           <input
             v-model="local.startDate"
             type="date"
@@ -221,7 +221,7 @@
         </label>
 
         <label class="block">
-          <span class="block text-sm text-gray-700 mb-1">End Date:</span>
+          <span class="block text-sm text-gray-700 mb-1">{{ t('filters.endDate') }}</span>
           <input
             v-model="local.endDate"
             type="date"
@@ -233,20 +233,20 @@
 
       <label v-if="showFollowed" class="flex items-center gap-2 sm:col-span-1 lg:col-span-1 mb-2">
         <input v-model="local.followedOnly" type="checkbox" class="h-4 w-4 rounded border-gray-300" />
-        <span class="text-gray-800">Organisers you follow</span>
+        <span class="text-gray-800">{{ t('filters.followedOrganisers') }}</span>
       </label>
 
       <label v-if="showStatusDropdown" class="block">
         <div class="relative">
-          <span class="block text-sm text-gray-700 mb-1">Status:</span>
+          <span class="block text-sm text-gray-700 mb-1">{{ t('filters.status') }}</span>
           <select
             v-model="local.status" @change="maybeEmit()"
             class="w-full rounded-lg border px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-shadow duration-200 appearance-none"
           >
-            <option value="All">All</option>
-            <option value="Ongoing">Ongoing</option>
-            <option value="Upcoming">Upcoming</option>
-            <option value="Past">Past</option>
+            <option value="All">{{ t('filters.statusAll') }}</option>
+            <option value="Ongoing">{{ t('filters.statusOngoing') }}</option>
+            <option value="Upcoming">{{ t('filters.statusUpcoming') }}</option>
+            <option value="Past">{{ t('filters.statusPast') }}</option>
           </select>
           <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 pt-6">
             <svg class="h-5 w-5 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
@@ -263,7 +263,7 @@
           @click="resetAll"
           title="Clear all filters"
         >
-          Reset
+          {{ t('filters.reset') }}
         </button>
       </div>
     </div>
@@ -272,6 +272,9 @@
 
 <script setup>
 import { reactive, watch, onMounted, computed, ref, onBeforeUnmount } from 'vue'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import CBD from '@/components/Button/CBD.vue'
 import AddNewEvent from '../Button/AddNewEvent.vue'
 
@@ -330,7 +333,7 @@ const selectedSummary = computed(() => {
   const arr = [...local.tags]
   if (arr.length === 0) return 'All'
   if (arr.length === 1) {
-    return normalizedTags.value.find((t) => t.value === arr[0])?.label ?? arr[0]
+    return normalizedTags.value.find((tag) => tag.value === arr[0])?.label ?? arr[0]
   }
   return `${arr.length} selected`
 })
