@@ -81,6 +81,11 @@
           </svg>
         </div>
 
+        <!-- Right-hand slot for pages that put their own control where the
+             account menu normally sits — the landing page uses it for staff
+             sign-in, which shouldn't share the row of public login buttons. -->
+        <slot name="actions" />
+
         <!-- Account control: lime, carries both the person and their role. -->
         <div v-if="showProfile" class="relative hidden md:block" ref="profileWrap">
           <button
