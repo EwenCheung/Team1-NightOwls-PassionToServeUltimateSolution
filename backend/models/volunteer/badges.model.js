@@ -34,13 +34,17 @@ function allWeeksBetween(startDate, endDate) {
 }
 
 // Finds the longest consecutive run in sortedWeeks that are present in weekSet.
-function longestConsecutiveRun(sortedWeeks, weekSet) {
+// noShowWeekSet weeks are treated as neutral — they don't count toward the streak
+// but don't break it either (streak freeze).
+function longestConsecutiveRun(sortedWeeks, weekSet, noShowWeekSet = new Set()) {
   let best = 0;
   let current = 0;
   for (const w of sortedWeeks) {
     if (weekSet.has(w)) {
       current++;
       if (current > best) best = current;
+    } else if (noShowWeekSet.has(w)) {
+      // frozen week: neutral, skip without resetting
     } else {
       current = 0;
     }
@@ -49,9 +53,9 @@ function longestConsecutiveRun(sortedWeeks, weekSet) {
 }
 
 // Computes current streak counting backwards from the most recent completed week.
-// The current ISO week is skipped if the volunteer hasn't volunteered yet this week
-// — it's still in progress and shouldn't break the streak.
-function currentStreak(sortedAllWeeks, weekSet) {
+// The current ISO week is skipped if no activity yet — it's still in progress.
+// No-show weeks are frozen: skipped without breaking the streak.
+function currentStreak(sortedAllWeeks, weekSet, noShowWeekSet = new Set()) {
   const currentWeek = isoYearWeek(new Date());
   let count = 0;
   for (let i = sortedAllWeeks.length - 1; i >= 0; i--) {
@@ -60,6 +64,8 @@ function currentStreak(sortedAllWeeks, weekSet) {
     if (w === currentWeek && !weekSet.has(w)) continue; // week in progress, don't break
     if (weekSet.has(w)) {
       count++;
+    } else if (noShowWeekSet.has(w)) {
+      continue; // frozen week, skip without breaking
     } else {
       break;
     }
@@ -87,6 +93,7 @@ export async function getBadges(volunteer_id) {
     volunteerRow,
     completedShifts,
     certs,
+    noShowRows,
   ] = await Promise.all([
     sql`SELECT * FROM badge_definitions ORDER BY group_name, sort_order`,
 
@@ -107,6 +114,20 @@ export async function getBadges(volunteer_id) {
     `,
 
     sql`SELECT hours FROM certificates WHERE volunteer_id = ${volunteer_id}`,
+
+    // No-shows: completed assignment but no certificate issued (operator gave 0 hours)
+    sql`
+      SELECT e.start_ts AS event_date
+      FROM volunteer_assignments va
+      JOIN events e ON e.event_id = va.event_id
+      LEFT JOIN certificates c
+        ON c.volunteer_id = va.volunteer_id AND c.event_id = va.event_id
+      WHERE va.volunteer_id = ${volunteer_id}
+        AND va.status = 'completed'
+        AND e.end_ts < NOW()
+        AND c.certificate_id IS NULL
+      ORDER BY e.start_ts ASC
+    `,
   ]);
 
   const earnedMap = new Map(alreadyEarned.map(r => [r.badge_key, r.earned_at]));
@@ -125,9 +146,11 @@ export async function getBadges(volunteer_id) {
   }
 
   const weekSet = buildWeekSet(completedShifts);
+  const noShowWeekSet = buildWeekSet(noShowRows);
+  const noShowCount = noShowRows.length;
   const sortedAllWeeks = allWeeksBetween(joinedAt, now);
-  const currentStreakWeeks = currentStreak(sortedAllWeeks, weekSet);
-  const personalBestWeeks = longestConsecutiveRun(sortedAllWeeks, weekSet);
+  const currentStreakWeeks = currentStreak(sortedAllWeeks, weekSet, noShowWeekSet);
+  const personalBestWeeks = longestConsecutiveRun(sortedAllWeeks, weekSet, noShowWeekSet);
 
   const monthsSinceJoined = (now - joinedAt) / (1000 * 60 * 60 * 24 * 30.44);
 
@@ -245,12 +268,17 @@ export async function getBadges(volunteer_id) {
     return entry;
   });
 
+  const attendanceRate = completedShifts.length > 0
+    ? Math.round(((completedShifts.length - noShowCount) / completedShifts.length) * 100)
+    : null;
+
   return {
     badges,
     streak: {
-      current_weeks:      currentStreakWeeks,
+      current_weeks:       currentStreakWeeks,
       personal_best_weeks: personalBestWeeks,
     },
+    attendance_rate: attendanceRate,
     next_hour_milestone: nextThreshold
       ? { target: nextThreshold, current: Math.floor(totalHours) }
       : null,

@@ -17,7 +17,7 @@
           <!-- Left: summary -->
           <div class="flex-1">
             <h2 class="text-lg font-semibold text-gray-800 mb-3">Your volunteering summary</h2>
-            <div class="grid grid-cols-2 gap-4">
+            <div class="grid grid-cols-3 gap-4">
               <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5 text-center">
                 <p class="text-4xl font-bold text-purple-700">{{ summary.total_hours ?? 0 }}</p>
                 <p class="text-sm text-gray-500 mt-1">Total Hours</p>
@@ -25,6 +25,12 @@
               <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5 text-center">
                 <p class="text-4xl font-bold text-purple-700">{{ summary.total_shifts ?? 0 }}</p>
                 <p class="text-sm text-gray-500 mt-1">Completed Shifts</p>
+              </div>
+              <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5 text-center">
+                <p class="text-4xl font-bold" :class="attendanceRateColor">
+                  {{ attendanceRate !== null ? `${attendanceRate}%` : '—' }}
+                </p>
+                <p class="text-sm text-gray-500 mt-1">Attendance Rate</p>
               </div>
             </div>
 
@@ -181,8 +187,72 @@
           </div>
         </div>
 
+        <!-- ── REWARDS / VOUCHERS ──────────────────────────────────────── -->
+        <div class="mb-8">
+          <h2 class="font-semibold text-gray-700 mb-1">Rewards</h2>
+          <p class="text-xs text-gray-400 mb-4">Earn badges to unlock vouchers from our partners.</p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div
+              v-for="voucher in voucherList"
+              :key="voucher.badge_key"
+              class="rounded-xl border overflow-hidden flex flex-col transition-all"
+              :class="voucher.earned
+                ? 'bg-white border-purple-100 shadow-sm'
+                : 'bg-gray-50 border-gray-100'"
+            >
+              <!-- Brand logo banner -->
+              <div
+                class="h-24 flex items-center justify-center p-4"
+                :class="voucher.earned ? 'bg-gray-50' : 'bg-gray-100'"
+              >
+                <img
+                  :src="voucher.logo"
+                  :alt="voucher.partner"
+                  class="max-h-full max-w-full object-contain transition-all"
+                  :class="voucher.earned ? '' : 'grayscale opacity-40'"
+                />
+              </div>
+
+              <div class="flex-1 p-4">
+                <p
+                  class="text-xs font-bold uppercase tracking-wide mb-0.5"
+                  :class="voucher.earned ? 'text-purple-600' : 'text-gray-400'"
+                >{{ voucher.partner }}</p>
+                <p
+                  class="text-sm font-semibold leading-snug"
+                  :class="voucher.earned ? 'text-gray-800' : 'text-gray-400'"
+                >{{ voucher.reward }}</p>
+
+                <!-- Earned: redemption code -->
+                <template v-if="voucher.earned">
+                  <div class="mt-2 flex items-center gap-2">
+                    <code class="text-xs bg-purple-50 border border-purple-100 text-purple-700 px-2 py-0.5 rounded font-mono tracking-wider">{{ voucher.code }}</code>
+                    <button
+                      @click="copyCode(voucher.code, voucher.badge_key)"
+                      class="text-xs text-purple-500 hover:text-purple-700 font-medium"
+                    >{{ copiedKey === voucher.badge_key ? 'Copied!' : 'Copy' }}</button>
+                  </div>
+                </template>
+
+                <!-- Locked: which badge unlocks it -->
+                <template v-else>
+                  <p class="mt-1 text-xs text-gray-400">
+                    Earn <span class="font-semibold">{{ voucher.unlock_label }}</span> to unlock
+                  </p>
+                </template>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- Session list -->
-        <h2 class="font-semibold text-gray-700 mb-3">Volunteer Sessions</h2>
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-semibold text-gray-700">Volunteer Sessions</h2>
+          <p v-if="certificates.length > 0" class="text-xs text-gray-400">
+            {{ certificates.length }} sessions total
+          </p>
+        </div>
 
         <div v-if="certificates.length === 0" class="text-center py-12 text-gray-400 text-sm">
           No sessions yet. Complete a shift to see your history here.
@@ -190,7 +260,7 @@
 
         <div v-else class="space-y-3">
           <div
-            v-for="cert in certificates"
+            v-for="cert in pagedCertificates"
             :key="cert.certificate_id"
             class="bg-white rounded-xl border border-gray-100 shadow-sm p-4 flex items-start gap-4"
           >
@@ -214,6 +284,33 @@
               <p class="text-base font-bold text-purple-700 leading-none">{{ cert.hours }}</p>
               <p class="text-xs text-purple-500 mt-0.5">hrs</p>
             </div>
+          </div>
+
+          <!-- Pagination -->
+          <div v-if="totalPages > 1" class="flex items-center justify-between pt-2">
+            <button
+              @click="sessionPage--"
+              :disabled="sessionPage === 1"
+              class="flex items-center gap-1 px-3 py-1.5 text-sm rounded-lg border transition-colors"
+              :class="sessionPage === 1 ? 'border-gray-100 text-gray-300 cursor-not-allowed' : 'border-gray-200 text-gray-600 hover:bg-gray-50'"
+            >
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+              </svg>
+              Previous
+            </button>
+            <span class="text-xs text-gray-400">Page {{ sessionPage }} of {{ totalPages }}</span>
+            <button
+              @click="sessionPage++"
+              :disabled="sessionPage === totalPages"
+              class="flex items-center gap-1 px-3 py-1.5 text-sm rounded-lg border transition-colors"
+              :class="sessionPage === totalPages ? 'border-gray-100 text-gray-300 cursor-not-allowed' : 'border-gray-200 text-gray-600 hover:bg-gray-50'"
+            >
+              Next
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
           </div>
         </div>
       </template>
@@ -253,6 +350,9 @@ import Header from '@/components/Header/Header.vue'
 import VolunteerCertificate from '@/components/Volunteer/VolunteerCertificate.vue'
 import VolunteerServiceRecord from '@/components/Volunteer/VolunteerServiceRecord.vue'
 import { apiClient } from '@/utils/api'
+import yakunLogo from '@/assets/yakun.png'
+import ntucLogo  from '@/assets/ntuc.jpg'
+import grabLogo  from '@/assets/grab.png'
 
 const certificates    = ref([])
 const summary         = ref({})
@@ -260,13 +360,67 @@ const volunteerName   = ref('')
 const loading         = ref(true)
 const error           = ref('')
 
-const badges          = ref([])
-const streak          = ref({ current_weeks: 0, personal_best_weeks: 0 })
+const badges            = ref([])
+const streak            = ref({ current_weeks: 0, personal_best_weeks: 0 })
 const nextHourMilestone = ref(null)
+const attendanceRate    = ref(null)
+
+const SESSION_PAGE_SIZE = 5
+const sessionPage       = ref(1)
+
+const totalPages = computed(() => Math.ceil(certificates.value.length / SESSION_PAGE_SIZE))
+const pagedCertificates = computed(() => {
+  const start = (sessionPage.value - 1) * SESSION_PAGE_SIZE
+  return certificates.value.slice(start, start + SESSION_PAGE_SIZE)
+})
+
+const attendanceRateColor = computed(() => {
+  if (attendanceRate.value === null) return 'text-gray-400'
+  if (attendanceRate.value >= 90) return 'text-green-600'
+  if (attendanceRate.value >= 70) return 'text-amber-500'
+  return 'text-orange-500'
+})
 
 const toastQueue      = ref([])
 const toastBadge      = ref(null)
 let toastTimer        = null
+
+// ── Hardcoded voucher catalogue (hackathon demo) ─────────────────────────
+const VOUCHER_CATALOGUE = [
+  {
+    badge_key:    'hours_25',
+    partner:      'Ya Kun Kaya Toast',
+    reward:       'Free Set A (kaya toast + soft-boiled eggs + drink)',
+    code:         'YAKUN-PTS-25HR',
+    logo:         yakunLogo,
+    unlock_label: '25 Hours',
+  },
+  {
+    badge_key:    'hours_50',
+    partner:      'NTUC FairPrice',
+    reward:       '$5 e-voucher',
+    code:         'NTUC-PTS-50HR',
+    logo:         ntucLogo,
+    unlock_label: '50 Hours',
+  },
+  {
+    badge_key:    'member_1y',
+    partner:      'Grab',
+    reward:       '$20 GrabFood voucher — thank you for 1 year!',
+    code:         'GRAB-PTS-1YEAR',
+    logo:         grabLogo,
+    unlock_label: '1-Year Member',
+  },
+]
+
+const copiedKey = ref(null)
+
+function copyCode(code, key) {
+  navigator.clipboard.writeText(code).then(() => {
+    copiedKey.value = key
+    setTimeout(() => { copiedKey.value = null }, 2000)
+  })
+}
 
 const GROUP_LABELS = {
   hours:       'Hour Milestones',
@@ -283,6 +437,12 @@ function groupLabel(name) {
 }
 
 const GROUP_ORDER = ['hours', 'streak', 'consistency', 'first_times', 'depth', 'tenure', 'comeback']
+
+const earnedBadgeKeys = computed(() => new Set(badges.value.filter(b => b.earned).map(b => b.badge_key)))
+
+const voucherList = computed(() =>
+  VOUCHER_CATALOGUE.map(v => ({ ...v, earned: earnedBadgeKeys.value.has(v.badge_key) }))
+)
 
 const badgeGroups = computed(() => {
   const map = {}
@@ -305,9 +465,10 @@ onMounted(async () => {
     summary.value       = certData.summary
     volunteerName.value = certData.volunteerName ?? ''
 
-    badges.value        = badgeData.badges ?? []
-    streak.value        = badgeData.streak ?? { current_weeks: 0, personal_best_weeks: 0 }
+    badges.value            = badgeData.badges ?? []
+    streak.value            = badgeData.streak ?? { current_weeks: 0, personal_best_weeks: 0 }
     nextHourMilestone.value = badgeData.next_hour_milestone ?? null
+    attendanceRate.value    = badgeData.attendance_rate ?? null
 
     checkNewBadges(badgeData.badges ?? [])
   } catch (e) {

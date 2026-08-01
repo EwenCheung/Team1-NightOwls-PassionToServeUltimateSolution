@@ -28,6 +28,7 @@
               <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Skills</th>
               <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Languages</th>
               <th class="px-4 py-2 text-center text-sm font-medium text-gray-700">Status</th>
+              <th class="px-4 py-2 text-center text-sm font-medium text-gray-700">No-shows</th>
               <th class="px-4 py-2 text-center text-sm font-medium text-gray-700">Hours Issued</th>
               <th class="px-4 py-2 text-center text-sm font-medium text-gray-700">Adjust Hours</th>
               <th class="px-4 py-2 text-center text-sm font-medium text-gray-700"></th>
@@ -44,6 +45,16 @@
               <td class="px-4 py-2 text-sm text-gray-800">{{ (v.skills || []).join(', ') }}</td>
               <td class="px-4 py-2 text-sm text-gray-800">{{ (v.languages || []).join(', ') }}</td>
               <td class="px-4 py-2 text-sm text-gray-800 text-center capitalize">{{ v.status }}</td>
+              <td class="px-4 py-2 text-sm text-center">
+                <span
+                  v-if="v.no_show_count > 0"
+                  class="inline-flex items-center gap-1 text-orange-500 font-medium"
+                  :title="`${v.no_show_count} no-show(s) across all events`"
+                >
+                  ⚠️ {{ v.no_show_count }}
+                </span>
+                <span v-else class="text-gray-300">—</span>
+              </td>
               <td class="px-4 py-2 text-sm text-center">
                 <span :class="hoursByVolunteer[v.volunteer_id] ? 'text-purple-600 font-medium' : 'text-gray-400'">
                   {{ hoursByVolunteer[v.volunteer_id] || 0 }}h

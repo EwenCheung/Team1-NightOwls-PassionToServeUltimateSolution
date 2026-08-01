@@ -52,7 +52,18 @@ export const listForEvent = async (event_id, operatorID) => {
       v.email AS volunteer_email,
       v.skills,
       v.languages,
-      v.availability
+      v.availability,
+      (
+        SELECT COUNT(*)::int
+        FROM volunteer_assignments va2
+        JOIN events e2 ON e2.event_id = va2.event_id
+        LEFT JOIN certificates c2
+          ON c2.volunteer_id = va2.volunteer_id AND c2.event_id = va2.event_id
+        WHERE va2.volunteer_id = v.volunteer_id
+          AND va2.status = 'completed'
+          AND e2.end_ts < NOW()
+          AND c2.certificate_id IS NULL
+      ) AS no_show_count
     FROM volunteer_assignments va
     JOIN volunteers v ON v.volunteer_id = va.volunteer_id
     WHERE va.event_id = ${event_id}
