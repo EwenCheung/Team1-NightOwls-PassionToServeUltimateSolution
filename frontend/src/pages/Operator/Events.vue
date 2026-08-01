@@ -43,15 +43,30 @@
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-10 mb-3">
                 <ClubSelectEvent @update:selected="store.setEvent($event)" />
                 <div class="flex flex-col sm:flex-row gap-2 sm:gap-3 w-full sm:w-auto">
-                  <button v-if="!store.selectedEvent?.is_published"
-                    @click="publishEvent"
-                    :disabled="publishing"
-                    class="ps-btn ps-btn-primary">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                    </svg>
-                    <span class="whitespace-nowrap">{{ publishing ? 'Publishing…' : 'Publish' }}</span>
-                  </button>
+                  <div v-if="!store.selectedEvent?.is_published" class="flex flex-col gap-2">
+                    <button
+                      @click="publishEvent"
+                      :disabled="publishing"
+                      class="ps-btn ps-btn-primary">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                      </svg>
+                      <span class="whitespace-nowrap">{{ publishing ? 'Publishing…' : 'Publish' }}</span>
+                    </button>
+                    <!-- Opt-in, defaulting to off. Publishing shouldn't
+                         silently message every beneficiary, and a
+                         republish after an edit rarely needs a second
+                         "new event" announcement. -->
+                    <label class="flex min-h-11 cursor-pointer select-none items-center gap-2 rounded-full px-2 text-xs font-semibold text-ink-soft transition-colors hover:bg-brand-tint/60">
+                      <input
+                        type="checkbox"
+                        v-model="announceOnPublish"
+                        :disabled="publishing"
+                        class="h-5 w-5 rounded-md border-2 border-line/25 accent-[var(--color-brand)]"
+                      />
+                      Announce to beneficiaries
+                    </label>
+                  </div>
                   <button v-else
                     @click="unpublishEvent"
                     :disabled="publishing"
@@ -351,14 +366,26 @@ import StateBlock from '@/components/StateBlock.vue'
     }
   }
 
+  // Opt-in per publish, defaulting to off: publishing should never
+  // silently broadcast to every beneficiary, and republishing after an
+  // edit rarely warrants a second "new event" message.
+  const announceOnPublish = ref(false);
+
   async function publishEvent() {
     const eventId = store.selectedEvent?.event_id;
     if (!eventId || publishing.value) return;
     publishing.value = true;
     try {
-      await apiClient.patch(`/operator/events/${eventId}/publish`);
+      await apiClient.patch(`/operator/events/${eventId}/publish`, {
+        announce: announceOnPublish.value,
+      });
       store.setEvent({ ...store.selectedEvent, is_published: true });
-      showSuccess('Event published — beneficiaries can now sign up.');
+      showSuccess(
+        announceOnPublish.value
+          ? 'Event published and announced to beneficiaries.'
+          : 'Event published — beneficiaries can now sign up.'
+      );
+      announceOnPublish.value = false;
     } catch (e) {
       console.error('Error publishing event:', e);
       showError('Failed to publish event. Please try again.');

@@ -4,7 +4,7 @@
 
     <!-- PANEL -->
     <div
-        class="relative mx-auto w-[min(94vw,1040px)] rounded-xl bg-white shadow-xl overflow-hidden max-h-[90vh] overflow-y-auto p-2"
+        class="ps-card relative mx-auto w-[min(96vw,1280px)] max-h-[92vh] overflow-y-auto overflow-hidden !rounded-[1.75rem] p-2"
         role="dialog" aria-modal="true"
         @click.stop
     >
@@ -16,7 +16,7 @@
     aria-label="Close"
     >×</button>
 
-    <div class="grid md:grid-cols-[1fr_1.2fr] md:h-[560px]">
+    <div class="grid md:grid-cols-[1fr_1.2fr] md:h-[680px]">
 
         <div class="order-1 md:order-2 flex flex-col">
             <!-- profile -->
@@ -33,7 +33,7 @@
                 <div class="relative">
                     <select
                         v-model="selectedEventTitle"
-                        class="w-full rounded-md border px-3 py-2 focus:outline-none focus:ring-1 focus:ring-brand border-line/20
+                        class="ps-input
                         hover:border-brand focus:border-brand cursor-pointer transition-shadow duration-200 appearance-none"
                         aria-label="Select event"
                     >
@@ -81,48 +81,76 @@
         <input
             v-model="title"
             type="text"
-            :maxlength="MAX_TITLE_LENGTH"
             placeholder="Title"
-            :class="[
-                'text-base border rounded-md py-2 px-3 w-full focus:outline-none focus:ring-1 transition-shadow duration-200 mb-1',
-                title_counter >= MAX_TITLE_LENGTH
-                    ? 'border-coral-deep focus:border-coral-deep focus:ring-coral-deep hover:border-coral-deep'
-                    : 'border-line/20 hover:border-brand focus:border-brand focus:ring-brand'
-            ]"
-        /><br/>
-        <span :class="title_counter >= MAX_TITLE_LENGTH ? 'text-xs text-coral-deep font-semibold' : 'text-xs text-ink-soft'">
-            {{ title_counter }}/{{ MAX_TITLE_LENGTH }} Characters
-        </span>
+            class="ps-input !min-h-12 mb-1 text-base"
+        />
         </div>
 
         <!-- body -->
         <div class="px-6 mt-2 flex-1">
+        <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="ps-label !mb-0">Announcement</span>
+            <div class="flex items-center gap-2 text-sm shrink-0">
+                <button
+                    type="button"
+                    :disabled="!body.trim() || rewriting"
+                    @click="rewriteWithAI"
+                    class="ps-btn ps-btn-lime !min-h-9 !px-3 !text-xs disabled:!bg-canvas-deep"
+                >
+                    {{ rewriting ? 'Rewriting…' : '✨ Rewrite with AI' }}
+                </button>
+                <button v-if="rewriteStash !== null" type="button" @click="undoRewrite" class="ps-btn ps-btn-ghost !min-h-9 !px-3 !text-xs">
+                    Undo
+                </button>
+            </div>
+        </div>
         <textarea
             v-model="body"
-            rows="8"
-            :maxlength="MAX_DESC_LENGTH"
+            rows="10"
             placeholder="Write your announcement here..."
-            :class="[
-                'w-full h-full min-h-[180px] rounded-md border p-3 resize-none focus:outline-none focus:ring-1 transition-shadow duration-200',
-                desc_counter >= MAX_DESC_LENGTH
-                    ? 'border-coral-deep focus:border-coral-deep focus:ring-coral-deep hover:border-coral-deep'
-                    : 'border-line/20 hover:border-brand focus:border-brand focus:ring-brand'
-            ]"
+            class="ps-input h-full min-h-[220px] w-full resize-none p-3"
         />
-        <span :class="desc_counter >= MAX_DESC_LENGTH ? 'text-xs text-coral-deep font-semibold block mt-1' : 'text-xs text-ink-soft block mt-1'">
-            {{ desc_counter }}/{{ MAX_DESC_LENGTH }} Characters
-        </span>
+        <p v-if="rewriteError" class="mt-1 text-sm font-semibold text-coral-deep">{{ rewriteError }}</p>
+
+        <button
+            type="button"
+            :disabled="!body.trim() || autofilling"
+            @click="autofillWithAI"
+            class="ps-btn ps-btn-lime mt-3 !min-h-10 !text-xs disabled:!bg-canvas-deep"
+        >
+            {{ autofilling ? 'Filling in…' : '🪄 Fill in details with AI' }}
+        </button>
+        <p class="mt-1.5 text-xs text-ink-soft">Suggests title, audience and type from what you've written — only fills fields that are still empty.</p>
+        <p v-if="autofillError" class="mt-1 text-sm font-semibold text-coral-deep">{{ autofillError }}</p>
         </div>
 
         <!-- ===== FOOTER ===== -->
         <div class="px-6 py-4 mt-4">
+
+        <!-- Who this will actually reach. Shown before sending, because
+             operators previously had no idea. -->
+        <div v-if="audience" class="mb-4 flex items-center gap-2.5 rounded-2xl border-2 border-line/10 bg-canvas-deep/50 px-3.5 py-2.5 text-sm">
+            <svg class="h-4 w-4 shrink-0 text-teal-deep" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-3-3h-2M9 20H4v-2a3 3 0 013-3h2m6-4a4 4 0 100-8 4 4 0 000 8zm-6 0a4 4 0 100-8 4 4 0 000 8z" />
+            </svg>
+            <span v-if="reachLoading" class="text-ink-soft">Checking who this reaches…</span>
+            <span v-else-if="reachNeedsEvent" class="font-semibold text-sun-deep">
+                Choose an event to see who this reaches.
+            </span>
+            <span v-else-if="reach" class="text-ink-soft">
+                This will reach <strong class="text-ink">{{ reach.total }}</strong>
+                {{ reach.total === 1 ? 'person' : 'people' }}<template v-if="reach.beneficiaries && reach.volunteers">
+                ({{ reach.beneficiaries }} beneficiaries, {{ reach.volunteers }} volunteers)</template>.
+            </span>
+        </div>
+
         <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-end">
             <div class="flex flex-col gap-3 md:flex-row md:items-stretch md:w-full lg:w-auto">
             <div class="relative inline-block text-left w-full md:flex-1 lg:w-auto" @keydown="onAudienceKeydown">
                 <button
                 ref="audienceBtnRef"
                 type="button"
-                class="w-full rounded-md border px-3 py-2 text-sm bg-white text-ink border-line/20 flex items-center justify-between gap-2
+                class="ps-input flex items-center justify-between gap-2 text-left
                 hover:border-brand focus:border-brand
                 focus:outline-none focus:ring-1 focus:ring-brand cursor-pointer transition-shadow duration-200 min-w-[140px]
                 "
@@ -131,7 +159,7 @@
                 :aria-expanded="audienceOpen"
                 aria-label="Select audience"
                 >
-                <span class="truncate" :class="audience ? '' : 'text-black'">{{ audience || 'Select Audience' }}</span>
+                <span class="truncate" :class="audience ? '' : 'text-black'">{{ selectedAudienceLabel || 'Select Audience' }}</span>
                 <svg class="h-4 w-4 opacity-70" viewBox="0 0 20 20" fill="currentColor">
                     <path d="M5.23 7.27a.75.75 0 011.06-.02L10 10.48l3.71-3.23a.75.75 0 111.04 1.08l-4.25 3.7a.75.75 0 01-1.02 0l-4.25-3.7a.75.75 0 01-.02-1.06z"/>
                 </svg>
@@ -140,25 +168,25 @@
                 <ul
                 v-if="audienceOpen"
                 ref="audienceListRef"
-                class="absolute bottom-full mb-1 z-50 w-full rounded-md border bg-white shadow-lg overflow-hidden"
+                class="ps-card absolute bottom-full z-50 mb-2 w-full overflow-hidden !rounded-2xl"
                 role="listbox"
                 >
                 <li
                     v-for="(opt, i) in audienceOptions"
-                    :key="opt"
+                    :key="opt.value"
                     :class="[
                     'px-3 py-2 text-sm cursor-pointer flex items-center justify-between',
-                    i === audienceActiveIndex ? 'bg-canvas-deep' : '',
-                    audience === opt ? 'font-semibold' : ''
+                    i === audienceActiveIndex ? 'bg-brand-tint' : '',
+                    audience === opt.value ? 'font-semibold' : ''
                     ]"
                     role="option"
-                    :aria-selected="audience === opt"
+                    :aria-selected="audience === opt.value"
                     @mouseenter="audienceActiveIndex = i"
                     @mouseleave="audienceActiveIndex = -1"
                     @click="selectAudience(opt)"
                 >
-                    <span>{{ opt }}</span>
-                    <svg v-if="audience === opt" class="h-4 w-4 opacity-70" viewBox="0 0 20 20" fill="currentColor">
+                    <span>{{ opt.label }}</span>
+                    <svg v-if="audience === opt.value" class="h-4 w-4 opacity-70" viewBox="0 0 20 20" fill="currentColor">
                     <path fill-rule="evenodd" d="M16.704 5.29a1 1 0 010 1.414l-7.25 7.25a1 1 0 01-1.414 0l-3-3a1 1 0 111.414-1.414l2.293 2.293 6.543-6.543a1 1 0 011.414 0z" clip-rule="evenodd"/>
                     </svg>
                 </li>
@@ -186,7 +214,7 @@
                 <ul
                 v-if="statusOpen"
                 ref="statusListRef"
-                class="absolute bottom-full mb-1 z-50 w-full rounded-md border bg-white shadow-lg overflow-hidden"
+                class="ps-card absolute bottom-full z-50 mb-2 w-full overflow-hidden !rounded-2xl"
                 role="listbox"
                 >
                 <li
@@ -226,8 +254,7 @@
             <button
             type="submit"
             :disabled="!canPost"
-            class="w-full md:w-full lg:w-auto px-4 py-2 rounded-md bg-brand text-white hover:bg-brand-deep
-                    disabled:opacity-30 disabled:cursor-not-allowed"
+            class="ps-btn ps-btn-primary w-full lg:w-auto"
             @click="submit"
             >
             {{ submitting ? (props.existingData ? 'Saving…' : 'Posting…') : (props.existingData ? 'Update' : 'Post') }}
@@ -258,7 +285,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, onBeforeUnmount, reactive } from 'vue';
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { apiClient } from '@/utils/api';
 import { useToast } from '@/composables/useToast';
 
@@ -282,6 +309,12 @@ const events = ref([]);
 const loading = ref(false);
 const submitting = ref(false);
 const errorMsg = ref(null);
+
+const rewriting = ref(false);
+const rewriteError = ref('');
+const rewriteStash = ref(null);
+const autofilling = ref(false);
+const autofillError = ref('');
 
 const eventsNormalized = computed(() => events.value);
 
@@ -312,8 +345,84 @@ const canPost = computed(() =>
 const audienceOpen = ref(false);
 const audienceBtnRef = ref(null);
 const audienceListRef = ref(null);
-const audienceOptions = ['All', 'Participants', 'Following'];
+// Audience vocabulary shared with the backend (helpers/announcementAudiences.js).
+// 'Following' is gone: the follow feature was removed from the product, so
+// it could only ever have reached the same people as all_beneficiaries.
+// Volunteer audiences are new — volunteers previously had no announcements.
+const audienceOptions = [
+    { value: 'all_beneficiaries', label: 'All beneficiaries' },
+    { value: 'event_participants', label: 'Registered for this event' },
+    { value: 'all_volunteers',    label: 'All volunteers' },
+    { value: 'event_volunteers',  label: 'Volunteers on this event' },
+    { value: 'everyone',          label: 'Everyone' },
+];
+// Audiences that only mean something with an event attached.
+const EVENT_SCOPED = ['event_participants', 'event_volunteers'];
 const audienceActiveIndex = ref(-1);
+
+// Rows created before the vocabulary change still hold the old values.
+// Mirrors LEGACY_MAP in backend/helpers/announcementAudiences.js — kept in
+// sync by hand because the frontend can't import from the backend package.
+const LEGACY_AUDIENCE_MAP = {
+    all: 'all_beneficiaries',
+    following: 'all_beneficiaries',
+    participants: 'event_participants',
+};
+
+// Maps whatever is stored onto an option this form can actually display.
+// Returns '' for an unknown value so the picker shows "Select Audience"
+// and canPost blocks submission, rather than posting something meaningless.
+function normaliseAudienceValue(value) {
+    const key = String(value ?? '').trim().toLowerCase();
+    if (!key) return '';
+    if (audienceOptions.some(o => o.value === key)) return key;
+    return LEGACY_AUDIENCE_MAP[key] ?? '';
+}
+
+const selectedAudienceLabel = computed(
+    () => audienceOptions.find(o => o.value === audience.value)?.label ?? ''
+);
+
+// ── Live recipient count ─────────────────────────────────────────────────
+// Operators had no way to tell who a message would actually reach before
+// sending it. This resolves the audience (plus event, for event-scoped
+// audiences) into a headcount.
+const reach = ref(null);
+const reachLoading = ref(false);
+
+const reachEventId = computed(() => {
+    const ev = eventsNormalized.value.find(e => e.title === selectedEventTitle.value);
+    return ev?.id ?? null;
+});
+
+async function loadReach() {
+    if (!audience.value) { reach.value = null; return; }
+    // Event-scoped audiences can't be counted until an event is chosen.
+    if (EVENT_SCOPED.includes(audience.value) && !reachEventId.value) {
+        reach.value = null;
+        return;
+    }
+    reachLoading.value = true;
+    try {
+        const params = new URLSearchParams({ audience: audience.value });
+        if (reachEventId.value) params.set('event_id', String(reachEventId.value));
+        reach.value = await apiClient.get(`/operator/announcements/reach?${params}`);
+    } catch (e) {
+        // Advisory only — never block sending because the count failed.
+        console.warn('Failed to load recipient count:', e);
+        reach.value = null;
+    } finally {
+        reachLoading.value = false;
+    }
+}
+
+// An event-scoped audience with no event chosen yet: tell the operator why
+// there's no count rather than showing nothing.
+const reachNeedsEvent = computed(
+    () => EVENT_SCOPED.includes(audience.value) && !reachEventId.value
+);
+
+watch([audience, reachEventId], loadReach, { immediate: true });
 
 const statusOptions = ['cancelled', 'rescheduled', 'update', 'new_event']
 const statusOpen = ref(false)
@@ -328,8 +437,8 @@ const statusColorMap = {
     new_event: 'bg-lime-deep text-white border-line',
 }
 const statusBtnClasses = computed(() => {
-    const base = 'rounded-md border px-3 py-2 text-sm transition-colors flex items-center justify-between gap-2'
-    const neutral = 'bg-white text-ink border-line/20'
+    const base = 'ps-input flex items-center justify-between gap-2 text-left'
+    const neutral = ''
     return `${base} ${status.value ? statusColorMap[status.value] : neutral}`
 })
 
@@ -340,12 +449,6 @@ const statusLabels = {
     update: 'Update',
     new_event: 'New Event',
 }
-
-const MAX_TITLE_LENGTH = 30;
-const MAX_DESC_LENGTH = 250;
-
-const desc_counter = computed(() => body.value.length);
-const title_counter = computed(() => title.value.length);
 
 // call API get events by club
 async function getEvents() {
@@ -394,9 +497,13 @@ onMounted(async () => {
         };
         status.value = normalizeStatusType(props.existingData.type) || '';
 
-        // Capitalize first letter of audience for display
-        const aud = props.existingData.audience || '';
-        audience.value = aud.charAt(0).toUpperCase() + aud.slice(1).toLowerCase();
+        // Match the stored value to an option by its own vocabulary. This
+        // used to capitalise the first letter for display, which was correct
+        // back when audiences were 'All'/'Following'. With the snake_case
+        // vocabulary it produced 'All_beneficiaries', matching no option, so
+        // opening an announcement to edit it showed an empty audience picker
+        // and quietly dropped the operator's original choice.
+        audience.value = normaliseAudienceValue(props.existingData.audience);
 
         // Find and select the event by ID
         const eventToSelect = events.value.find(e => e.id === props.existingData.event_id);
@@ -405,6 +512,50 @@ onMounted(async () => {
         }
     }
 })
+
+async function rewriteWithAI() {
+    if (!body.value.trim()) return;
+    rewriteError.value = '';
+    rewriting.value = true;
+    try {
+        const json = await apiClient.post('/operator/announcements/rewrite-description', {
+            title: title.value,
+            body: body.value,
+            eventTitle: selectedEventTitle.value,
+        });
+        rewriteStash.value = body.value;
+        body.value = json.description;
+    } catch {
+        rewriteError.value = "Couldn't rewrite, try again";
+    } finally {
+        rewriting.value = false;
+    }
+}
+
+function undoRewrite() {
+    if (rewriteStash.value === null) return;
+    body.value = rewriteStash.value;
+    rewriteStash.value = null;
+}
+
+async function autofillWithAI() {
+    if (!body.value.trim()) return;
+    autofillError.value = '';
+    autofilling.value = true;
+    try {
+        const json = await apiClient.post('/operator/announcements/autofill-details', {
+            body: body.value,
+            eventSelected: !!selectedEventObj.value,
+        });
+        if (!title.value.trim() && json.title) title.value = json.title;
+        if (!audience.value && json.audience) audience.value = json.audience;
+        if (!status.value && json.type) status.value = json.type;
+    } catch {
+        autofillError.value = "Couldn't fill in details, try again";
+    } finally {
+        autofilling.value = false;
+    }
+}
 
 async function submit() {
     if (!canPost.value) return;
@@ -418,7 +569,7 @@ async function submit() {
             description: body.value.trim(),
             event_id: selectedEvent?.id || '',
             type: status.value,
-            audience: audience.value.toLowerCase()
+            audience: audience.value
         };
 
         // If editing existing announcement, use PATCH, otherwise POST
@@ -451,7 +602,7 @@ async function submit() {
 function openAudience() { audienceOpen.value = true; }
 function closeAudience() { audienceOpen.value = false; audienceActiveIndex.value = -1; }
 function toggleAudience() { audienceOpen.value ? closeAudience() : openAudience(); }
-function selectAudience(opt) { audience.value = opt; closeAudience(); }
+function selectAudience(opt) { audience.value = opt.value; closeAudience(); }
 function onAudienceKeydown(e) {
     if (!audienceOpen.value && (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ')) {
         e.preventDefault(); openAudience(); audienceActiveIndex.value = 0; return;
@@ -508,6 +659,6 @@ function trapEsc(e) {  if (e.key !== 'Escape') return;
 onMounted(() => document.addEventListener('keydown', trapEsc));
 onBeforeUnmount(() => document.removeEventListener('keydown', trapEsc));
 
-watch(audience, val => { audienceActiveIndex.value = audienceOptions.findIndex(o => o === val); })
+watch(audience, val => { audienceActiveIndex.value = audienceOptions.findIndex(o => o.value === val); })
 watch(status,   val => { statusActiveIndex.value   = statusOptions.findIndex(o => o === val); })
 </script>

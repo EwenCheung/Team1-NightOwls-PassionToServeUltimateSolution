@@ -131,7 +131,7 @@ export const updateEvent = async (operatorID, event_id, eventData, file) => {
   return response;
 };
 
-export const publishEvent = async (operatorID, event_id) => {
+export const publishEvent = async (operatorID, event_id, announce = false) => {
   const event = await getEventByID(event_id);
   if (!event || event.length === 0) {
     throw new HttpError(404, "No such event");
@@ -145,7 +145,46 @@ export const publishEvent = async (operatorID, event_id) => {
         SET is_published = true, published_at = NOW(), updated_at = NOW()
         WHERE event_id = ${event_id}
         RETURNING *;`;
+
+  // Optionally tell beneficiaries the event exists. Opt-in per publish
+  // rather than automatic: publishing shouldn't silently broadcast to
+  // every beneficiary, and an operator republishing after an edit rarely
+  // wants a second "new event" message.
+  //
+  // Audience is all_beneficiaries, not event_participants — at publish
+  // time nobody has registered yet, so a participants-targeted message
+  // would reach zero people.
+  if (announce) {
+    const published = response[0];
+    await createNewEventAnnouncement(operatorID, published);
+  }
+
   return response;
+};
+
+// Builds the "new event" announcement. Kept separate so publishEvent stays
+// readable and so this can be reused if auto-announce is ever triggered
+// from elsewhere.
+const createNewEventAnnouncement = async (operatorID, event) => {
+  const eventTitle = event.title ?? "";
+  const title = `New: ${eventTitle}`;
+
+  const parts = [`${eventTitle} is now open for sign-ups.`];
+  if (event.location) parts.push(`Where: ${event.location}.`);
+  if (event.start_ts) {
+    parts.push(
+      `When: ${new Date(event.start_ts).toLocaleDateString("en-SG", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      })}.`
+    );
+  }
+  const description = parts.join(" ");
+
+  await sql`
+        INSERT INTO announcements (operator_id, event_id, title, description, type, audience)
+        VALUES (${operatorID}, ${event.event_id}, ${title}, ${description}, 'new_event', 'all_beneficiaries')`;
 };
 
 export const unpublishEvent = async (operatorID, event_id) => {

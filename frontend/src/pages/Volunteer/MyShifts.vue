@@ -119,7 +119,10 @@ async function claimTask(task) {
   try {
     const claimed = await apiClient.patch(`/volunteer/tasks/${task.task_id}/claim`)
     moveOutOfHelp(shift, task.task_id)
-    shift.tasks.push({ ...task, status: claimed.status ?? 'todo' })
+    // Drop the board's `kind` tag before storing — it's a render-time label,
+    // not part of the task, and the board re-derives it anyway.
+    const { kind, ...clean } = task
+    shift.tasks.push({ ...clean, status: claimed.status ?? 'todo' })
     showSuccess("Task claimed — it's yours now")
   } catch (e) {
     // 409 means someone else got there first. The task genuinely isn't
@@ -144,15 +147,22 @@ function moveOutOfHelp(shift, taskId) {
 
 async function setTaskStatus(task, status) {
   if (busyTaskId.value) return
-  const previous = task.status
-  task.status = status                       // optimistic
+  // The board hands back a tagged copy of the task, not the object in
+  // shift.tasks — mutating the copy would leave the source stale and the card
+  // would snap back on the next rebuild. Always update the original.
+  const source = activeShift.value.tasks.find(t => t.task_id === task.task_id)
+  if (!source) return
+  const previous = source.status
+  if (previous === status) return
+
+  source.status = status                     // optimistic
   recountDone(activeShift.value)
   busyTaskId.value = task.task_id
   try {
     await apiClient.patch(`/volunteer/tasks/${task.task_id}/status`, { status })
   } catch (e) {
     console.error('Failed to update task status:', e)
-    task.status = previous
+    source.status = previous
     recountDone(activeShift.value)
     showError('Could not update that task')
   } finally {
