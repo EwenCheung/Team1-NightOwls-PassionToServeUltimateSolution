@@ -1,13 +1,31 @@
 <template>
-  <article class="relative w-full border bg-white shadow-sm overflow-hidden">
+  <article
+    class="relative w-full border shadow-sm overflow-hidden transition-colors"
+    :class="unread
+      ? 'bg-purple-50/60 border-l-4 border-l-purple-500 border-y-purple-200 border-r-purple-200'
+      : 'bg-white'"
+  >
     <!-- Status badge -->
+    <!-- Passive type label (cancelled / rescheduled / update / new event).
+         Not interactive — styled as a tag rather than a filled pill so it
+         isn't mistaken for a button. -->
     <div
       v-if="status"
-      class="absolute right-2 top-2 rounded-md px-2.5 py-1 text-xs font-semibold text-white"
+      class="absolute right-2 top-2 rounded-full px-2.5 py-1 text-xs font-medium select-none"
       :class="statusClasses"
     >
       {{ status }}
     </div>
+
+    <!-- Unread marker. Sits bottom-left so it can't collide with the
+         status badge (top-right) or the edit/delete controls below it. -->
+    <span
+      v-if="unread"
+      class="absolute left-3 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-purple-600 px-2.5 py-1 text-xs font-semibold text-white"
+    >
+      <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+      {{ t('announcements.new') }}
+    </span>
     <div
       v-if="canEdit"
       class="absolute right-2 top-10 flex gap-2"
@@ -66,10 +84,13 @@
 
 <script setup>
 import { computed, ref, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { apiClient } from '@/utils/api'
 import Edit from '@/components/Button/EditAnnouncement.vue'
 import Delete from '@/components/Button/DeleteAnnouncement.vue'
 import defaultAvatar from '@/assets/profile_picture.png'
+
+const { t } = useI18n()
 
 const props = defineProps({
   title:      { type: String, required: true },
@@ -80,6 +101,8 @@ const props = defineProps({
   body:       { type: String, default: 'Insert Update / News…' },
   status:     { type: String, default: '' }, // e.g. 'Cancelled', 'Postponed'
   audience:   { type: String, default: '' },
+  // Unread = the reader has no read row for this announcement yet.
+  unread:     { type: Boolean, default: false },
   edit:       { type: Boolean, default: false },
   announcementId: { type: [Number], default: null },
   eventId:    { type: [Number], default: null }
@@ -117,14 +140,20 @@ const relativeTime = computed(() => {
 })
 
 // badge color by status
+// Soft tinted labels, not solid saturated pills. A filled purple pill in a
+// card corner reads as a button — purple is the primary action colour
+// everywhere else in the app — but this is a passive type label and isn't
+// clickable. Tinted background + same-hue text is the conventional way to
+// signal "status", and it leaves solid purple free for the unread marker,
+// which IS meant to grab attention.
 const statusClasses = computed(() => {
   const map = {
-    Cancelled: 'bg-red-600',
-    Rescheduled: 'bg-amber-600',
-    Update:   'bg-purple-400',
-    'New Event' : 'bg-green-600',
+    Cancelled:   'bg-red-50 text-red-700 ring-1 ring-red-200',
+    Rescheduled: 'bg-amber-50 text-amber-800 ring-1 ring-amber-200',
+    Update:      'bg-slate-100 text-slate-700 ring-1 ring-slate-200',
+    'New Event': 'bg-green-50 text-green-700 ring-1 ring-green-200',
   }
-  return map[props.status] || 'bg-gray-600'
+  return map[props.status] || 'bg-slate-100 text-slate-700 ring-1 ring-slate-200'
 })
 
 // Check if event has started
