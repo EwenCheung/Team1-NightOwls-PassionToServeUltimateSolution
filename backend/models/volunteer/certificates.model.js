@@ -1,5 +1,12 @@
 import { sql } from '../../helpers/db.js';
 
+export const getVolunteerName = async (volunteer_id) => {
+  const [row] = await sql`
+    SELECT name FROM volunteers WHERE volunteer_id = ${volunteer_id};
+  `;
+  return row?.name ?? null;
+};
+
 export const getCertificates = async (volunteer_id) => {
   return sql`
     SELECT

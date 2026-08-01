@@ -4,4 +4,5 @@ import * as certificatesController from "../../controllers/operator/certificates
 export const router = Router();
 
 router.post("/issue", certificatesController.issueHours);
+router.post("/event/:eventId/complete", certificatesController.completeEvent);
 router.get("/event/:eventId", certificatesController.listForEvent);

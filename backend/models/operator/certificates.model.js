@@ -39,3 +39,21 @@ export const listForEvent = async (eventID, operatorID) => {
         ORDER BY issued_at DESC`;
   return response;
 };
+
+export const completeEvent = async (operatorID, eventID, volunteers) => {
+  await assertOwnsEvent(eventID, operatorID);
+
+  for (const { volunteer_id, hours } of volunteers) {
+    if (!hours || hours <= 0) continue;
+    await sql`
+      INSERT INTO certificates (volunteer_id, event_id, hours, issued_at)
+      VALUES (${volunteer_id}, ${eventID}, ${hours}, NOW())
+    `;
+  }
+
+  await sql`
+    UPDATE volunteer_assignments
+    SET status = 'completed', updated_at = NOW()
+    WHERE event_id = ${eventID}
+  `;
+};

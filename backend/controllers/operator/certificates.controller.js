@@ -18,6 +18,21 @@ export const issueHours = async (req, res) => {
   }
 };
 
+export const completeEvent = async (req, res) => {
+  try {
+    const operatorID = req.session?.user?.operator_id;
+    const { eventId } = req.params;
+    const { volunteers } = req.body;
+    if (!volunteers?.length) {
+      return res.status(400).json({ error: 'volunteers array is required' });
+    }
+    await certificatesModel.completeEvent(operatorID, eventId, volunteers);
+    return res.status(200).json({ ok: true });
+  } catch (e) {
+    return res.status(e.status ?? 500).json({ error: e.message });
+  }
+};
+
 export const listForEvent = async (req, res) => {
   try {
     const { eventId } = req.params;

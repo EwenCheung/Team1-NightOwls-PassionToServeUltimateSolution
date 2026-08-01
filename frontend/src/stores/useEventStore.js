@@ -19,6 +19,7 @@ const normalizeEvent = (e) => {
     num_signups: e.num_signups ?? 0,
     num_favourites: e.num_favourites ?? 0,
     max_volunteers: e.max_volunteers ?? 0,
+    volunteer_hours: e.volunteer_hours ?? 0,
     skills_needed: e.skills_needed ?? [],
     languages_needed: e.languages_needed ?? [],
     interest_tags: e.interest_tags ?? [],
