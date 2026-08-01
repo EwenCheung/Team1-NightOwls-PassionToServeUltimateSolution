@@ -35,12 +35,27 @@ export async function api(path, init = {}) {
   if (res.status === 401) {
     const err = new Error('Unauthorized')
     err.code = 401
+    err.status = 401
     throw err
   }
 
   if (!res.ok) {
     const text = await res.text().catch(() => '')
-    throw new Error(`API error (${res.status}): ${res.statusText} ${text}`)
+
+    // Surface the status code on the error so callers can branch on it —
+    // e.g. a 409 from claiming an already-taken task needs different handling
+    // from a generic failure. Previously the code was only readable by
+    // string-matching the message.
+    let message = `API error (${res.status}): ${res.statusText} ${text}`.trim()
+    try {
+      // Controllers throw as { error: "..." }; prefer that over the raw dump.
+      const parsed = JSON.parse(text)
+      if (parsed?.error) message = parsed.error
+    } catch { /* not JSON — keep the generic message */ }
+
+    const err = new Error(message)
+    err.status = res.status
+    throw err
   }
   return res
 }

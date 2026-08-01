@@ -19,7 +19,12 @@
         <div
           v-for="shift in shifts"
           :key="shift.assignment_id"
-          class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 flex gap-4"
+          role="button"
+          tabindex="0"
+          @click="activeShift = shift"
+          @keydown.enter="activeShift = shift"
+          @keydown.space.prevent="activeShift = shift"
+          class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 flex gap-4 cursor-pointer hover:border-purple-300 hover:shadow transition focus:outline-none focus:ring-2 focus:ring-purple-400"
         >
           <!-- Date block -->
           <div class="flex-shrink-0 w-14 text-center bg-purple-50 rounded-lg py-2">
@@ -39,22 +44,48 @@
               {{ formatTime(shift.start_ts) }} – {{ formatTime(shift.end_ts) }}
               <span v-if="shift.location"> · {{ shift.location }}</span>
             </p>
-            <p v-if="shift.role" class="text-xs text-purple-600 mt-1 font-medium">Role: {{ shift.role }}</p>
+
+            <div class="flex items-center justify-between gap-2 mt-1">
+              <!-- Prefer real task role tags; fall back to a task count, since
+                   falling back to task titles produces a sentence, not a label. -->
+              <p v-if="summaryLine(shift)" class="text-xs text-purple-600 font-medium">{{ summaryLine(shift) }}</p>
+              <span v-else class="text-xs text-gray-400">No tasks yet</span>
+              <span class="text-xs text-gray-300">›</span>
+            </div>
+
+            <p v-if="shift.help_tasks?.length" class="text-xs text-red-500 mt-1">
+              {{ shift.help_tasks.length }} task{{ shift.help_tasks.length === 1 ? '' : 's' }} need help
+            </p>
           </div>
         </div>
       </div>
     </main>
+
+    <ShiftDetailModal
+      v-if="activeShift"
+      :shift="activeShift"
+      :busy-task-id="busyTaskId"
+      @close="activeShift = null"
+      @claim="claimTask"
+      @set-status="setTaskStatus"
+    />
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted } from 'vue'
 import Header from '@/components/Header/Header.vue'
+import ShiftDetailModal from '@/components/Modal/ShiftDetailModal.vue'
 import { apiClient } from '@/utils/api'
+import { useToast } from '@/composables/useToast'
 
 const shifts = ref([])
 const loading = ref(true)
 const error = ref('')
+const activeShift = ref(null)
+const busyTaskId = ref(null)
+
+const { showSuccess, showError, showInfo } = useToast()
 
 onMounted(async () => {
   try {
@@ -65,6 +96,65 @@ onMounted(async () => {
     loading.value = false
   }
 })
+
+function summaryLine(shift) {
+  if (shift.roles?.length) return shift.roles.join(', ')
+  const n = shift.tasks?.length ?? 0
+  if (n === 0) return ''
+  return `${n} task${n === 1 ? '' : 's'} · ${shift.tasks_done ?? 0} done`
+}
+
+async function claimTask(task) {
+  if (busyTaskId.value) return
+  busyTaskId.value = task.task_id
+  const shift = activeShift.value
+  try {
+    const claimed = await apiClient.patch(`/volunteer/tasks/${task.task_id}/claim`)
+    moveOutOfHelp(shift, task.task_id)
+    shift.tasks.push({ ...task, status: claimed.status ?? 'todo' })
+    showSuccess("Task claimed — it's yours now")
+  } catch (e) {
+    // 409 means someone else got there first. The task genuinely isn't
+    // available any more, so drop it from the list rather than leaving a
+    // button that can only fail again.
+    if (e.status === 409) {
+      moveOutOfHelp(shift, task.task_id)
+      showInfo('That task has already been taken')
+    } else {
+      console.error('Failed to claim task:', e)
+      showError(e.message || 'Could not claim that task')
+    }
+  } finally {
+    busyTaskId.value = null
+  }
+}
+
+function moveOutOfHelp(shift, taskId) {
+  const i = shift.help_tasks.findIndex(t => t.task_id === taskId)
+  if (i !== -1) shift.help_tasks.splice(i, 1)
+}
+
+async function setTaskStatus(task, status) {
+  if (busyTaskId.value) return
+  const previous = task.status
+  task.status = status                       // optimistic
+  recountDone(activeShift.value)
+  busyTaskId.value = task.task_id
+  try {
+    await apiClient.patch(`/volunteer/tasks/${task.task_id}/status`, { status })
+  } catch (e) {
+    console.error('Failed to update task status:', e)
+    task.status = previous
+    recountDone(activeShift.value)
+    showError('Could not update that task')
+  } finally {
+    busyTaskId.value = null
+  }
+}
+
+function recountDone(shift) {
+  shift.tasks_done = shift.tasks.filter(t => t.status === 'done').length
+}
 
 function monthShort(ts) { return new Date(ts).toLocaleDateString('en-SG', { month: 'short' }) }
 function dayNum(ts)      { return new Date(ts).getDate() }
