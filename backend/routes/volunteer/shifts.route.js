@@ -4,3 +4,4 @@ import * as shiftsController from "../../controllers/volunteer/shifts.controller
 export const router = Router();
 
 router.get("/", shiftsController.getShifts);
+router.get("/export", shiftsController.exportShifts);

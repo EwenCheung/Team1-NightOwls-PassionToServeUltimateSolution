@@ -58,7 +58,7 @@
             <button
               v-if="canAddExport"
               @click="exportCalendar"
-              class="ps-btn ps-btn-ghost hidden md:inline-flex"
+              class="ps-btn ps-btn-ghost !min-h-11 !px-4 !text-sm"
               :disabled="exporting"
             >
               <span v-if="exporting">Exporting…</span>
@@ -187,24 +187,6 @@
             </svg>
           </button>
         </div>
-        <div v-if="canAddExport">
-          <!--Export Calendar-->
-          <button
-            @click="exportCalendar"  
-            class="bg-white text-black border border-brand rounded-full w-14 h-14 flex items-center justify-center shadow-lg hover:bg-coral/10 transition"
-            aria-label="Export calendar"
-            title="Export calendar"
-            :disabled="exporting"
-          >
-            <!-- upload / arrow-up-tray icon -->
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-              <!-- tray -->
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5"/>
-              <!-- arrow up -->
-              <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 10.5 12 6m0 0 4.5 4.5M12 6v12"/>
-            </svg>
-          </button>
-        </div>
           <div v-if="canAddEvent">
           <!-- New event (mobile) -->
           <button
@@ -225,7 +207,7 @@
 import StateBlock from '@/components/StateBlock.vue'
 import { ref, computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { apiClient } from '@/utils/api';
+import { downloadIcs } from '@/utils/downloadIcs';
 import { useAuth } from '@/composables/useAuth';
 import { useToast } from '@/composables/useToast';
 import { useWindowSize } from '@vueuse/core';
@@ -360,39 +342,29 @@ async function exportCalendar() {
   if (exporting.value) return;
   exporting.value = true;
 
-  const { user, loadOnce } = useAuth();
-  await loadOnce();
-
-  if (!user.value) {
-    showError('You must be logged in to export your calendar.');
-    exporting.value = false;
-    return;
-  }
-  const role = user.value?.role;
-  const exportPath =
-    role === 'operator'
-      ? '/operator/events/export'
-      : '/beneficiary/events/export';
-
   try {
-    const rawRes = await apiClient.getBlob(exportPath);
-    const blob = await rawRes.blob();
+    const { user, loadOnce } = useAuth();
+    await loadOnce();
 
-    // Extract filename from Content-Disposition header, fallback to default
-    const contentDisposition = rawRes.headers.get('Content-Disposition');
-    const filenameMatch = contentDisposition?.match(/filename[^;=\n]*=(['"]?)([^'";\n]*)\1/);
-    const filename = filenameMatch?.[2] || 'calendar.ics';
+    if (!user.value) {
+      showError('You must be logged in to export your calendar.');
+      return;
+    }
+    // Each role exports a different set of events, so the endpoint follows the
+    // role rather than the page: an operator gets the events they run, a member
+    // gets the ones they signed up for, a volunteer gets their shifts.
+    const EXPORT_PATHS = {
+      operator: '/operator/events/export',
+      beneficiary: '/beneficiary/events/export',
+      volunteer: '/volunteer/shifts/export',
+    };
+    const exportPath = EXPORT_PATHS[user.value?.role];
+    if (!exportPath) {
+      showError('Calendar export is not available for your account.');
+      return;
+    }
 
-    // Create download link and trigger download
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    link.click();
-
-    // Clean up
-    URL.revokeObjectURL(url);
-
+    await downloadIcs(exportPath);
     showSuccess('Calendar exported successfully!');
   } catch (e) {
     console.error('Export failed:', e);

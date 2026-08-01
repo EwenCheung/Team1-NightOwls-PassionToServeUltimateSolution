@@ -35,9 +35,12 @@
     <FilterCard class="mb-6 w-full" v-model="filters" :tags="ALL_INTEREST_TAGS" :showDates="false" :showFollowed="false" />
   </main>
 
+  <!-- Export gives you the events *you* signed up for, not everything on this
+       browse calendar — nobody wants the whole public listing in their phone. -->
   <Calendar
     :events="filteredEvents"
     :can-add="false"
+    :can-add-export="true"
     @view-event="openEventDetails"
     @day-events="openDayEvents"
     @next-month="nextMonth"

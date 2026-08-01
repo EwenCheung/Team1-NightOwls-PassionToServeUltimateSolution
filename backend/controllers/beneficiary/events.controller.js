@@ -1,4 +1,6 @@
 import * as eventsModel from "../../models/beneficiary/events.model.js";
+import * as profPgModel from "../../models/beneficiary/profPg.model.js";
+import { buildIcsFromEvents } from "../../helpers/exportIcs.js";
 
 // Beneficiary interest/activity tags — same 7-value vocabulary as
 // frontend/src/constants/interests.js. Distinct from events.category
@@ -202,6 +204,37 @@ export const getEventCalendarByMonth = async (req, res) => {
     const beneficiaryID = req.session?.user?.beneficiary_id;
     const results = await eventsModel.getEventCalendarByMonth(year, month, beneficiaryID);
     return res.status(200).json(results);
+  } catch (e) {
+    if (e.status) {
+      return res.status(e.status).json({ error: e.message });
+    } else {
+      return res.status(500).json({ error: e.message });
+    }
+  }
+};
+
+// Exports the events this member signed up for as a .ics file, so their
+// commitments land in whatever calendar app they already use instead of only
+// living inside this platform. Deliberately scoped to registrations rather than
+// every published event: nobody wants the whole public listing in their phone.
+//
+// Reuses getRegistrationsByBeneficiary — it already joins events and returns
+// every field the ICS normaliser reads (title, location, start/end, poster).
+export const exportCalendar = async (req, res) => {
+  try {
+    const beneficiaryID = req.session?.user?.beneficiary_id;
+
+    const registrations = await profPgModel.getRegistrationsByBeneficiary(beneficiaryID);
+
+    const ics = buildIcsFromEvents(registrations, {
+      calendarName: "My Events",
+    });
+    res.setHeader("Content-Type", "text/calendar; charset=utf-8");
+    res.setHeader(
+      "Content-Disposition",
+      'attachment; filename="my_events.ics"'
+    );
+    return res.status(200).send(ics);
   } catch (e) {
     if (e.status) {
       return res.status(e.status).json({ error: e.message });
