@@ -23,6 +23,7 @@ import VolunteerPortal from '@/pages/Volunteer/Portal.vue'
 import VolunteerOpportunities from '@/pages/Volunteer/OpportunityBrowser.vue'
 import VolunteerShifts from '@/pages/Volunteer/MyShifts.vue'
 import VolunteerCertificates from '@/pages/Volunteer/HoursCertificates.vue'
+import VolunteerAnnouncements from '@/pages/Volunteer/Announcements.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -129,6 +130,12 @@ const router = createRouter({
       path: '/volunteer/shifts',
       name: 'volunteershifts',
       component: VolunteerShifts,
+      meta: { requiresAuth: true, role: 'volunteer' },
+    },
+    {
+      path: '/volunteer/announcements',
+      name: 'volunteerannouncements',
+      component: VolunteerAnnouncements,
       meta: { requiresAuth: true, role: 'volunteer' },
     },
     {

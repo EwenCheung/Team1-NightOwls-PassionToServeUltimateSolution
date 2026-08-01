@@ -74,6 +74,11 @@ export const updateTaskStatus = async (taskID, volunteerID, status) => {
 
   const task = await getTask(taskID);
 
+  // Ownership alone is not enough: an operator may have completed or
+  // cancelled the volunteer's event assignment without clearing every task.
+  // In that state the volunteer must no longer be able to change the board.
+  await assertAssignedToEvent(volunteerID, task.event_id);
+
   if (task.assigned_volunteer_id !== volunteerID) {
     throw new HttpError(403, "That task isn't assigned to you");
   }
@@ -89,7 +94,14 @@ export const updateTaskStatus = async (taskID, volunteerID, status) => {
     UPDATE event_tasks
     SET status = ${status}, sort_order = ${maxOrder + 1}, updated_at = NOW()
     WHERE task_id = ${taskID}
+      AND assigned_volunteer_id = ${volunteerID}
     RETURNING *`;
+
+  // Re-check ownership in the write itself. If an operator reassigned the
+  // task after getTask() ran, this avoids applying a stale-authority update.
+  if (!updated) {
+    throw new HttpError(409, "That task assignment changed; refresh and try again");
+  }
 
   return updated;
 };

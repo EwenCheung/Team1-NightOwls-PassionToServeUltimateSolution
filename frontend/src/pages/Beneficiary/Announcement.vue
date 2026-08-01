@@ -62,6 +62,7 @@
                     :postedAt="event.created_at"
                     :body="event.description"
                     :status="event.type"
+                    :unread="event.unread"
                     class="mb-3"
                   />
                 </TransitionGroup>
@@ -113,6 +114,7 @@ import { apiClient } from '@/utils/api';
 import Header from '@/components/Header/Header.vue';
 import AnnouncementCard from '@/components/Card/AnnouncementCard.vue';
 import LoadingScreen from '@/components/LoadingScreen.vue';
+import { markAnnouncementsRead } from '@/composables/useUnreadAnnouncements';
 
 const { loading: loadingUser, error: authError, loadOnce } = useAuth();
 onMounted(async () => { try { await loadOnce() } catch {} });
@@ -173,9 +175,12 @@ async function getAnnouncements() {
     events.value = normalize(data);
     totalPages.value = Math.max(1, Number(tp));
     totalResults.value = Number(totalRes);
-    
+
     const p = Number(apiPage);
     if (!Number.isNaN(p) && p !== currentPage.value) currentPage.value = p;
+
+    // Fire-and-forget: don't hold the render on the read call.
+    markVisibleRead();
   } catch (e) {
     errorMsg.value = e?.message || 'Failed to load announcements';
   } finally {
@@ -219,7 +224,21 @@ function normalize(list) {
     organizer: r.organizer || r.name || '',
     avatarUrl: r.picture || '',
     created_at: r.created_at,
+    // is_read comes from a LEFT JOIN on announcement_reads; absence of a
+    // row means unread.
+    unread: r.is_read === false,
   }));
+}
+
+// Marks everything on the current page read, then refreshes the nav badge.
+//
+// The `unread` flags on the rendered cards are deliberately NOT cleared —
+// the reader should still be able to see which ones were new during this
+// visit. They come back read on the next load.
+async function markVisibleRead() {
+  const unreadIds = events.value.filter(e => e.unread).map(e => e.id);
+  if (unreadIds.length === 0) return;
+  await markAnnouncementsRead('beneficiary', unreadIds);
 }
 </script>
 <style scoped>

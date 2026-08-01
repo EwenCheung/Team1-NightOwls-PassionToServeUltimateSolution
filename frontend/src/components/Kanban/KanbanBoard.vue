@@ -18,56 +18,56 @@
       </p>
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <div v-for="col in COLUMNS" :key="col.status" class="bg-gray-50 rounded-xl p-3">
-        <h3 :class="['font-semibold mb-3', col.headerClass]">{{ col.label }}</h3>
+        <div v-for="col in COLUMNS" :key="col.status" class="bg-gray-50 rounded-xl p-3">
+          <h3 :class="['font-semibold mb-3', col.headerClass]">{{ col.label }}</h3>
 
-        <div v-if="col.status === 'todo'" class="space-y-2 mb-3">
-          <div class="flex gap-2">
-            <input
-              v-model="newTaskTitle"
-              @keydown.enter="addTask"
-              placeholder="Add a task…"
-              class="flex-1 min-w-0 border border-gray-300 rounded-lg px-2 py-1 text-sm focus:outline-none focus:border-purple-400"
-            />
+          <div v-if="col.status === 'todo'" class="space-y-2 mb-3">
+            <div class="flex gap-2">
+              <input
+                v-model="newTaskTitle"
+                @keydown.enter="addTask"
+                placeholder="Add a task…"
+                class="flex-1 min-w-0 border border-gray-300 rounded-lg px-2 py-1 text-sm focus:outline-none focus:border-purple-400"
+              />
+              <button
+                @click="addTask"
+                :disabled="!newTaskTitle.trim() || adding"
+                class="px-3 py-1 rounded-lg bg-purple-600 text-white text-sm hover:bg-purple-700 disabled:opacity-50"
+              >Add</button>
+            </div>
             <button
-              @click="addTask"
-              :disabled="!newTaskTitle.trim() || adding"
-              class="px-3 py-1 rounded-lg bg-purple-600 text-white text-sm hover:bg-purple-700 disabled:opacity-50"
-            >Add</button>
+              @click="generateTasks"
+              :disabled="generating"
+              class="w-full text-xs px-3 py-1.5 rounded-lg border border-purple-300 text-purple-700 hover:bg-purple-50 disabled:opacity-50 flex items-center justify-center gap-1.5"
+            >
+              <span v-if="generating" class="h-3 w-3 border-2 border-purple-400 border-t-transparent rounded-full animate-spin"></span>
+              {{ generating ? 'Generating…' : 'Generate tasks with AI' }}
+            </button>
           </div>
-          <button
-            @click="generateTasks"
-            :disabled="generating"
-            class="w-full text-xs px-3 py-1.5 rounded-lg border border-purple-300 text-purple-700 hover:bg-purple-50 disabled:opacity-50 flex items-center justify-center gap-1.5"
+
+          <draggable
+            v-model="columns[col.status]"
+            group="tasks"
+            item-key="task_id"
+            class="space-y-2 min-h-[60px]"
+            @change="persistOrder"
           >
-            <span v-if="generating" class="h-3 w-3 border-2 border-purple-400 border-t-transparent rounded-full animate-spin"></span>
-            {{ generating ? 'Generating…' : 'Generate tasks with AI' }}
-          </button>
+            <template #item="{ element: task }">
+              <TaskCard
+                :task="task"
+                :volunteers="volunteers"
+                :operator-display-name="operatorDisplayName"
+                @delete="deleteTask(task)"
+                @toggle-needs-help="(val) => toggleNeedsHelp(task, val)"
+                @update-title="(title) => updateTitle(task, title)"
+                @assign-volunteer="(selection) => assignTask(task, selection)"
+                @open-details="activeTask = task"
+              />
+            </template>
+          </draggable>
+
+          <p v-if="columns[col.status].length === 0" class="text-xs text-gray-400 text-center mt-2">No tasks</p>
         </div>
-
-        <draggable
-          v-model="columns[col.status]"
-          group="tasks"
-          item-key="task_id"
-          class="space-y-2 min-h-[60px]"
-          @change="persistOrder"
-        >
-          <template #item="{ element: task }">
-            <TaskCard
-              :task="task"
-              :volunteers="volunteers"
-              :operator-display-name="operatorDisplayName"
-              @delete="deleteTask(task)"
-              @toggle-needs-help="(val) => toggleNeedsHelp(task, val)"
-              @update-title="(title) => updateTitle(task, title)"
-              @assign-volunteer="(selection) => assignTask(task, selection)"
-              @open-details="activeTask = task"
-            />
-          </template>
-        </draggable>
-
-        <p v-if="columns[col.status].length === 0" class="text-xs text-gray-400 text-center mt-2">No tasks</p>
-      </div>
       </div>
     </template>
 
@@ -81,6 +81,16 @@
       @toggle-needs-help="(val) => toggleNeedsHelp(activeTask, val)"
       @assign-volunteer="(selection) => assignTask(activeTask, selection)"
     />
+
+    <ConfirmUnregisterModal
+      :visible="showRegenerateConfirm"
+      title="Generate more tasks?"
+      :message="`This board already has <strong>${totalTasks}</strong> task${totalTasks === 1 ? '' : 's'}. Generating again <strong>adds to</strong> them rather than replacing them. Exact repeats are filtered out, but similar-sounding tasks can still slip through.`"
+      confirm-text="Generate more"
+      cancel-text="Cancel"
+      @confirm="confirmRegenerate"
+      @cancel="showRegenerateConfirm = false"
+    />
   </div>
 </template>
 
@@ -92,12 +102,13 @@ import { useToast } from '@/composables/useToast'
 import { useAuth } from '@/composables/useAuth'
 import TaskCard from './TaskCard.vue'
 import TaskDetailModal from './TaskDetailModal.vue'
+import ConfirmUnregisterModal from '@/components/Modal/ConfirmUnregisterModal.vue'
 
 const props = defineProps({
   eventId: { type: [Number, String], required: true }
 })
 
-const { showError, showSuccess } = useToast()
+const { showError, showSuccess, showInfo } = useToast()
 const { displayName: operatorDisplayName } = useAuth()
 
 const COLUMNS = [
@@ -111,6 +122,7 @@ const loading = ref(false)
 const newTaskTitle = ref('')
 const adding = ref(false)
 const generating = ref(false)
+const showRegenerateConfirm = ref(false)
 const volunteers = ref([])
 const activeTask = ref(null)
 
@@ -122,6 +134,10 @@ async function loadVolunteers() {
     console.error('Failed to load volunteers for assignment:', e)
   }
 }
+
+const totalTasks = computed(() =>
+  COLUMNS.reduce((n, col) => n + columns[col.status].length, 0)
+)
 
 const assignmentCounts = computed(() => {
   const counts = {}
@@ -172,11 +188,37 @@ async function addTask() {
   }
 }
 
-async function generateTasks() {
+// Generating on a board that already has tasks tops it up rather than
+// replacing it. The server drops exact repeats, but the model can still word
+// overlapping work differently enough to get through ("Set up laptops with
+// Figma installed" vs "Test Figma installation on laptops"), so the board
+// grows on every press. Confirming first turns an accidental double-press
+// into a deliberate one — and matches the repo rule that AI actions need
+// explicit human confirmation.
+function generateTasks() {
   if (generating.value) return
+  if (totalTasks.value > 0) {
+    showRegenerateConfirm.value = true
+    return
+  }
+  runGenerate()
+}
+
+function confirmRegenerate() {
+  showRegenerateConfirm.value = false
+  runGenerate()
+}
+
+async function runGenerate() {
   generating.value = true
   try {
     const created = await apiClient.post('/operator/tasks/generate', { event_id: props.eventId })
+    // The server drops suggestions that repeat what's already on the board, so
+    // a second press can legitimately come back with nothing to add.
+    if (!created?.length) {
+      showInfo('Nothing new to add — the board already covers this event')
+      return
+    }
     columns.todo.push(...created)
     showSuccess(`Added ${created.length} AI-generated task${created.length === 1 ? '' : 's'}`)
   } catch (e) {

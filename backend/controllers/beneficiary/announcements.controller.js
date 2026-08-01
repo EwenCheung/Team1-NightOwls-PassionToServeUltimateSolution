@@ -44,3 +44,24 @@ export const getRegisteredAnnouncements = async (req, res) => {
         }
     }
 };
+
+export const getUnreadCount = async (req, res) => {
+    try {
+        const beneficiaryID = req.session?.user?.beneficiary_id
+        const count = await announcementsModel.getUnreadCount(beneficiaryID);
+        return res.status(200).json({ count });
+    } catch (e) {
+        return res.status(e.status || 500).json({ error: e.message });
+    }
+};
+
+export const markRead = async (req, res) => {
+    try {
+        const beneficiaryID = req.session?.user?.beneficiary_id
+        const { announcementIds } = req.body ?? {};
+        const result = await announcementsModel.markRead(beneficiaryID, announcementIds);
+        return res.status(200).json({ ok: true, ...result });
+    } catch (e) {
+        return res.status(e.status || 500).json({ error: e.message });
+    }
+};

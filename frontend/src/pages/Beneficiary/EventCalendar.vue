@@ -153,7 +153,7 @@ import LoadingScreen from '@/components/LoadingScreen.vue';
 import PageTabs from '@/components/PageTabs.vue';
 import { ALL_INTEREST_TAGS } from '@/constants/interests';
 
-const { loading: loadingUser, error: authError, loadOnce } = useAuth();
+const { loading: loadingUser, error: authError, loadOnce, refresh } = useAuth();
 const { t } = useI18n();
 
 const calendarTabs = computed(() => [
@@ -280,14 +280,30 @@ function normaliseEvents(events){
   });
 }
 
+// Right after login the session cookie can lose a narrow race against
+// this call (browser hasn't committed Set-Cookie yet) — shows up as a
+// transient 401, not a real logged-out state. Same race documented in
+// Home.vue's loadOnceWithRetry; refresh() (not loadOnce()) is used for
+// the retry since loadOnce() shares one in-flight promise across every
+// caller, including the router guard's own call moments earlier.
+async function loadOnceWithRetry() {
+  try {
+    await loadOnce();
+  } catch (e) {
+    if (e?.code !== 401) throw e;
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await refresh();
+  }
+}
+
 onMounted(async () => {
-  await loadOnce();
   errorMsg.value = '';
   loading.value = true;
   now.value = new Date();
   year.value = now.value.getFullYear();
   month.value = now.value.getMonth() + 1;
   try {
+    await loadOnceWithRetry();
     const events = await getEventCalendarByMonth(year.value, month.value);
     normaliseEvents(events)
     followedClubs.value = await getFollowedClubs()

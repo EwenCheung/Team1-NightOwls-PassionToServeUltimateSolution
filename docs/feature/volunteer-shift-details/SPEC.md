@@ -38,10 +38,10 @@
 
 ### Authorization
 
-`/volunteer/*` is already gated by `requireAuth("volunteer")` at the mount point in `index.js`, so role checking is handled. Per-object ownership is **not**, and is the new surface here. Mirroring the operator side's `assertOwnsEvent`, two guards are added:
+`/volunteer/*` is already gated by `requireAuth("volunteer")` at the mount point in `index.js`, so role checking is handled. Per-object authorization is **not**, and is the new surface here. Mirroring the operator side's `assertOwnsEvent`, the model applies two levels of checks:
 
 - `assertAssignedToEvent(volunteerID, eventID)` — the volunteer holds a `pending` or `confirmed` assignment on that event. Required before seeing or claiming anything on it. Throws `403` otherwise.
-- `assertOwnsTask(volunteerID, taskID)` — `event_tasks.assigned_volunteer_id === volunteerID`. Required to change a task's status. Throws `403` otherwise.
+- `assertAssignedToEvent(volunteerID, eventID)` plus task ownership — required to change a task's status. The final `UPDATE` also includes `assigned_volunteer_id = volunteerID`, preventing a stale-authority write if an operator reassigns the task concurrently.
 
 A volunteer with no assignment on an event can reach none of this, even with a valid task id.
 
@@ -49,7 +49,7 @@ A volunteer with no assignment on an event can reach none of this, even with a v
 
 ### `GET /volunteer/shifts` *(extended)*
 
-Existing response, plus two arrays per shift:
+Existing response, plus task groupings and summary fields per shift:
 
 ```jsonc
 {
@@ -70,13 +70,18 @@ Existing response, plus two arrays per shift:
     { "task_id": 44, "title": "Photograph the session", "role": "Photography",
       "description": "...", "status": "todo" }
   ],
-  "roles": ["Logistics"]               // NEW — derived, drives the card's role line
+  "board_tasks": [                     // NEW — all remaining tasks, read-only
+    { "task_id": 45, "title": "Confirm venue", "status": "done",
+      "assignee_name": "Alex" }
+  ],
+  "roles": ["Logistics"],              // NEW — derived, drives the card's role line
+  "tasks_done": 0                      // NEW — completed own-task count
 }
 ```
 
-`help_tasks` is filtered to `needs_help = true AND assigned_volunteer_id IS NULL AND assigned_to_operator = false`.
+`help_tasks` is filtered to `needs_help = true AND assigned_volunteer_id IS NULL AND assigned_to_operator = false`. `board_tasks` contains every task not already present in `tasks` or `help_tasks`, so the three groups are mutually exclusive and cover the event's full board.
 
-Both arrays come from **one extra query across all the volunteer's events**, grouped in JS — not a query per shift.
+All three task arrays come from **one extra query across all the volunteer's events**, grouped in JS — not a query per shift.
 
 ### `PATCH /volunteer/tasks/:taskId/claim`
 
@@ -111,11 +116,11 @@ Rejects any value outside the enum with `400`. On moving to a new column the tas
 
 ## UI
 
-**`MyShifts.vue`** — cards become tappable (cursor, hover, `role="button"`, keyboard-activatable). The role line renders `roles` joined, falling back to `role`, and hides entirely when both are empty rather than printing an empty label.
+**`MyShifts.vue`** — cards become tappable (cursor, hover, `role="button"`, keyboard-activatable). The summary line renders task-derived `roles` when present, otherwise a task/done count, and shows “No tasks yet” when there are no assigned tasks.
 
 **`ShiftDetailModal.vue`** (new) — follows the existing `TaskDetailModal` / `ConfirmUnregisterModal` shape: fixed overlay, backdrop click and `Escape` to close, `<script setup>`.
 
-Sections: event header (poster, title, subheader, status pill) → when/where → organiser + email → **My tasks** → **Needs help**.
+Sections: event header (poster, title, subheader, status pill) → when/where → organiser + email → **My tasks** → **Needs help** → collapsed, read-only **Rest of the board**.
 
 | State | Behaviour |
 | --- | --- |

@@ -66,7 +66,12 @@ Post-execution:
 // this is a direct user action (operator clicked "Generate"), not best-effort
 // background enrichment, so failures throw instead of returning null — the
 // caller needs to tell the operator it didn't work, not fail silently.
-export async function generateTasks({ title, description, category }) {
+//
+// existingTitles is what's already on the board. Passing it in is what makes a
+// second "Generate" top the list up instead of restating it; the caller still
+// filters exact repeats afterwards, since a prompt instruction is a nudge and
+// not a guarantee.
+export async function generateTasks({ title, description, category, existingTitles = [] }) {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) {
     const err = new Error("AI task generation isn't configured (no OPENAI_API_KEY)");
@@ -80,15 +85,31 @@ export async function generateTasks({ title, description, category }) {
   try {
     const playbook = PLAYBOOKS[category];
 
+    // The playbook is the org's generic workflow for a whole category, so on
+    // its own it produces the same checklist for every event in that category.
+    // The title/description are the only things that say what this event
+    // actually is, so the model gets told explicitly to mine them — otherwise
+    // a Figma workshop and a resume workshop generate identical task lists.
+    const specificity = `Ground the list in THIS event, not just its category. Mine the title and description for concrete nouns — tools, software, topics, equipment, partner organisations — and let them drive real tasks (e.g. a Figma workshop needs Figma accounts set up beforehand and laptops with it installed/tested; a cooking session needs ingredients bought and kitchen access booked). At least two or three tasks should be ones that would NOT show up for a different event in the same category.`;
+
+    // Repeats are filtered server-side regardless, but a model that knows
+    // what's already there returns genuinely complementary tasks instead of
+    // ten near-duplicates that all get thrown away — the difference between a
+    // useful second press and a wasted one.
+    const alreadyCovered = existingTitles.length
+      ? `\nThese tasks are ALREADY on this event's board:\n${existingTitles.map((t) => `- ${t}`).join("\n")}\n\nDo not repeat any of them, and do not reword them into near-duplicates. Only add work that genuinely isn't covered yet — gaps in the workflow, or specifics this event needs that the list above misses. If the board already covers the event well, it is correct to return only one or two tasks, or an empty array [].\n`
+      : "";
+
     const prompt = playbook
       ? `Event: "${title}" (category: ${playbook.label})
 Description: ${description || "(none given)"}
+${alreadyCovered}
 
 Passion to Serve runs "${playbook.label}" events with this real workflow — use it as the basis for the checklist, adapting task wording to this specific event's details, but keep it in Planning → Execution → Post-execution order and keep the concrete stakeholders/channels it mentions:
 
 ${playbook.reference}
 
-Turn this into a checklist of up to ${MAX_TASKS} concrete tasks in that order. For each task give:
+Turn this into a checklist of up to ${MAX_TASKS} concrete tasks in that order. ${specificity} For each task give:
 - title: a short, specific action (e.g. "Coordinate collection schedule with transport company")
 - role: a 1-3 word category tag for who'd handle it (e.g. "Transport", "Warehouse", "Registration", "Social Media", "Venue") — reuse the same tag across tasks needing the same kind of person
 - description: one sentence of concrete detail, mentioning the channel (WhatsApp/email/notice board/social media/giving.sg) where the playbook specifies one
@@ -96,8 +117,9 @@ Turn this into a checklist of up to ${MAX_TASKS} concrete tasks in that order. F
 Respond with ONLY a JSON array, no markdown, no commentary: [{"title": "...", "role": "...", "description": "..."}, ...]`
       : `Event: "${title}"
 Description: ${description || "(none given)"}
+${alreadyCovered}
 
-Draft a starter checklist of up to ${MAX_TASKS} concrete logistics tasks an event organiser would need to do to prepare and run this event. For each task give:
+Draft a starter checklist of up to ${MAX_TASKS} concrete logistics tasks an event organiser would need to do to prepare and run this event. ${specificity} For each task give:
 - title: a short, specific action (e.g. "Book venue", "Confirm catering headcount")
 - role: a 1-3 word category tag for who'd handle it (e.g. "Logistics", "Catering", "Photography", "Registration") — reuse the same tag across tasks that need the same kind of person
 - description: one sentence of concrete detail, or an empty string if the title is already self-explanatory
