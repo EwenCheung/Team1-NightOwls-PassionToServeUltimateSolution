@@ -45,7 +45,31 @@ export const listForEvent = async (eventID, operatorID) => {
         LEFT JOIN operators o ON o.operator_id = e.operator_id AND et.assigned_to_operator
         WHERE et.event_id = ${eventID}
         ORDER BY et.status, et.sort_order`;
-  return response;
+
+  // Who has put their name down for each task. This is the operator half of
+  // the interest flow: volunteers offer, the operator picks. Attached to every
+  // task rather than only unassigned ones so that un-assigning a task brings
+  // the original list of willing people straight back, instead of the operator
+  // having to ask again in WhatsApp — which is the pain point this whole board
+  // exists to remove.
+  const interests = await sql`
+        SELECT ti.task_id, ti.volunteer_id, ti.created_at, v.name AS volunteer_name
+        FROM task_interests ti
+        JOIN volunteers v ON v.volunteer_id = ti.volunteer_id
+        JOIN event_tasks et ON et.task_id = ti.task_id
+        WHERE et.event_id = ${eventID}
+        ORDER BY ti.created_at`;
+
+  const byTask = {};
+  for (const i of interests) {
+    (byTask[i.task_id] ??= []).push({
+      volunteer_id: i.volunteer_id,
+      volunteer_name: i.volunteer_name,
+      created_at: i.created_at,
+    });
+  }
+
+  return response.map((t) => ({ ...t, interested: byTask[t.task_id] ?? [] }));
 };
 
 export const createTask = async (eventID, operatorID, title, { description = null, role = null } = {}) => {

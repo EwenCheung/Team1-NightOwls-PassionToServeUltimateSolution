@@ -61,7 +61,12 @@
             <button v-for="v in rankedVolunteers" :key="v.volunteer_id" type="button" @click="choose(v.volunteer_id)"
               class="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs hover:bg-purple-50"
               :class="v.volunteer_id === task.assigned_volunteer_id ? 'bg-purple-50' : ''">
-              <span class="truncate text-gray-800">{{ v.volunteer_name }}</span>
+              <span class="flex items-center gap-1 min-w-0">
+                <span class="truncate text-gray-800">{{ v.volunteer_name }}</span>
+                <span v-if="v.interested" class="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-purple-100 text-purple-700" title="Put their name down for this task">
+                  volunteered
+                </span>
+              </span>
               <span :class="scorePillClass(v)" :title="matchTooltip(v)" class="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded-full">
                 {{ scoreLabel(v) }}
               </span>
@@ -69,7 +74,15 @@
             <p v-if="rankedVolunteers.length === 0" class="px-2.5 py-1.5 text-xs text-gray-400">No volunteers signed up yet</p>
           </div>
 
-          <p v-if="task.needs_help && !task.assigned_volunteer_id && !task.assigned_to_operator && topPick"
+          <!-- Real offers outrank the AI's guess, so they take the slot when
+               both could show. The suggestion is still there underneath for a
+               task nobody has volunteered for. -->
+          <p v-if="unassigned && interested.length"
+            class="mt-1 text-xs text-purple-700 bg-purple-50 rounded px-1.5 py-1">
+            <span class="font-medium">{{ interested.length }} volunteered:</span>
+            {{ interested.map(i => i.volunteer_name).join(', ') }}
+          </p>
+          <p v-else-if="task.needs_help && unassigned && topPick"
             class="mt-1 text-xs text-purple-700 bg-purple-50 rounded px-1.5 py-1">
             <span class="font-medium">AI suggestion:</span> {{ topPick.volunteer_name }} ({{ scoreLabel(topPick) }})
             <template v-if="topPick.ai_blurb"> — {{ topPick.ai_blurb }}</template>
@@ -118,6 +131,10 @@ const props = defineProps({
 const emit = defineEmits(['delete', 'toggle-needs-help', 'update-title', 'open-details', 'assign-volunteer'])
 
 const rankedVolunteers = computed(() => rankVolunteersForTask(props.volunteers, props.task))
+// Freshly created tasks come back from POST /operator/tasks without the field,
+// so default rather than assume the list is always present.
+const interested = computed(() => props.task.interested ?? [])
+const unassigned = computed(() => !props.task.assigned_volunteer_id && !props.task.assigned_to_operator)
 const topPick = computed(() => rankedVolunteers.value[0] ?? null)
 const selected = computed(() => {
   if (props.task.assigned_to_operator) return { isOperator: true, name: props.operatorDisplayName }

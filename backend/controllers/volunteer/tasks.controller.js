@@ -5,13 +5,26 @@ function parseTaskID(value) {
   return Number.isSafeInteger(taskID) && taskID > 0 ? taskID : null;
 }
 
-export const claimTask = async (req, res) => {
+export const expressInterest = async (req, res) => {
   try {
     const taskId = parseTaskID(req.params.taskId);
     if (!taskId) return res.status(400).json({ error: "Invalid task ID" });
 
     const volunteer_id = req.session?.user?.volunteer_id;
-    const data = await tasksModel.claimTask(taskId, volunteer_id);
+    const data = await tasksModel.expressInterest(taskId, volunteer_id);
+    return res.status(201).json(data);
+  } catch (e) {
+    return res.status(e.status ?? 500).json({ error: e.message });
+  }
+};
+
+export const withdrawInterest = async (req, res) => {
+  try {
+    const taskId = parseTaskID(req.params.taskId);
+    if (!taskId) return res.status(400).json({ error: "Invalid task ID" });
+
+    const volunteer_id = req.session?.user?.volunteer_id;
+    const data = await tasksModel.withdrawInterest(taskId, volunteer_id);
     return res.status(200).json(data);
   } catch (e) {
     return res.status(e.status ?? 500).json({ error: e.message });

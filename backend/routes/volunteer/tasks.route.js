@@ -3,5 +3,6 @@ import * as tasksController from "../../controllers/volunteer/tasks.controller.j
 
 export const router = Router();
 
-router.patch("/:taskId/claim", tasksController.claimTask);
+router.post("/:taskId/interest", tasksController.expressInterest);
+router.delete("/:taskId/interest", tasksController.withdrawInterest);
 router.patch("/:taskId/status", tasksController.updateTaskStatus);

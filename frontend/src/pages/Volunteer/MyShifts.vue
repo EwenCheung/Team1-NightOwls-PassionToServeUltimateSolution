@@ -53,8 +53,11 @@
               <span class="text-xs text-gray-300">›</span>
             </div>
 
-            <p v-if="shift.help_tasks?.length" class="text-xs text-red-500 mt-1">
-              {{ shift.help_tasks.length }} task{{ shift.help_tasks.length === 1 ? '' : 's' }} need help
+            <p v-if="helpCount(shift)" class="text-xs text-red-500 mt-1">
+              {{ helpCount(shift) }} task{{ helpCount(shift) === 1 ? ' needs' : 's need' }} help
+            </p>
+            <p v-else-if="shift.open_tasks?.length" class="text-xs text-gray-400 mt-1">
+              {{ shift.open_tasks.length }} task{{ shift.open_tasks.length === 1 ? '' : 's' }} still unassigned
             </p>
           </div>
         </div>
@@ -66,7 +69,8 @@
       :shift="activeShift"
       :busy-task-id="busyTaskId"
       @close="activeShift = null"
-      @claim="claimTask"
+      @express-interest="expressInterest"
+      @withdraw-interest="withdrawInterest"
       @set-status="setTaskStatus"
     />
   </div>
@@ -97,6 +101,13 @@ onMounted(async () => {
   }
 })
 
+// needs_help no longer gates who may offer for a task, so it's only a
+// priority signal now — worth its own louder line, with the plain unassigned
+// count as the quieter fallback.
+function helpCount(shift) {
+  return (shift.open_tasks ?? []).filter(t => t.needs_help).length
+}
+
 function summaryLine(shift) {
   if (shift.roles?.length) return shift.roles.join(', ')
   const n = shift.tasks?.length ?? 0
@@ -104,37 +115,72 @@ function summaryLine(shift) {
   return `${n} task${n === 1 ? '' : 's'} · ${shift.tasks_done ?? 0} done`
 }
 
-async function claimTask(task) {
+// Registering interest doesn't assign anything — the operator decides — so
+// the card stays in the open column and only its own state flips. That's the
+// whole visible difference from the old self-claiming flow.
+async function expressInterest(task) {
   if (busyTaskId.value) return
+  const source = findOpen(activeShift.value, task.task_id)
+  if (!source || source.interested) return
+
+  source.interested = true                       // optimistic
+  source.interest_count = (source.interest_count ?? 0) + 1
   busyTaskId.value = task.task_id
-  const shift = activeShift.value
   try {
-    const claimed = await apiClient.patch(`/volunteer/tasks/${task.task_id}/claim`)
-    moveOutOfHelp(shift, task.task_id)
-    // Drop the board's `kind` tag before storing — it's a render-time label,
-    // not part of the task, and the board re-derives it anyway.
-    const { kind, ...clean } = task
-    shift.tasks.push({ ...clean, status: claimed.status ?? 'todo' })
-    showSuccess("Task claimed — it's yours now")
+    await apiClient.post(`/volunteer/tasks/${task.task_id}/interest`)
+    showSuccess("Interest sent — the organiser will confirm who takes it")
   } catch (e) {
-    // 409 means someone else got there first. The task genuinely isn't
-    // available any more, so drop it from the list rather than leaving a
-    // button that can only fail again.
+    source.interested = false
+    source.interest_count = Math.max(0, (source.interest_count ?? 1) - 1)
+    // 409 means the operator assigned it while the card was on screen. The
+    // task isn't open any more and no local edit can express that correctly
+    // (we don't know who got it), so re-read rather than guess.
     if (e.status === 409) {
-      moveOutOfHelp(shift, task.task_id)
-      showInfo('That task has already been taken')
+      showInfo('That task has just been assigned to someone')
+      await refreshShifts()
     } else {
-      console.error('Failed to claim task:', e)
-      showError(e.message || 'Could not claim that task')
+      console.error('Failed to register interest:', e)
+      showError(e.message || 'Could not register your interest')
     }
   } finally {
     busyTaskId.value = null
   }
 }
 
-function moveOutOfHelp(shift, taskId) {
-  const i = shift.help_tasks.findIndex(t => t.task_id === taskId)
-  if (i !== -1) shift.help_tasks.splice(i, 1)
+async function withdrawInterest(task) {
+  if (busyTaskId.value) return
+  const source = findOpen(activeShift.value, task.task_id)
+  if (!source || !source.interested) return
+
+  source.interested = false                      // optimistic
+  source.interest_count = Math.max(0, (source.interest_count ?? 1) - 1)
+  busyTaskId.value = task.task_id
+  try {
+    await apiClient.delete(`/volunteer/tasks/${task.task_id}/interest`)
+  } catch (e) {
+    console.error('Failed to withdraw interest:', e)
+    source.interested = true
+    source.interest_count = (source.interest_count ?? 0) + 1
+    showError('Could not withdraw your interest')
+  } finally {
+    busyTaskId.value = null
+  }
+}
+
+function findOpen(shift, taskId) {
+  return shift?.open_tasks?.find(t => t.task_id === taskId) ?? null
+}
+
+// Re-reads the whole list and re-points the open modal at the fresh copy, so
+// the board the volunteer is looking at doesn't keep rendering stale objects.
+async function refreshShifts() {
+  const openId = activeShift.value?.assignment_id
+  try {
+    shifts.value = await apiClient.get('/volunteer/shifts')
+    if (openId) activeShift.value = shifts.value.find(s => s.assignment_id === openId) ?? null
+  } catch (e) {
+    console.error('Failed to refresh shifts:', e)
+  }
 }
 
 async function setTaskStatus(task, status) {

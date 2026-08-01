@@ -8,7 +8,7 @@ const VALID_STATUSES = ['todo', 'in_progress', 'done'];
 // their event or their task. These two guards are the per-object half, and
 // mirror assertOwnsEvent on the operator side.
 
-// Proves the caller is actually on this event before they can see or claim
+// Proves the caller is actually on this event before they can see or act on
 // anything attached to it. 'completed'/'cancelled' assignments are excluded:
 // a finished or dropped assignment shouldn't let you keep picking up work.
 async function assertAssignedToEvent(volunteerID, eventID) {
@@ -36,32 +36,61 @@ async function getTask(taskID) {
   return task;
 }
 
-// Claims an unassigned task that's been flagged as needing help.
+// Registers "I'd like to do this" on an unassigned task. Deliberately does not
+// touch event_tasks: interest confers nothing over the task itself, it only
+// tells the operator who's willing. The operator assigns.
 //
-// The guard conditions live in the UPDATE's WHERE clause rather than in a
-// separate SELECT-then-write, which makes the claim atomic: two volunteers
-// tapping Claim at the same instant can't both win, because the second
-// UPDATE matches zero rows once the first has set assigned_volunteer_id.
-// No lock needed. The loser gets a 409 and a real message instead of a
-// silent no-op that leaves the task looking claimed on their screen.
-export const claimTask = async (taskID, volunteerID) => {
+// This replaced self-claiming; see docs/feature/volunteer-task-interest/PLAN.md.
+//
+// The task's availability is re-checked inside the INSERT's WHERE rather than
+// trusted from getTask above, so an operator assigning the task at the same
+// instant wins the race — a volunteer can't register interest in work that
+// stopped being open a millisecond ago.
+export const expressInterest = async (taskID, volunteerID) => {
   const task = await getTask(taskID);
   await assertAssignedToEvent(volunteerID, task.event_id);
 
-  const [claimed] = await sql`
-    UPDATE event_tasks
-    SET assigned_volunteer_id = ${volunteerID}, updated_at = NOW()
-    WHERE task_id = ${taskID}
-      AND needs_help = true
-      AND assigned_volunteer_id IS NULL
-      AND assigned_to_operator = false
+  const [row] = await sql`
+    INSERT INTO task_interests (task_id, volunteer_id)
+    SELECT ${taskID}, ${volunteerID}
+    WHERE EXISTS (
+      SELECT 1 FROM event_tasks
+      WHERE task_id = ${taskID}
+        AND assigned_volunteer_id IS NULL
+        AND assigned_to_operator = false
+    )
+    ON CONFLICT (task_id, volunteer_id) DO NOTHING
     RETURNING *`;
 
-  if (!claimed) {
-    throw new HttpError(409, "That task has already been taken");
-  }
+  if (row) return row;
 
-  return claimed;
+  // No row came back for one of two very different reasons: the task got
+  // assigned (a real conflict), or this volunteer had already registered
+  // interest (harmless). Only the first is an error — a double-tap should be
+  // idempotent, not a failure the volunteer has to interpret.
+  const [existing] = await sql`
+    SELECT task_id, volunteer_id, created_at FROM task_interests
+    WHERE task_id = ${taskID} AND volunteer_id = ${volunteerID}`;
+
+  if (existing) return existing;
+
+  throw new HttpError(409, "That task has just been assigned to someone");
+};
+
+// Withdrawing is unconditional: a volunteer may always take their own name off
+// a task, including after it's been assigned to someone else (at which point
+// the row is stale anyway). Absent rows are a no-op rather than a 404 — the
+// end state the caller wanted is already true.
+export const withdrawInterest = async (taskID, volunteerID) => {
+  const task = await getTask(taskID);
+  await assertAssignedToEvent(volunteerID, task.event_id);
+
+  const [removed] = await sql`
+    DELETE FROM task_interests
+    WHERE task_id = ${taskID} AND volunteer_id = ${volunteerID}
+    RETURNING *`;
+
+  return removed ?? { task_id: taskID, volunteer_id: volunteerID };
 };
 
 // Lets a volunteer move their own task between columns — in practice ticking
