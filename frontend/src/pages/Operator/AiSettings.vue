@@ -62,7 +62,7 @@
               v-model="form.house_rules"
               rows="4"
               :maxlength="MAX_RULES"
-              placeholder="e.g. Always mention if an event is free.&#10;Never promise that transport is provided.&#10;Don't use the word 'underprivileged'."
+              placeholder="e.g. Always mention if an event is free.&#10;Never promise that transport is provided.&#10;Say that halal and vegetarian food is available."
               class="w-full rounded-2xl border-2 border-line bg-canvas p-3 text-sm text-ink placeholder:text-ink-soft/60 focus:outline-none focus:border-brand"
             ></textarea>
             <p class="mt-1.5 text-right text-[11px]" :class="rulesNearLimit ? 'text-coral-deep font-bold' : 'text-ink-soft'">
