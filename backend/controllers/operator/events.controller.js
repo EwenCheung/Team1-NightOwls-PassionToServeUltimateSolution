@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { composePrompt, DEFAULT_MODEL } from "../../helpers/aiSettings.js";
 import * as eventsModel from "../../models/operator/events.model.js";
 import { HttpError } from "../../helpers/HttpError.js";
 import { buildIcsFromEvents } from "../../helpers/exportIcs.js";
@@ -200,20 +201,25 @@ export const rewriteDescription = async (req, res) => {
     return res.status(503).json({ error: "AI rewrite isn't configured (no OPENAI_API_KEY)" });
   }
 
-  const prompt = `You are helping a nonprofit event organiser (Passion to Serve, running events for migrant workers in Singapore) turn a rough event description into a genuinely exciting one that makes people want to join.
+  // The organisation description and the "write simply, readers aren't fluent
+  // English speakers" instruction used to be hardcoded here. Both now come
+  // from ai_settings via composePrompt, so the NGO can change how this reads
+  // without a code change. What stays is the part specific to this job:
+  // rewriting a rough description into an inviting one without inventing facts.
+  const task = `You are helping a nonprofit event organiser turn a rough event description into a genuinely exciting one that makes people want to join.
 ${title ? `\nEvent title: "${title}"` : ""}${category ? `\nCategory: ${category}` : ""}
 Rough description written by the organiser:
 "${description}"
 
-Many readers are migrant worker beneficiaries in Singapore — some are not fluent English speakers, so write in simple, warm, welcoming language. Avoid idioms and jargon. Where it's true and relevant, reassure that no experience is needed and mention if it's free — don't invent this if the rough description doesn't support it. Keep every concrete fact from the original (day, time, what it is, who it's for) — don't invent new facts.
+Where it's true and relevant, reassure that no experience is needed and mention if it's free — don't invent this if the rough description doesn't support it. Keep every concrete fact from the original (day, time, what it is, who it's for) — don't invent new facts. Make the reader feel welcomed and eager to come.`;
 
-Sound genuinely excited, not corporate — like a friend enthusiastically inviting someone, not a brochure. Use energetic, encouraging language and exclamation marks where they feel natural. Make the reader feel welcomed and eager to come.
+  const CONTRACT = `Write it as three short flowing paragraphs (1-2 sentences each), covering in order: (1) what the event is and the hook that makes it exciting, (2) what the reader will personally gain from joining, (3) a warm invitation to come. Do NOT print labels like "Summary:" or "What You'll Gain:" — write it as natural prose, not a labeled list. Plain text only, no markdown, no bullets, no quotes around the output.`;
 
-Write it as three short flowing paragraphs (1-2 sentences each), covering in order: (1) what the event is and the hook that makes it exciting, (2) what the reader will personally gain from joining, (3) a warm, energetic invitation to come. Do NOT print labels like "Summary:" or "What You'll Gain:" — write it as natural prose, not a labeled list. Plain text only, no markdown, no bullets, no quotes around the output.`;
+  const prompt = await composePrompt("event_rewrite", { task, contract: CONTRACT });
 
   try {
     const completion = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+      model: DEFAULT_MODEL,
       messages: [{ role: "user", content: prompt }],
       temperature: 0.7,
     });
@@ -244,11 +250,17 @@ export const autofillDetails = async (req, res) => {
     return res.status(503).json({ error: "AI autofill isn't configured (no OPENAI_API_KEY)" });
   }
 
-  const prompt = `A nonprofit event organiser (Passion to Serve, running events for migrant workers in Singapore) wrote this event description:
+  const task = `A nonprofit event organiser wrote this event description:
 
 "${description}"
 
-Based on it, suggest values for the event's other fields. Respond with ONLY raw JSON, no markdown, in this exact shape:
+Based on it, suggest values for the event's other fields.
+
+Category meanings: distribution = giving away pre-loved items; wellness = yoga/zumba/meditation/fitness sessions; skill_enhancement = teaching computer/language/financial literacy.
+Only include interest_tags that clearly match the description's actual content — an empty array is fine if nothing clearly matches.
+skills_needed and languages_needed describe what the VOLUNTEERS need (to help run/teach the event), not what beneficiaries will learn.`;
+
+  const CONTRACT = `Respond with ONLY raw JSON, no markdown, in this exact shape:
 {
   "title": "<short event name, max 40 characters, no quotes>",
   "subheader": "<short one-line tagline, max ~60 characters>",
@@ -256,15 +268,13 @@ Based on it, suggest values for the event's other fields. Respond with ONLY raw 
   "interest_tags": [<0 or more of: computer_literacy, language_literacy, financial_literacy, sports_fitness, health_wellness, social_activities, arts_creativity>],
   "skills_needed": [<0-4 short skill labels a VOLUNTEER helping run this specific event would need, e.g. "Teaching", "Translation", "First Aid", "Event Setup", "Patience with Beginners" — grounded in what this event actually involves, not generic filler>],
   "languages_needed": [<0 or more specific languages, ONLY if the description clearly implies volunteers need to speak a particular language to help beneficiaries — leave empty if there's no such signal, don't guess>]
-}
+}`;
 
-Category meanings: distribution = giving away pre-loved items; wellness = yoga/zumba/meditation/fitness sessions; skill_enhancement = teaching computer/language/financial literacy.
-Only include interest_tags that clearly match the description's actual content — an empty array is fine if nothing clearly matches.
-skills_needed and languages_needed describe what the VOLUNTEERS need (to help run/teach the event), not what beneficiaries will learn.`;
+  const prompt = await composePrompt("event_autofill", { task, contract: CONTRACT });
 
   try {
     const completion = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+      model: DEFAULT_MODEL,
       messages: [{ role: "user", content: prompt }],
       temperature: 0.3,
     });
@@ -304,7 +314,7 @@ export const suggestFormQuestions = async (req, res) => {
     return res.status(503).json({ error: "AI suggestions aren't configured (no OPENAI_API_KEY)" });
   }
 
-  const prompt = `A nonprofit event organiser (Passion to Serve, running events for migrant workers in Singapore) is building the sign-up form for this event:
+  const task = `A nonprofit event organiser is building the sign-up form for this event:
 ${title ? `\nTitle: "${title}"` : ""}${category ? `\nCategory: ${category}` : ""}${description ? `\nDescription: "${description}"` : ""}
 
 The sign-up form already automatically collects Name, Email, and Telegram — don't suggest questions that ask for those again.
@@ -316,14 +326,16 @@ Each question should also pick the best answer type:
 - "dropdown": the answer is one of a natural set of 3-6 mutually-exclusive options (e.g. experience level) — prefer this over "single_select" once there are more than ~4 options, to keep the form compact.
 - "single_select": a small set (2-4) of mutually-exclusive options where seeing them all at once helps (e.g. yes/no/maybe).
 - "multi_select": multiple answers can genuinely apply at once (e.g. dietary restrictions, interests).
-When the type isn't "text", include 2-6 "options".
+When the type isn't "text", include 2-6 "options".`;
 
-Respond with ONLY raw JSON, no markdown, as an array in this exact shape:
+  const CONTRACT = `Respond with ONLY raw JSON, no markdown, as an array in this exact shape:
 [{ "label": "<the question, phrased for the participant>", "maxLen": <expected answer length in characters, 30-300>, "required": <true only if the organiser genuinely needs this to run the event safely/well, otherwise false>, "type": "text | dropdown | single_select | multi_select", "options": [<omit or empty for type "text">] }]`;
+
+  const prompt = await composePrompt("event_form_questions", { task, contract: CONTRACT });
 
   try {
     const completion = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+      model: DEFAULT_MODEL,
       messages: [{ role: "user", content: prompt }],
       temperature: 0.5,
     });
