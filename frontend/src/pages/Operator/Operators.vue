@@ -84,7 +84,7 @@
         @cancel="showConfirmModal = false"
     />
     <Transition name="fade-backdrop" appear>
-      <div v-if="showNewEventModal || showCustomiseFormModal" class="fixed inset-0 z-51 bg-black/30"></div>
+      <div v-if="showNewEventModal || showCustomiseFormModal" class="fixed inset-0 z-51 bg-ink/45 backdrop-blur-sm"></div>
     </Transition>
 
     <div class="flex items-center justify-center gap-2 mt-8">

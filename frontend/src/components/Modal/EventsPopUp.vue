@@ -11,7 +11,7 @@
 
         <!-- modal -->
         <div class="relative w-full md:w-[1200px] max-h-[92dvh] md:max-h-[85vh]" @click.stop>
-            <div class="bg-white rounded-t-2xl md:rounded-2xl shadow-xl flex flex-col min-h-0 max-h-[92dvh] md:max-h-[85vh] overflow-hidden">
+            <div class="ps-card !rounded-t-[1.75rem] md:!rounded-[1.75rem] flex flex-col min-h-0 max-h-[92dvh] md:max-h-[85vh] overflow-hidden">
             <!-- header -->
             <div class="px-4 py-3 md:px-4 border-b border-line/15 flex items-center gap-2 shrink-0">
                 <h3 :id="titleId" class="text-base md:text-lg font-semibold flex-1 truncate">{{ title }}</h3>
@@ -92,7 +92,7 @@
 
         <!-- Registration Form Modal -->
         <Transition name="fade-backdrop" appear>
-            <div v-if="showRegFormModal" class="fixed inset-0 z-[110] bg-black/30"></div>
+            <div v-if="showRegFormModal" class="fixed inset-0 z-[110] bg-ink/45 backdrop-blur-sm"></div>
         </Transition>
         <RegistrationFormModal
             v-if="showRegFormModal && selectedEventForReg"

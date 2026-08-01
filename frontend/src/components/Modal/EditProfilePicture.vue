@@ -3,7 +3,7 @@
   <div class="fixed inset-0 z-[110]"
   @click="closeOnBackdrop && handleClose() && !processing">
     <!-- backdrop -->
-    <div class="fixed inset-0 bg-black/40" />
+    <div class="fixed inset-0 bg-ink/50 backdrop-blur-md" />
 
     <!-- dialog -->
     <div

@@ -8,7 +8,7 @@
       >
         <!-- backdrop -->
         <div
-          class="absolute inset-0 bg-black/30"
+          class="absolute inset-0 bg-ink/45 backdrop-blur-sm"
           @click="closeOnBackdrop && handleClose()"
         />
 

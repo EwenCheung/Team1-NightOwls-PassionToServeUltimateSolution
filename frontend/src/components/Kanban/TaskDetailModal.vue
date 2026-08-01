@@ -1,6 +1,6 @@
 <template>
-  <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40" @click.self="$emit('close')">
-    <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[85vh] overflow-y-auto p-6">
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/50 backdrop-blur-md" @click.self="$emit('close')">
+    <div class="ps-card !rounded-[1.75rem] w-full max-w-lg max-h-[85vh] overflow-y-auto p-6">
       <div class="flex items-start justify-between gap-3 mb-4">
         <input
           v-model="draft.title"

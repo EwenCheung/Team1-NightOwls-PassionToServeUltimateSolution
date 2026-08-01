@@ -1,5 +1,5 @@
 <template>
-  <div v-if="visible" class="fixed inset-0 flex items-center justify-center bg-black/50 z-[9999]" @click="onCancel">
+  <div v-if="visible" class="fixed inset-0 flex items-center justify-center bg-ink/55 backdrop-blur-md z-[9999]" @click="onCancel">
     <div class="bg-white p-6 rounded-2xl shadow-2xl max-w-sm w-full text-center transform transition-all animate-fadeIn" @click.stop>
       <h2 class="text-xl font-bold text-ink mb-4 text-left">{{ title }}</h2>
       <p class="mb-5 text-left" v-html="message"></p>

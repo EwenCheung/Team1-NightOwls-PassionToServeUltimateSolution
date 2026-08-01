@@ -98,13 +98,27 @@ export const editCalendarEvent = async(calendar_event_id, operatorID, fields) =>
         throw new HttpError(403, "Not your calendar event")
     }
 
+    // SECURITY: `fields` is `{ calendar_event_id, ...req.body }` from the
+    // controller, so its KEYS are attacker-controlled. Interpolating them
+    // straight into the SET clause parameterises the values but NOT the
+    // column names, letting a crafted key inject raw SQL. Allowlist the
+    // editable columns; anything else is ignored.
+    // (Same fix applied to editAnnouncement in
+    // models/operator/announcements.models.js.)
+    const EDITABLE_COLUMNS = ["title", "location", "description", "start_ts", "end_ts"]
+
     const setClauses = []
     const values = []
 
     Object.entries(fields).forEach(([key, value]) => {
+        if (!EDITABLE_COLUMNS.includes(key)) return
         setClauses.push(`${key} = $${values.length + 1}`)
         values.push(value)
     })
+
+    if (setClauses.length === 0) {
+        throw new HttpError(400, "No editable fields supplied")
+    }
 
     setClauses.push(`updated_at = NOW()`)
     values.push(calendar_event_id)

@@ -89,7 +89,7 @@
     </div>
     
     <Transition name="fade-backdrop" appear>
-      <div v-if="showModal" class="fixed inset-0 z-[99] bg-black/30"></div>
+      <div v-if="showModal" class="fixed inset-0 z-[99] bg-ink/45 backdrop-blur-sm"></div>
     </Transition>
     <EventDetailsModal
       v-if="showModal"
@@ -104,7 +104,7 @@
 
     <!-- Registration Form Modal -->
     <Transition name="fade-backdrop" appear>
-      <div v-if="showRegFormModal" class="fixed inset-0 z-[110] bg-black/30"></div>
+      <div v-if="showRegFormModal" class="fixed inset-0 z-[110] bg-ink/45 backdrop-blur-sm"></div>
     </Transition>
     <RegistrationFormModal
       v-if="showRegFormModal"
@@ -119,7 +119,7 @@
 
     <!-- Onboarding Modal Overlay -->
     <Transition name="fade-backdrop" appear>
-      <div v-if="showOnboarding" class="fixed inset-0 z-[70] bg-black/50"></div>
+      <div v-if="showOnboarding" class="fixed inset-0 z-[70] bg-ink/55 backdrop-blur-md"></div>
     </Transition>
     <Onboarding v-if="showOnboarding" @close="showOnboarding = false" />
 

@@ -79,7 +79,7 @@
           </div>
 
           <Transition name="fade-backdrop" appear>
-            <div v-if="newEvent || newAnnouncement || showCustomiseFormModal" class="fixed inset-0 z-51 bg-black/30"></div>
+            <div v-if="newEvent || newAnnouncement || showCustomiseFormModal" class="fixed inset-0 z-51 bg-ink/45 backdrop-blur-sm"></div>
           </Transition>
         </div>
       </section>

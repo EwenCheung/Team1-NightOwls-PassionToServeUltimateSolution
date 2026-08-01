@@ -65,9 +65,9 @@
 
   <!-- Day list -->
   <Transition name="fade-backdrop" appear>
-    <div v-if="openDayDate" class="fixed inset-0 bg-black/30 flex items-center justify-center z-51"
+    <div v-if="openDayDate" class="fixed inset-0 bg-ink/45 backdrop-blur-sm flex items-center justify-center z-51"
     @click="openDayDate = null">
-      <div class="bg-white rounded-3xl w-full max-w-xs sm:max-w-sm md:max-w-md lg:max-w-md p-4 sm:p-6 relative mx-4 sm:mx-auto max-h-[70vh] flex flex-col"
+      <div class="ps-card relative mx-4 flex max-h-[70vh] w-full max-w-xs flex-col p-4 sm:mx-auto sm:max-w-sm sm:p-6 md:max-w-md"
       @click.stop>
         <div class="flex items-center justify-between mb-4">
           <h2 class="text-xl font-bold">Events on {{ formatDate(openDayDate) }}</h2>

@@ -353,15 +353,15 @@
     />
 
     <Transition name="fade-backdrop" appear>
-      <div v-if="showEventsPopup || showFavesPopup || showFollowersPopup || showEdit" class="fixed inset-0 z-51 bg-black/30"></div>
+      <div v-if="showEventsPopup || showFavesPopup || showFollowersPopup || showEdit" class="fixed inset-0 z-51 bg-ink/45 backdrop-blur-sm"></div>
     </Transition>
     <Transition name="fade-backdrop" appear>
-      <div v-if="showEventDetailsModal && selectedEvent" class="fixed inset-0 z-53 bg-black/30"></div>
+      <div v-if="showEventDetailsModal && selectedEvent" class="fixed inset-0 z-53 bg-ink/45 backdrop-blur-sm"></div>
     </Transition>
 
     <!-- Registration Form Modal (from EventDetailsModal) -->
     <Transition name="fade-backdrop" appear>
-      <div v-if="showRegFormModalFromDetails" class="fixed inset-0 z-[110] bg-black/30"></div>
+      <div v-if="showRegFormModalFromDetails" class="fixed inset-0 z-[110] bg-ink/45 backdrop-blur-sm"></div>
     </Transition>
     <RegistrationFormModal
       v-if="showRegFormModalFromDetails && selectedEvent"

@@ -1,6 +1,6 @@
 <template>
     <div class="fixed inset-0 flex justify-center items-start sm:items-center p-2 z-[99]" @click="close">
-        <div class="bg-white rounded-2xl shadow-xl w-full max-w-5xl grid grid-cols-1 md:grid-cols-12 gap-6 p-6 sm:p-8 relative max-h-[90vh] overflow-y-auto" @click.stop>
+        <div class="ps-card !rounded-[1.75rem] w-full max-w-5xl grid grid-cols-1 md:grid-cols-12 gap-6 p-6 sm:p-8 relative max-h-[90vh] overflow-y-auto" @click.stop>
             <button @click="$emit('close')" class="absolute top-2 right-4 text-ink-soft hover:text-ink-soft text-2xl">×</button>
 
             <!-- Form -->

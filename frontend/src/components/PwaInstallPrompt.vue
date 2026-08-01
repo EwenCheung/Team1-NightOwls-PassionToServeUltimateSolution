@@ -3,7 +3,7 @@
     <div
       v-if="show"
       class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-4 sm:w-80 z-[300]
-             bg-white rounded-2xl shadow-xl border border-line/10 p-4 flex items-center gap-3"
+             ps-card !rounded-[1.75rem] border border-line/10 p-4 flex items-center gap-3"
     >
       <div class="h-10 w-10 rounded-xl bg-brand flex items-center justify-center flex-shrink-0">
         <svg class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">

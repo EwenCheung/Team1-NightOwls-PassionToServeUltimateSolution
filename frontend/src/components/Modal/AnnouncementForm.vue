@@ -323,7 +323,7 @@ const statusActiveIndex = ref(-1)
 
 const statusColorMap = {
     cancelled:   'bg-coral-deep text-white border-coral-deep',
-    rescheduled: 'bg-sun-deep text-white border-amber-600',
+    rescheduled: 'bg-sun-deep text-white border-line',
     update:      'bg-brand text-white border-brand',
     new_event: 'bg-lime-deep text-white border-line',
 }

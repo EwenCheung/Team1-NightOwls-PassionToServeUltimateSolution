@@ -1,5 +1,6 @@
 import { sql } from '../../helpers/db.js';
 import { HttpError } from "../../helpers/HttpError.js";
+import { normaliseAudience } from "../../helpers/announcementAudiences.js";
 
 export const postAnnouncement = async (
   operatorID,
@@ -23,9 +24,17 @@ export const postAnnouncement = async (
   if (operator_id !== operatorID) {
     throw new HttpError(403, "Not your event");
   }
+
+  // Normalise on write. The form previously posted capitalised values
+  // ('All') while every reader query matched lowercase ('all'), so
+  // announcements created here never reached anyone. Normalising at the
+  // boundary means a client sending an old or oddly-cased value still
+  // produces a row the readers can find.
+  const normalisedAudience = normaliseAudience(audience);
+
   const response = await sql`
         INSERT INTO announcements (operator_id, event_id, title, description, type, audience)
-        VALUES (${operatorID}, ${event_id}, ${title}, ${description}, ${type}, ${audience})
+        VALUES (${operatorID}, ${event_id}, ${title}, ${description}, ${type}, ${normalisedAudience})
         RETURNING *`;
   return response;
 };
@@ -50,13 +59,28 @@ export const editAnnouncement = async (
     throw new HttpError(403, "Not your announcement");
   }
 
+  // SECURITY: `fields` comes from `{ announcementID, ...req.body }` in the
+  // controller, so its KEYS are attacker-controlled. They were previously
+  // interpolated straight into the SET clause — values were parameterised
+  // but column names were not, so a crafted key injected raw SQL.
+  // Allowlisting the columns closes that; anything else is ignored.
+  const EDITABLE_COLUMNS = ["title", "description", "type", "audience", "event_id"];
+
   const setClauses = [];
   const values = [];
 
   Object.entries(fields).forEach(([key, value]) => {
+    if (!EDITABLE_COLUMNS.includes(key)) return;
+    // Normalise audience here too, for the same reason as postAnnouncement:
+    // otherwise an edit can reintroduce a value no reader query matches.
+    const nextValue = key === "audience" ? normaliseAudience(value) : value;
     setClauses.push(`${key} = $${values.length + 1}`);
-    values.push(value);
+    values.push(nextValue);
   });
+
+  if (setClauses.length === 0) {
+    throw new HttpError(400, "No editable fields supplied");
+  }
 
   setClauses.push(`updated_at = NOW()`);
   values.push(announcementID);

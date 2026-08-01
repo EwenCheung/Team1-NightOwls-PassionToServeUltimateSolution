@@ -105,7 +105,7 @@
             </div>
             <NewEventForm v-if="showEditFormModal" :visible="showEditFormModal" @created="handleCreated" @close="handleClose" :isNew="false" :eventData="store.selectedEvent"/>
             <Transition name="fade-backdrop" appear>
-              <div v-if="showEditFormModal" class="fixed inset-0 z-51 bg-black/30"></div>
+              <div v-if="showEditFormModal" class="fixed inset-0 z-51 bg-ink/45 backdrop-blur-sm"></div>
             </Transition>
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
                 <section class="lg:col-span-9 space-y-6 animate-fade-in">

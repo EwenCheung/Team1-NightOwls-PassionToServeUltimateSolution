@@ -80,12 +80,12 @@
 </Teleport>
 
 <Transition name="fade-backdrop" appear>
-  <div v-if="showCreateModal" class="fixed inset-0 z-51 bg-black/30"></div>
+  <div v-if="showCreateModal" class="fixed inset-0 z-51 bg-ink/45 backdrop-blur-sm"></div>
 </Transition>
 
 <Teleport to="body">
   <div v-if="showDeleteModal" class="fixed inset-0 z-[100] flex items-center justify-center" @click="cancelDelete">
-    <div class="absolute inset-0 bg-black/50"></div>
+    <div class="absolute inset-0 bg-ink/55 backdrop-blur-md"></div>
     <div class="relative bg-white rounded-lg shadow-xl p-6 max-w-md mx-4" @click.stop>
       <h3 class="text-lg font-semibold mb-2">Delete Announcement</h3>
       <p class="text-ink-soft mb-6">Are you sure you want to delete "{{ announcementToDelete?.title }}"? This action cannot be undone.</p>

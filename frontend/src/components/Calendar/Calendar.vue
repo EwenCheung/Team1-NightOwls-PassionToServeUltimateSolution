@@ -289,11 +289,11 @@ function isToday(day) {
 // which the beneficiary pages never set, so everything rendered grey.
 const PALETTE = [
   'bg-brand', 'bg-brand', 'bg-lime-deep',
-  'bg-sun', 'bg-pink-500', 'bg-brand',
+  'bg-sun', 'bg-coral', 'bg-brand',
 ];
 const PALETTE_SOFT = [
   'bg-brand-tint text-brand-deep', 'bg-brand-tint text-brand-deep', 'bg-lime-tint text-teal-deep',
-  'bg-sun/30 text-amber-900', 'bg-coral/15 text-pink-900', 'bg-brand-tint text-cyan-900',
+  'bg-sun/30 text-sun-deep', 'bg-coral/15 text-coral-deep', 'bg-brand-tint text-brand-deep',
 ];
 
 function paletteIndex(event) {

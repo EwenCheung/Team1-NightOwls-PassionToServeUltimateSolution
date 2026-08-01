@@ -1,6 +1,6 @@
 <template>
     <div class="fixed inset-0 flex justify-center items-start sm:items-center p-4 z-52" @click="!processing && close()">
-        <div class=" bg-white rounded-2xl shadow-xl w-full max-w-md sm:max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-6 p-6 sm:p-8 relative max-h-[90vh] overflow-y-auto" @click.stop>
+        <div class=" ps-card !rounded-[1.75rem] w-full max-w-md sm:max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-6 p-6 sm:p-8 relative max-h-[90vh] overflow-y-auto" @click.stop>
             <button class="absolute top right-3 text-ink-soft hover:text-ink-soft text-2xl"
                     @click="!processing && $emit('close')"
                     :disabled="processing"
@@ -239,7 +239,7 @@
 
             <!-- Preview -->
             <div class="bg-canvas rounded-xl p-4 overflow-y-auto max-h-[80vh] mt-4 md:mt-0">
-                <div class="bg-white rounded-2xl shadow p-6 max-w-md mx-auto">
+                <div class="ps-card !rounded-[1.75rem] p-6 max-w-md mx-auto">
                     <span class="inline-flex items-center gap-2 text-xs font-medium text-ink-soft mb-3">
                         <span
                             class="h-2.5 w-2.5 rounded-full transition-colors duration-700 ease-in-out"

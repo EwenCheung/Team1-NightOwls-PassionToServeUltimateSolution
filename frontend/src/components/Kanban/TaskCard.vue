@@ -1,7 +1,7 @@
 <template>
   <div
-    class="relative group border rounded-xl p-3 bg-white shadow-sm transition-shadow duration-200 cursor-grab active:cursor-grabbing"
-    :class="task.needs_help ? 'border-coral/40 hover:border-coral-deep' : 'border-line/20 hover:border-brand'"
+    class="ps-card group relative cursor-grab !rounded-2xl p-3.5 active:cursor-grabbing"
+    :class="task.needs_help ? '!bg-coral/15' : ''"
   >
     <div class="flex items-start gap-2">
       <div class="flex-1 min-w-0">
@@ -20,7 +20,7 @@
           {{ task.title }}
         </p>
 
-        <span v-if="task.role" class="inline-block mt-1 text-[10px] font-medium text-brand-deep bg-brand-tint px-1.5 py-0.5 rounded">
+        <span v-if="task.role" class="mt-1.5 inline-block rounded-full border border-brand/25 bg-brand-tint px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-brand-deep">
           {{ task.role }}
         </span>
 

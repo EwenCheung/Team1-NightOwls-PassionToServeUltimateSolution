@@ -6,7 +6,7 @@
       <!-- dialog -->
       <div class="absolute inset-0 flex items-center justify-center p-4" role="dialog" aria-modal="true">
         <div @click.stop
-          class="w-full max-w-3xl bg-white rounded-2xl shadow-xl overflow-hidden
+          class="w-full max-w-3xl ps-card !rounded-[1.75rem] overflow-hidden
                  max-h-[calc(100dvh-2rem)] md:max-h-[calc(100dvh-4rem)] flex flex-col"
         >
           <!-- Poster + close (non-scrolling header) -->
