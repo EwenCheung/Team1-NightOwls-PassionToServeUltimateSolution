@@ -49,6 +49,7 @@ CREATE TABLE public.volunteers (
     skills       TEXT[],
     languages    TEXT[],
     availability JSONB,
+    background   TEXT,  -- freeform "tell us about yourself", read by the AI skill-suggestion endpoint
     picture      TEXT,
     created_at   TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
     updated_at   TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()

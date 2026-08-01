@@ -116,6 +116,7 @@ const router = createRouter({
       path: '/volunteer/portal',
       name: 'volunteerportal',
       component: VolunteerPortal,
+      alias: '/volunteer/profile',
       meta: { requiresAuth: true, role: 'volunteer' },
     },
     {

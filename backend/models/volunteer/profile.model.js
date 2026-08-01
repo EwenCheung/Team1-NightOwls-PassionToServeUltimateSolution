@@ -20,7 +20,7 @@ export const getProfile = async (volunteer_id) => {
 };
 
 export const updateProfile = async (volunteer_id, file, profileData = {}) => {
-  const allowedFields = ["name", "email", "skills", "languages", "availability"];
+  const allowedFields = ["name", "email", "skills", "languages", "availability", "background"];
   const setClauses = [];
   const params = [];
 
@@ -34,8 +34,11 @@ export const updateProfile = async (volunteer_id, file, profileData = {}) => {
         profileData[field] !== undefined) {
       setClauses.push(`"${field}" = $${params.length + 1}`);
       params.push(
+        // skills/languages arrive as a JSON-encoded array string (FormData
+        // field, not real JSON body) — parse back to a real array so the
+        // driver serializes it as a Postgres TEXT[] literal, not JSON.
         field === "skills" || field === "languages"
-          ? JSON.stringify(profileData[field])
+          ? JSON.parse(profileData[field])
           : profileData[field]
       );
     }
