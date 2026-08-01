@@ -214,6 +214,25 @@ CREATE TABLE public.announcements (
 );
 CREATE INDEX idx_announcements_operator_id ON public.announcements (operator_id);
 
+-- Per-recipient read state, shared across roles. Absence of a row means
+-- unread, so no backfill is needed and a standing welcome announcement
+-- shows as new to every fresh signup automatically.
+-- No FK on recipient_id: it points at beneficiaries or volunteers
+-- depending on recipient_role, which one FK can't express.
+CREATE TABLE public.announcement_reads (
+    announcement_id INTEGER NOT NULL,
+    recipient_role  TEXT    NOT NULL,  -- 'beneficiary' | 'volunteer'
+    recipient_id    INTEGER NOT NULL,
+    read_at         TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    CONSTRAINT announcement_reads_pkey
+        PRIMARY KEY (announcement_id, recipient_role, recipient_id),
+    CONSTRAINT announcement_reads_announcement_fkey
+        FOREIGN KEY (announcement_id)
+        REFERENCES public.announcements (announcement_id) ON DELETE CASCADE
+);
+CREATE INDEX idx_announcement_reads_recipient
+    ON public.announcement_reads (recipient_role, recipient_id);
+
 CREATE TABLE public.operator_calendar (
     calendar_event_id INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
     operator_id       INTEGER NOT NULL,
