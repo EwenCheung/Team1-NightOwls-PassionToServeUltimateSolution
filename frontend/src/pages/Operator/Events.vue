@@ -147,6 +147,7 @@
 
                 <VolunteerTable v-else-if="activeTab === 'volunteers'"
                     :event-id="store.selectedEvent?.event_id"
+                    :volunteer-hours="store.selectedEvent?.volunteer_hours ?? 0"
                 />
 
                 <KanbanBoard v-else-if="activeTab === 'logistics'"

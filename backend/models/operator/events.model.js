@@ -64,11 +64,12 @@ export const insertEvent = async (event, file) => {
     skills_needed,
     languages_needed,
     interest_tags,
+    volunteer_hours,
   } = event;
   const url = await uploadAndGetUrl(file);
   const response = await sql`
-        INSERT INTO events (operator_id, title, subheader, description, location, category, start_ts, end_ts, poster, max_signups, signup_link, max_volunteers, skills_needed, languages_needed, interest_tags)
-        VALUES (${operator_id}, ${title}, ${subheader}, ${description}, ${location}, ${category || null}, ${start_ts}, ${end_ts}, ${url}, ${max_signups}, ${signup_link}, ${max_volunteers || 0}, ${parseJsonArray(skills_needed)}, ${parseJsonArray(languages_needed)}, ${parseJsonArray(interest_tags)})
+        INSERT INTO events (operator_id, title, subheader, description, location, category, start_ts, end_ts, poster, max_signups, signup_link, max_volunteers, skills_needed, languages_needed, interest_tags, volunteer_hours)
+        VALUES (${operator_id}, ${title}, ${subheader}, ${description}, ${location}, ${category || null}, ${start_ts}, ${end_ts}, ${url}, ${max_signups}, ${signup_link}, ${max_volunteers || 0}, ${parseJsonArray(skills_needed)}, ${parseJsonArray(languages_needed)}, ${parseJsonArray(interest_tags)}, ${volunteer_hours || 0})
         RETURNING event_id;`;
   return response;
 };
@@ -93,6 +94,7 @@ export const updateEvent = async (operatorID, event_id, eventData, file) => {
     "signup_link",
     "form_id",
     "max_volunteers",
+    "volunteer_hours",
     "skills_needed",
     "languages_needed",
     "interest_tags",
