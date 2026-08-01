@@ -36,11 +36,11 @@ export function rankVolunteersForTask(volunteers, task) {
 }
 
 export function scorePillClass(v) {
-  if (!v?.match_breakdown?.hasRequirements) return 'bg-gray-100 text-gray-400'
+  if (!v?.match_breakdown?.hasRequirements) return 'bg-canvas-deep text-ink-soft border-line/15'
   const score = v.match_score
-  if (score >= 70) return 'bg-green-100 text-green-700'
-  if (score >= 40) return 'bg-yellow-100 text-yellow-700'
-  return 'bg-gray-100 text-gray-500'
+  if (score >= 70) return 'bg-lime text-ink border-line'
+  if (score >= 40) return 'bg-sun text-ink border-line'
+  return 'bg-canvas-deep text-ink-soft border-line/20'
 }
 
 export function scoreLabel(v) {

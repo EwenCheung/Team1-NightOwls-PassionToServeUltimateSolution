@@ -2,31 +2,35 @@
   <div class="group/card relative cursor-pointer h-full"
       @click="student ? view() : goToEvent()">
 
-      <!-- Registered badge -->
+      <!-- Registered badge. The tick is carried alongside the colour so the
+           state survives for anyone who can't distinguish the lime fill. -->
       <div
         v-if="registered"
-          class="absolute top-3 left-3 z-10 px-3 py-1 rounded-md text-xs font-medium
-              bg-purple-600 text-neutral-100"
+          class="absolute top-3 left-3 z-10 inline-flex items-center gap-1.5 rounded-full border-2 border-line
+                 bg-lime px-3 py-1 text-[0.6875rem] font-bold uppercase tracking-[0.1em] text-ink"
       >
+          <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0L3.3 9.7a1 1 0 111.4-1.4l3.8 3.8 6.8-6.8a1 1 0 011.4 0z" clip-rule="evenodd"/>
+          </svg>
           Registered
       </div>
-    
+
       <div
         v-if="clubregistered"
-          class="absolute top-3 left-3 z-10 px-3 py-1 rounded-md text-xs font-medium
-                bg-neutral-100 border border-neutral-200"
+          class="absolute top-3 left-3 z-10 rounded-full border-2 border-line bg-white px-3 py-1
+                 text-[0.6875rem] font-bold uppercase tracking-[0.1em] text-ink"
         >
         {{ registeredCount }} Registered
       </div>
-    
+
       <!-- Favorite -->
       <div
-        class="group absolute right-3 top-3 flex items-center gap-1 rounded-full shadow px-2 py-1  z-10"
-        :class="student ? 'bg-white/85 hover:bg-white cursor-pointer' : 'bg-white'"
+        class="group absolute right-3 top-3 z-10 flex min-h-11 items-center gap-1 rounded-full border-2 border-line px-2.5 py-1"
+        :class="student ? 'bg-white/90 hover:bg-white cursor-pointer' : 'bg-white'"
         @click.stop="student ? $emit('toggle-fav') : goToEvent()"
       >
-        <span v-if="favoriteCount !== null" class="text-sm text-gray-600 font-medium">{{ favoriteCount }}</span>
-        <button class="grid h-6 w-6 place-items-center rounded-full" aria-label="Save event">
+        <span v-if="favoriteCount !== null" class="text-sm font-bold text-ink">{{ favoriteCount }}</span>
+        <button class="grid h-7 w-7 place-items-center rounded-full" aria-label="Save event">
           <svg
             xmlns="http://www.w3.org/2000/svg"
             viewBox="0 0 24 24"
@@ -35,7 +39,7 @@
             stroke-linecap="round"
             stroke-linejoin="round"
             class="h-5 w-5 transition-all duration-200"
-            :class="isFavorite || role === 'operator' ? 'fill-red-500 stroke-red-500 scale-110' : 'fill-none stroke-gray-400 group-hover:stroke-red-400'"
+            :class="isFavorite || role === 'operator' ? 'fill-coral stroke-coral-deep scale-110' : 'fill-none stroke-ink-soft group-hover:stroke-coral-deep'"
           >
             <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/>
           </svg>
@@ -45,27 +49,26 @@
         <CardBody class="h-full flex flex-col">
         
             <!-- Poster -->
-            <CardItem class="h-40 w-full shrink-0 bg-gray-100 relative overflow-hidden" :translate-z="30">
+            <CardItem class="ps-dots h-44 w-full shrink-0 bg-canvas-deep relative overflow-hidden border-b-2 border-line" :translate-z="30">
               <img
                 v-if="displayPoster && !posterLoadError"
                 :src="displayPoster"
                 @error="handlePosterError"
                 alt=""
-                class="h-full w-full object-cover"
+                class="h-full w-full object-cover transition-transform duration-500 ease-out group-hover/card:scale-[1.06]"
               />
               <div
                 v-else
-                class="h-full w-full grid place-items-center text-sm text-gray-500"
+                class="grid h-full w-full place-items-center gap-1 text-center"
               >
-                Event poster
+                <span class="ps-eyebrow text-brand/70">Event poster</span>
               </div>
               <div
                 v-if="displayPoster && !posterLoadError"
-                class="absolute inset-0 bg-black/60 opacity-0 group-hover/card:opacity-100
-                      transition-opacity duration-300 flex items-end justify-center pb-6 pointer-events-none"
+                class="pointer-events-none absolute inset-0 flex items-end justify-center bg-ink/65 pb-6
+                       opacity-0 transition-opacity duration-300 group-hover/card:opacity-100"
               >
-                <p class="text-white font-medium text-sm translate-y-4 group-hover/card:translate-y-0
-                          transition-transform duration-300">
+                <p class="translate-y-4 text-sm font-bold text-white transition-transform duration-300 group-hover/card:translate-y-0">
                   {{ student ? 'Click for more details' : 'Click to view responses'}}
                 </p>
               </div>
@@ -75,19 +78,19 @@
             <!-- Content -->
             <div class="p-4 flex-1 flex flex-col" style="transform-style: preserve-3d;">
               <CardItem :translate-z="50"
-                class="text-lg font-semibold text-gray-900 break-words line-clamp-2 min-h-[3.5rem]">
+                class="ps-display text-[1.375rem] break-words line-clamp-2 min-h-[3.25rem]">
                 {{ title }}
               </CardItem>
               <CardItem :translate-z="50"
-                class="mt-0.5 text-sm text-gray-500 break-words line-clamp-1 min-h-[1.25rem]">
+                class="mt-1 text-sm text-ink-soft break-words line-clamp-1 min-h-[1.25rem]">
                 {{ subheader }}
               </CardItem>
-    
+
               <!-- Meta -->
               <CardItem
                 as="ul"
                 :translate-z="30"
-                class="mt-3 space-y-1.5 text-sm text-gray-600">
+                class="mt-3 space-y-1.5 text-sm text-ink-soft">
     
                 <li class="flex items-center gap-2">
                   <svg width="16" height="16" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -115,8 +118,8 @@
                 <template v-if="student">
                   <div>
                     <div class="flex items-center gap-3">
-                      <span class="text-sm inline-flex items-center gap-2 text-gray-600">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <span class="text-sm inline-flex items-center gap-2 font-semibold text-ink-soft">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-teal-deep" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-3-3h-2M9 20H4v-2a3 3 0 013-3h2m6-4a4 4 0 100-8 4 4 0 000 8zm-6 0a4 4 0 100-8 4 4 0 000 8z" />
                         </svg>
                         {{ numSignups }} / {{maxSignups}}
@@ -135,8 +138,8 @@
             
                 <template v-else>
                   <div class="flex flex-col gap-1 w-full">
-                    <span class="text-sm inline-flex items-center gap-2 text-gray-600">
-                      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <span class="text-sm inline-flex items-center gap-2 font-semibold text-ink-soft">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-teal-deep" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-3-3h-2M9 20H4v-2a3 3 0 013-3h2m6-4a4 4 0 100-8 4 4 0 000 8zm-6 0a4 4 0 100-8 4 4 0 000 8z" />
                       </svg>
                       {{ numSignups }} / {{ maxSignups }}
@@ -152,12 +155,20 @@
                 </template>
               </CardItem>
     
-              <div v-if="student" class="flex items-center justify-between" style="transform-style: preserve-3d;">
+              <div v-if="student" class="mt-3 flex items-center justify-between gap-3" style="transform-style: preserve-3d;">
                 <CardItem :translate-z="30"
-                  class="mt-2 text-xs text-gray-500">
+                  class="ps-eyebrow text-[0.625rem]">
                   By {{ organizer }}
                 </CardItem>
-    
+
+                <!-- Circular action affordance. The whole card is already the
+                     click target, so this is decorative reinforcement rather
+                     than a second control — hidden from assistive tech. -->
+                <CardItem :translate-z="60" class="ps-btn-circle !h-10 !w-10 shrink-0" aria-hidden="true">
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12h14M13 6l6 6-6 6"/>
+                  </svg>
+                </CardItem>
               </div>
             </div>
         </CardBody>
@@ -240,9 +251,9 @@ function localTime(str) {
 
 const statusClass = computed(() => {
   switch (statusLabel.value) {
-    case 'Upcoming': return 'bg-blue-100 text-blue-800'
-    case 'Ongoing': return 'bg-green-100 text-green-800'
-    default: return 'bg-pink-100 text-gray-800'
+    case 'Upcoming': return '!bg-brand-tint !border-brand/30 !text-brand-deep'
+    case 'Ongoing':  return '!bg-lime !border-line !text-ink'
+    default:         return '!bg-canvas-deep !border-line/20 !text-ink-soft'
   }
 })
 

@@ -5,79 +5,288 @@
 
 @custom-variant dark (&:is(.dark *));
 
-@theme{
-    --color-button: #8f51ff;
+/* ===========================================================================
+   BRIGHT CIVIC PLAYGROUND — design tokens
+   ---------------------------------------------------------------------------
+   Palette is anchored on the requested #EBF8FE canvas and the teal accent in
+   the Passion to Serve logo, with a deep civic blue for actions and lime for
+   identity/account surfaces. Every pairing below is checked against WCAG AA
+   (4.5:1) for the text colour it is intended to carry — the `-deep` variants
+   exist precisely because the bright versions fail as text backgrounds.
+   =========================================================================== */
+@theme {
+    /* Canvas & ink */
+    --color-canvas:      #EBF8FE;  /* page background */
+    --color-canvas-deep: #D6EFFB;  /* recessed wells, table stripes */
+    --color-ink:         #0A1B2A;  /* body text — 16.1:1 on canvas */
+    --color-ink-soft:    #4A6076;  /* secondary text — 6.0:1 on canvas */
+    --color-line:        #0A1B2A;  /* neo-brutalist outline = ink */
 
-    --color-cbd-asoc-bg: #FBE4E4;
-    --color-cbd-bondué-bg: #FFF6EB;
-    --color-cbd-ellipsis-bg: #FFF4DB;
-    --color-cbd-incisive-bg: #E4F5FF;
-    --color-cbd-oikos-bg: #EFE4FF;
-    --color-cbd-sosciety-bg: #EAF9E9;
-    --color-cbd-thebar-bg: #ECEBFF;
-    --color-cbd-acf-bg: #F6E5EB;
-    --color-cbd-sics-bg: #DDECF8;
-    --color-cbd-ssu-bg: #FBE0DD;
-    --color-cbd-icon-bg: #FFF9BD;
-    --color-cbd-smux-bg: #FFDBB6;
+    /* Brand blue */
+    --color-brand:       #0B63C5;  /* carries white text at 5.8:1 */
+    --color-brand-deep:  #063E80;
+    --color-brand-tint:  #DCEBFB;
+
+    /* Logo teal */
+    --color-teal:        #0E9E93;  /* decorative fills only */
+    --color-teal-deep:   #0A7A72;  /* carries white text at 5.2:1 */
+    --color-teal-tint:   #D7F2EF;
+
+    /* Lime — account control, positive highlights. Ink text only (13.3:1). */
+    --color-lime:        #C8F04A;
+    --color-lime-deep:   #8FB800;
+    --color-lime-tint:   #F0FBCE;
+
+    /* Warm + alert. Both carry ink text; the -deep pair carries white. */
+    --color-sun:         #FFC24A;
+    --color-sun-deep:    #A66B00;
+    --color-coral:       #FF6B4A;
+    --color-coral-deep:  #C43A18;  /* carries white text at 5.3:1 */
+
+    /* Type */
+    --font-display: "Fraunces", ui-serif, Georgia, serif;
+    --font-sans:    "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+
+    /* Depth. `pop` is the hard neo-brutalist offset, the others are soft. */
+    --shadow-pop:      4px 4px 0 var(--color-line);
+    --shadow-pop-sm:   2px 2px 0 var(--color-line);
+    --shadow-pop-lg:   7px 7px 0 var(--color-line);
+    --shadow-lift:     0 12px 32px -12px rgb(10 27 42 / 0.25);
+    --shadow-float:    0 24px 60px -20px rgb(10 27 42 / 0.3);
+
+    --ease-tactile: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-@layer base{
+@layer base {
     body {
-        @apply font-sans;
+        @apply font-sans bg-canvas text-ink antialiased;
     }
     button:hover {
-      @apply cursor-pointer;
+        @apply cursor-pointer;
+    }
+    /* One visible focus treatment for the whole app. Uses :focus-visible so
+       it never fires on mouse clicks, and sits outside the element so it
+       survives on top of cards that clip their own overflow. */
+    :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+        @apply outline-none ring-[3px] ring-brand ring-offset-2 ring-offset-canvas rounded-[inherit];
+    }
+    ::selection {
+        @apply bg-lime text-ink;
     }
 }
 
 @layer components {
-  .chip-base {
-    @apply inline-flex items-center rounded-full px-3 py-1 text-sm border;
-  }
-  .chip-asoc {
-    @apply px-3 py-1 rounded-full text-sm border bg-cbd-asoc-bg;
-  }
-  .chip-bondué {
-    @apply px-3 py-1 rounded-full text-sm border bg-cbd-bondué-bg;
-  }
-  .chip-ellipsis {
-    @apply px-3 py-1 rounded-full text-sm border bg-cbd-ellipsis-bg;
-  }
-  .chip-incisive {
-    @apply px-3 py-1 rounded-full text-sm border bg-cbd-incisive-bg;
-  }
-  .chip-oikos {
-    @apply px-3 py-1 rounded-full text-sm border bg-cbd-oikos-bg;
-  }
-  .chip-sosciety {
-    @apply px-3 py-1 rounded-full text-sm border bg-cbd-sosciety-bg;
-  }
-  .chip-thebar {
-    @apply px-3 py-1 rounded-full text-sm border bg-cbd-thebar-bg;
-  }
-  .chip-acf {
-    @apply px-3 py-1 rounded-full text-sm border bg-cbd-acf-bg;
-  }
-  .chip-sics {
-    @apply px-3 py-1 rounded-full text-sm border bg-cbd-sics-bg;
-  }
-  .chip-ssu {
-    @apply px-3 py-1 rounded-full text-sm border bg-cbd-ssu-bg;
-  }
-  .chip-icon {
-    @apply px-3 py-1 rounded-full text-sm border bg-cbd-icon-bg;
-  }
-  .chip-smux {
-    @apply px-3 py-1 rounded-full text-sm border bg-cbd-smux-bg;
-  }
+    /* --- Editorial type ------------------------------------------------- */
+    .ps-display {
+        font-family: var(--font-display);
+        @apply font-semibold tracking-[-0.035em] leading-[0.95] text-ink;
+        font-variation-settings: "SOFT" 30, "WONK" 1;
+    }
+    .ps-eyebrow {
+        @apply inline-flex items-center gap-2 text-[0.6875rem] font-bold uppercase tracking-[0.18em] text-ink-soft;
+    }
+
+    /* --- Surfaces -------------------------------------------------------- */
+    /* Hard-edged card: 2px ink outline + solid offset shadow. */
+    .ps-card {
+        @apply relative rounded-3xl border-2 border-line bg-white;
+        box-shadow: var(--shadow-pop);
+        transition: transform 220ms var(--ease-tactile), box-shadow 220ms var(--ease-tactile);
+    }
+    /* Calm workspace panel for grouped controls — softer, no hard shadow, so
+       dense operational screens don't turn into a wall of outlined boxes. */
+    .ps-panel {
+        @apply rounded-3xl border border-brand-tint bg-white/80 backdrop-blur-xl;
+        box-shadow: var(--shadow-lift);
+    }
+    .ps-glass {
+        @apply border border-white/60 bg-white/70 backdrop-blur-xl backdrop-saturate-150;
+        box-shadow: var(--shadow-lift);
+    }
+
+    /* Hover: lift + a whisper of rotation, and grow the offset shadow so the
+       card reads as physically rising off the page rather than just scaling. */
+    .ps-hover-lift {
+        @apply will-change-transform;
+    }
+    .ps-hover-lift:hover {
+        transform: translate(-3px, -5px) rotate(-0.4deg);
+        box-shadow: var(--shadow-pop-lg);
+    }
+    /* 3D tilt for hero/feature cards. Parent sets perspective, child tilts. */
+    .ps-tilt {
+        perspective: 1000px;
+    }
+    .ps-tilt > * {
+        transition: transform 320ms var(--ease-tactile), box-shadow 320ms var(--ease-tactile);
+        transform-style: preserve-3d;
+    }
+    .ps-tilt:hover > * {
+        transform: rotateX(4deg) rotateY(-6deg) translateZ(14px);
+        box-shadow: var(--shadow-float), var(--shadow-pop-lg);
+    }
+
+    /* --- Tactile buttons -------------------------------------------------- */
+    /* The press is the point: the shadow offset collapses as the button
+       translates into it, so it physically bottoms out against the page. */
+    .ps-btn {
+        @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border-2 border-line
+               px-5 text-sm font-bold tracking-tight;
+        box-shadow: var(--shadow-pop-sm);
+        transition: transform 120ms var(--ease-tactile), box-shadow 120ms var(--ease-tactile),
+                    background-color 160ms var(--ease-tactile);
+    }
+    .ps-btn:hover:not(:disabled) {
+        transform: translate(-1px, -1px);
+        box-shadow: var(--shadow-pop);
+    }
+    .ps-btn:active:not(:disabled) {
+        transform: translate(2px, 2px);
+        box-shadow: 0 0 0 var(--color-line);
+    }
+    .ps-btn:disabled {
+        @apply cursor-not-allowed opacity-45;
+        box-shadow: var(--shadow-pop-sm);
+    }
+    .ps-btn-primary  { @apply bg-brand text-white; }
+    .ps-btn-primary:hover:not(:disabled)  { @apply bg-brand-deep; }
+    .ps-btn-lime     { @apply bg-lime text-ink; }
+    .ps-btn-teal     { @apply bg-teal-deep text-white; }
+    .ps-btn-ghost    { @apply bg-white text-ink; }
+    .ps-btn-ghost:hover:not(:disabled)    { @apply bg-brand-tint; }
+    .ps-btn-danger   { @apply bg-coral text-ink; }
+
+    /* Circular action button used on event cards (the "→" affordance). */
+    .ps-btn-circle {
+        @apply inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-line bg-white text-ink;
+        box-shadow: var(--shadow-pop-sm);
+        transition: transform 160ms var(--ease-tactile), background-color 160ms var(--ease-tactile),
+                    box-shadow 160ms var(--ease-tactile);
+    }
+    .ps-btn-circle:hover:not(:disabled) {
+        @apply bg-lime;
+        transform: translate(-1px, -1px) rotate(-8deg);
+        box-shadow: var(--shadow-pop);
+    }
+    .ps-btn-circle:active:not(:disabled) {
+        transform: translate(2px, 2px);
+        box-shadow: 0 0 0 var(--color-line);
+    }
+
+    /* --- Nav ------------------------------------------------------------- */
+    /* Active nav item: raised white pill + coloured status dot. The dot is a
+       second, non-colour-dependent signal (aria-current carries it too). */
+    .ps-navpill {
+        @apply inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold text-ink-soft;
+        transition: background-color 180ms var(--ease-tactile), color 180ms var(--ease-tactile),
+                    box-shadow 180ms var(--ease-tactile);
+    }
+    .ps-navpill:hover { @apply bg-white/60 text-ink; }
+    .ps-navpill-active {
+        @apply bg-white text-ink;
+        box-shadow: var(--shadow-pop-sm);
+    }
+    /* Segmented tab strip. It scrolls inside itself rather than widening the
+       page: three pills exceed 320px, and a page that scrolls sideways is
+       worse than a control that does. */
+    .ps-tabstrip {
+        @apply flex max-w-full gap-1 overflow-x-auto rounded-full border-2 border-line/10 bg-white/70 p-1 backdrop-blur-xl;
+        scrollbar-width: none;
+    }
+    .ps-tabstrip::-webkit-scrollbar { display: none; }
+    .ps-tabstrip > * { flex: 0 0 auto; }
+
+    /* --- Forms ------------------------------------------------------------ */
+    .ps-input {
+        @apply min-h-11 w-full rounded-2xl border-2 border-line/15 bg-white px-4 text-sm text-ink
+               placeholder:text-ink-soft/60;
+        transition: border-color 160ms var(--ease-tactile), box-shadow 160ms var(--ease-tactile);
+    }
+    .ps-input:hover  { @apply border-line/30; }
+    .ps-input:focus  { @apply border-brand outline-none; }
+    .ps-label {
+        @apply mb-1.5 block text-xs font-bold uppercase tracking-[0.12em] text-ink-soft;
+    }
+
+    /* --- Data ------------------------------------------------------------- */
+    /* Quiet headers, highlighted rows — a table should read as a list, not a
+       grid of boxes, so there are no vertical rules at all. */
+    .ps-table { @apply w-full border-separate border-spacing-0 text-sm; }
+    .ps-table thead th {
+        @apply bg-canvas-deep/60 px-4 py-3 text-left text-[0.6875rem] font-bold uppercase
+               tracking-[0.12em] text-ink-soft;
+    }
+    .ps-table thead th:first-child { @apply rounded-l-2xl; }
+    .ps-table thead th:last-child  { @apply rounded-r-2xl; }
+    .ps-table tbody td { @apply border-b border-brand-tint px-4 py-3.5 text-ink; }
+    .ps-table tbody tr { transition: background-color 140ms var(--ease-tactile); }
+    .ps-table tbody tr:hover td { @apply bg-lime-tint/70; }
+
+    /* --- Chips ------------------------------------------------------------ */
+    .chip-base {
+        @apply inline-flex min-h-9 items-center rounded-full border-2 border-line/15 bg-white px-3.5
+               text-sm font-semibold text-ink;
+        transition: background-color 160ms var(--ease-tactile), border-color 160ms var(--ease-tactile);
+    }
+    .chip-default:hover { @apply border-line/30 bg-brand-tint; }
+    .chip-active {
+        @apply border-line bg-lime text-ink;
+        box-shadow: var(--shadow-pop-sm);
+    }
+
+    /* --- Decorative ------------------------------------------------------- */
+    /* Dotted grid — pure CSS, no image asset. */
+    .ps-dots {
+        background-image: radial-gradient(circle at 1px 1px, rgb(11 99 197 / 0.16) 1px, transparent 0);
+        background-size: 22px 22px;
+    }
+    /* Concentric orbital rings for hero areas. Decorative only, so callers
+       mark the wrapper aria-hidden. */
+    .ps-orbit {
+        @apply pointer-events-none absolute rounded-full border border-brand/25;
+    }
+    .ps-orbit::after {
+        content: "";
+        @apply absolute inset-[12%] rounded-full border border-teal/30;
+    }
+    /* A single slow rotation, opted into per-element — not ambient motion. */
+    .ps-spin-slow { animation: ps-spin 48s linear infinite; }
 }
 
+@keyframes ps-spin {
+    to { transform: rotate(360deg); }
+}
+
+/* Motion is decoration here; nothing above conveys information through
+   movement, so it is safe to disable wholesale rather than case by case. */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+    .ps-hover-lift:hover,
+    .ps-tilt:hover > *,
+    .ps-btn:hover:not(:disabled),
+    .ps-btn:active:not(:disabled),
+    .ps-btn-circle:hover:not(:disabled),
+    .ps-btn-circle:active:not(:disabled) {
+        transform: none;
+    }
+}
+
+/* ---------------------------------------------------------------------------
+   shadcn bridge — these names are consumed directly across the existing
+   components (bg-card, text-muted-foreground, border-border …). Re-pointing
+   the values rather than deleting them re-skins every one of those components
+   without touching their markup.
+   --------------------------------------------------------------------------- */
 @theme inline {
-    --radius-sm: calc(var(--radius) - 4px);
-    --radius-md: calc(var(--radius) - 2px);
+    --radius-sm: calc(var(--radius) - 6px);
+    --radius-md: calc(var(--radius) - 3px);
     --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) + 4px);
+    --radius-xl: calc(var(--radius) + 6px);
     --color-background: var(--background);
     --color-foreground: var(--foreground);
     --color-card: var(--card);
@@ -113,81 +322,46 @@
 }
 
 :root {
-    --radius: 0.625rem;
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --destructive-foreground: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.646 0.222 41.116);
-    --chart-2: oklch(0.6 0.118 184.704);
-    --chart-3: oklch(0.398 0.07 227.392);
-    --chart-4: oklch(0.828 0.189 84.429);
-    --chart-5: oklch(0.769 0.188 70.08);
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
-}
-
-.dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.145 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.145 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.985 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.396 0.141 25.723);
-    --destructive-foreground: oklch(0.637 0.237 25.331);
-    --border: oklch(0.269 0 0);
-    --input: oklch(0.269 0 0);
-    --ring: oklch(0.439 0 0);
-    --chart-1: oklch(0.488 0.243 264.376);
-    --chart-2: oklch(0.696 0.17 162.48);
-    --chart-3: oklch(0.769 0.188 70.08);
-    --chart-4: oklch(0.627 0.265 303.9);
-    --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(0.269 0 0);
-    --sidebar-ring: oklch(0.439 0 0);
+    --radius: 1.25rem;
+    --background: #EBF8FE;
+    --foreground: #0A1B2A;
+    --card: #FFFFFF;
+    --card-foreground: #0A1B2A;
+    --popover: #FFFFFF;
+    --popover-foreground: #0A1B2A;
+    --primary: #0B63C5;
+    --primary-foreground: #FFFFFF;
+    --secondary: #DCEBFB;
+    --secondary-foreground: #063E80;
+    --muted: #DCEBFB;
+    --muted-foreground: #4A6076;
+    --accent: #C8F04A;
+    --accent-foreground: #0A1B2A;
+    --destructive: #C43A18;
+    --destructive-foreground: #FFFFFF;
+    --border: #C9E3F7;
+    --input: #C9E3F7;
+    --ring: #0B63C5;
+    --chart-1: #0B63C5;
+    --chart-2: #0E9E93;
+    --chart-3: #8FB800;
+    --chart-4: #FFC24A;
+    --chart-5: #FF6B4A;
+    --sidebar: #FFFFFF;
+    --sidebar-foreground: #0A1B2A;
+    --sidebar-primary: #0B63C5;
+    --sidebar-primary-foreground: #FFFFFF;
+    --sidebar-accent: #DCEBFB;
+    --sidebar-accent-foreground: #063E80;
+    --sidebar-border: #C9E3F7;
+    --sidebar-ring: #0B63C5;
 }
 
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
+    * {
+        @apply border-border outline-ring/50;
     }
-  body {
-    @apply bg-background text-foreground;
+    body {
+        @apply bg-background text-foreground;
     }
 }

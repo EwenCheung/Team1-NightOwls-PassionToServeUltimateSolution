@@ -21,10 +21,10 @@ import { useToast } from '@/composables/useToast';
 const { toasts } = useToast();
 
 const toastClasses = {
-  success: 'bg-green-500 text-white',
-  error: 'bg-red-100 text-red-700',
-  info: 'bg-yellow-100 text-yellow-800',
-  warning: 'bg-yellow-100 text-yellow-800'
+  success: 'bg-lime-deep text-white',
+  error: 'bg-coral/20 text-coral-deep',
+  info: 'bg-sun/30 text-sun-deep',
+  warning: 'bg-sun/30 text-sun-deep'
 };
 </script>
 

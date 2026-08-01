@@ -5,49 +5,47 @@
       <LoadingScreen />
     </div>
 
-    <div v-else-if="loadError" class="mt-12 text-center text-gray-500">
-      {{ loadError }}
-      <br />
-      <RouterLink to="/courses" class="text-purple-600 hover:underline">{{ t('courseDetail.backToCourses') }}</RouterLink>
-    </div>
+    <StateBlock v-else-if="loadError" class="mt-12" variant="error" title="We couldn't load this course" :description="loadError">
+      <RouterLink to="/courses" class="ps-btn ps-btn-primary">{{ t('courseDetail.backToCourses') }}</RouterLink>
+    </StateBlock>
 
     <template v-else>
-      <RouterLink to="/courses" class="inline-flex items-center gap-1 min-h-[48px] text-base text-gray-500 hover:text-gray-700 mt-4">
-        ← {{ t('courseDetail.backTo', { track: trackName(course.track) }) }}
+      <RouterLink to="/courses" class="ps-btn ps-btn-ghost mt-4">
+        <span aria-hidden="true">←</span> {{ t('courseDetail.backTo', { track: trackName(course.track) }) }}
       </RouterLink>
 
-      <h1 class="text-3xl font-bold text-gray-900 mt-1">{{ course.title }}</h1>
-      <p class="text-base text-gray-600 mt-1.5 mb-5">{{ course.description }}</p>
+      <h1 class="ps-display mt-5 text-[clamp(1.9rem,5vw,3rem)]">{{ course.title }}</h1>
+      <p class="mt-3 mb-6 max-w-2xl text-base leading-relaxed text-ink-soft">{{ course.description }}</p>
 
       <div>
       <!-- Video -->
-      <div class="aspect-video w-full rounded-xl overflow-hidden bg-black">
+      <div class="aspect-video w-full overflow-hidden rounded-3xl border-2 border-line bg-ink">
         <div ref="playerEl" class="w-full h-full"></div>
       </div>
 
       <!-- Mark complete -->
       <div class="mt-4 flex items-center justify-between">
-        <span v-if="course.status === 'completed'" class="text-base text-green-700 font-medium inline-flex items-center gap-1.5">
+        <span v-if="course.status === 'completed'" class="inline-flex items-center gap-2 rounded-full border-2 border-line bg-lime px-4 py-2 text-sm font-bold text-ink">
           <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
           {{ t('courseDetail.completed') }}
         </span>
-        <span v-else class="text-base text-gray-400">{{ t('courseDetail.notCompleted') }}</span>
+        <span v-else class="ps-eyebrow">{{ t('courseDetail.notCompleted') }}</span>
 
         <button
           v-if="course.status !== 'completed'"
           @click="markComplete"
           :disabled="completing"
-          class="min-h-[48px] rounded-lg bg-purple-600 text-white text-base font-medium px-5 hover:bg-purple-700 disabled:opacity-50"
+          class="ps-btn ps-btn-primary"
         >
           {{ completing ? t('courseDetail.saving') : t('courseDetail.markComplete') }}
         </button>
       </div>
-      <p v-if="completeError" class="text-base text-red-600 mt-2">{{ completeError }}</p>
+      <p v-if="completeError" class="text-base text-coral-deep mt-2">{{ completeError }}</p>
 
       <!-- Panel tabs. Stacking Notes + Cards + My Notes + Quiz vertically
            made this page roughly six screens tall on a phone, burying the
            quiz below a full set of teaching notes. -->
-      <div class="mt-8 flex gap-1 border-b border-gray-200 overflow-x-auto" role="tablist">
+      <div class="mt-8 flex gap-1 border-b border-line/15 overflow-x-auto" role="tablist">
         <button
           v-for="tab in panelTabs"
           :key="tab.key"
@@ -56,21 +54,21 @@
           :aria-selected="activePanel === tab.key"
           class="inline-flex items-center gap-1.5 min-h-[48px] px-4 text-base font-medium border-b-2 -mb-px whitespace-nowrap transition-colors"
           :class="activePanel === tab.key
-            ? 'border-purple-600 text-purple-700'
-            : 'border-transparent text-gray-500 hover:text-gray-800 hover:border-gray-300'"
+            ? 'border-brand text-brand-deep'
+            : 'border-transparent text-ink-soft hover:text-ink hover:border-line/20'"
         >
           {{ tab.label }}
-          <span v-if="tab.badge" class="text-xs px-1.5 py-0.5 rounded-full bg-purple-100 text-purple-700">{{ tab.badge }}</span>
-          <span v-if="tab.dot" class="w-2 h-2 rounded-full bg-purple-500 animate-pulse"></span>
+          <span v-if="tab.badge" class="text-xs px-1.5 py-0.5 rounded-full bg-brand-tint text-brand-deep">{{ tab.badge }}</span>
+          <span v-if="tab.dot" class="w-2 h-2 rounded-full bg-brand animate-pulse"></span>
         </button>
       </div>
 
       <!-- AI Notes panel -->
       <div v-show="activePanel === 'notes'" class="mt-4 rounded-xl border bg-white p-5">
         <div class="flex items-center justify-between mb-3 gap-3">
-          <h2 class="text-lg font-semibold text-gray-900">{{ t('courseDetail.notes') }}</h2>
+          <h2 class="text-lg font-semibold text-ink">{{ t('courseDetail.notes') }}</h2>
           <div class="flex items-center gap-2">
-            <span v-if="notesState === 'ready'" class="text-sm font-medium px-2.5 py-1 rounded-full bg-purple-100 text-purple-700">
+            <span v-if="notesState === 'ready'" class="text-sm font-medium px-2.5 py-1 rounded-full bg-brand-tint text-brand-deep">
               {{ t('courseDetail.aiGenerated') }}
             </span>
             <!-- Custom language picker: a native <select> renders as an OS
@@ -79,23 +77,23 @@
               <button
                 type="button"
                 @click="langMenuOpen = !langMenuOpen"
-                class="inline-flex items-center gap-2 min-h-[44px] pl-3 pr-2.5 rounded-full border border-gray-200 bg-white text-base text-gray-700 hover:border-purple-300 hover:bg-purple-50 transition-colors"
+                class="inline-flex items-center gap-2 min-h-[44px] pl-3 pr-2.5 rounded-full border border-line/15 bg-white text-base text-ink-soft hover:border-brand hover:bg-brand-tint transition-colors"
                 :aria-expanded="langMenuOpen"
                 aria-haspopup="listbox"
               >
-                <svg class="w-4 h-4 text-gray-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg class="w-4 h-4 text-ink-soft shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <circle cx="12" cy="12" r="9" />
                   <path d="M3 12h18M12 3a15 15 0 010 18M12 3a15 15 0 000 18" />
                 </svg>
                 <span class="font-medium">{{ SUPPORTED_LANGUAGES[selectedLang] }}</span>
-                <svg class="w-4 h-4 text-gray-400 shrink-0 transition-transform" :class="langMenuOpen && 'rotate-180'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg class="w-4 h-4 text-ink-soft shrink-0 transition-transform" :class="langMenuOpen && 'rotate-180'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                 </svg>
               </button>
 
               <div
                 v-if="langMenuOpen"
-                class="absolute right-0 mt-2 w-52 rounded-xl border border-gray-200 bg-white shadow-lg overflow-hidden z-20 py-1"
+                class="absolute right-0 mt-2 w-52 rounded-xl border border-line/15 bg-white shadow-lg overflow-hidden z-20 py-1"
                 role="listbox"
               >
                 <button
@@ -107,8 +105,8 @@
                   @click="pickLang(code)"
                   class="w-full flex items-center justify-between gap-2 min-h-[44px] px-3.5 text-left text-base transition-colors"
                   :class="selectedLang === code
-                    ? 'bg-purple-50 text-purple-700 font-medium'
-                    : 'text-gray-700 hover:bg-gray-50'"
+                    ? 'bg-brand-tint text-brand-deep font-medium'
+                    : 'text-ink-soft hover:bg-canvas'"
                 >
                   <span>{{ name }}</span>
                   <svg v-if="selectedLang === code" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -120,19 +118,19 @@
           </div>
         </div>
 
-        <div v-if="notesState === 'checking'" class="text-base text-gray-400">{{ t('courseDetail.checkingNotes') }}</div>
+        <div v-if="notesState === 'checking'" class="text-base text-ink-soft">{{ t('courseDetail.checkingNotes') }}</div>
 
-        <div v-else-if="notesState === 'idle'" class="text-base text-gray-600">
+        <div v-else-if="notesState === 'idle'" class="text-base text-ink-soft">
           <p class="mb-3">{{ t('courseDetail.notesIntro') }}</p>
           <button
             @click="generateNotes"
-            class="min-h-[48px] rounded-lg border border-purple-300 text-purple-700 text-base font-medium px-5 hover:bg-purple-50"
+            class="min-h-[48px] rounded-lg border border-brand text-brand-deep text-base font-medium px-5 hover:bg-brand-tint"
           >
             {{ t('courseDetail.generateNotes') }}
           </button>
         </div>
 
-        <div v-else-if="notesState === 'generating'" class="flex items-center gap-2 text-base text-gray-500">
+        <div v-else-if="notesState === 'generating'" class="flex items-center gap-2 text-base text-ink-soft">
           <svg class="h-5 w-5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M21 12a9 9 0 11-6.219-8.56" />
           </svg>
@@ -140,27 +138,27 @@
         </div>
 
         <div v-else-if="notesState === 'failed'" class="text-base">
-          <p class="text-red-600 mb-3">{{ notesError || t('courseDetail.notesFailed') }}</p>
+          <p class="text-coral-deep mb-3">{{ notesError || t('courseDetail.notesFailed') }}</p>
           <button
             @click="generateNotes"
-            class="min-h-[48px] rounded-lg border border-red-300 text-red-700 text-base font-medium px-5 hover:bg-red-50"
+            class="min-h-[48px] rounded-lg border border-coral/40 text-coral-deep text-base font-medium px-5 hover:bg-coral/10"
           >
             {{ t('courseDetail.retry') }}
           </button>
         </div>
 
-        <div v-else-if="notesState === 'ready'" class="text-base text-gray-700 space-y-5 leading-relaxed">
-          <p class="text-gray-800">{{ notesContent.overview }}</p>
+        <div v-else-if="notesState === 'ready'" class="text-base text-ink-soft space-y-5 leading-relaxed">
+          <p class="text-ink">{{ notesContent.overview }}</p>
 
           <div v-for="(section, i) in notesContent.sections" :key="i">
-            <h3 class="font-semibold text-gray-900 text-lg mb-2">{{ section.heading }}</h3>
+            <h3 class="font-semibold text-ink text-lg mb-2">{{ section.heading }}</h3>
             <ul class="space-y-2">
               <li
                 v-for="(point, pi) in sectionPoints(section)"
                 :key="pi"
                 class="flex items-start gap-2"
               >
-                <span class="mt-2.5 w-1.5 h-1.5 rounded-full bg-purple-400 shrink-0"></span>
+                <span class="mt-2.5 w-1.5 h-1.5 rounded-full bg-brand shrink-0"></span>
                 <span class="flex-1 py-1">{{ point }}</span>
                 <!-- Always rendered, never hover-gated: this is a phone-first
                      audience and touch devices have no hover state. The
@@ -171,8 +169,8 @@
                   @click="addToMyNotes(point)"
                   class="shrink-0 -mr-1 w-10 h-10 grid place-items-center rounded-lg transition-colors"
                   :class="isSaved(point)
-                    ? 'text-green-600'
-                    : 'text-gray-300 hover:text-purple-600 hover:bg-purple-50 active:bg-purple-100'"
+                    ? 'text-lime-deep'
+                    : 'text-ink-soft hover:text-brand hover:bg-brand-tint active:bg-brand-tint'"
                   :title="t('courseDetail.saveToMyNotes')"
                   :aria-label="t('courseDetail.saveToMyNotes')"
                 >
@@ -187,20 +185,20 @@
             </ul>
           </div>
 
-          <div v-if="notesContent.keyTerms?.length" class="rounded-lg bg-gray-50 border border-gray-200 p-4">
-            <p class="text-sm font-medium text-gray-500 uppercase tracking-wide mb-2">{{ t('courseDetail.keyTerms') }}</p>
+          <div v-if="notesContent.keyTerms?.length" class="rounded-lg bg-canvas border border-line/15 p-4">
+            <p class="text-sm font-medium text-ink-soft uppercase tracking-wide mb-2">{{ t('courseDetail.keyTerms') }}</p>
             <dl class="space-y-2">
               <div v-for="(kt, i) in notesContent.keyTerms" :key="i" class="flex items-start gap-2">
                 <div class="flex-1 py-1">
-                  <dt class="inline font-semibold text-gray-900">{{ kt.term }}:</dt>
-                  <dd class="inline text-gray-600"> {{ kt.definition }}</dd>
+                  <dt class="inline font-semibold text-ink">{{ kt.term }}:</dt>
+                  <dd class="inline text-ink-soft"> {{ kt.definition }}</dd>
                 </div>
                 <button
                   @click="addToMyNotes(`${kt.term}: ${kt.definition}`)"
                   class="shrink-0 -mr-1 w-10 h-10 grid place-items-center rounded-lg transition-colors"
                   :class="isSaved(`${kt.term}: ${kt.definition}`)
-                    ? 'text-green-600'
-                    : 'text-gray-300 hover:text-purple-600 hover:bg-purple-50 active:bg-purple-100'"
+                    ? 'text-lime-deep'
+                    : 'text-ink-soft hover:text-brand hover:bg-brand-tint active:bg-brand-tint'"
                   :title="t('courseDetail.saveToMyNotes')"
                   :aria-label="t('courseDetail.saveToMyNotes')"
                 >
@@ -215,16 +213,16 @@
             </dl>
           </div>
 
-          <p class="text-gray-800">{{ notesContent.summary }}</p>
+          <p class="text-ink">{{ notesContent.summary }}</p>
 
-          <div v-if="notesContent.practiceTip" class="rounded-lg bg-purple-50 border border-purple-200 p-4">
-            <p class="text-sm font-medium text-purple-600 uppercase tracking-wide mb-1">{{ t('courseDetail.tryIt') }}</p>
-            <p class="text-purple-900">{{ notesContent.practiceTip }}</p>
+          <div v-if="notesContent.practiceTip" class="rounded-lg bg-brand-tint border border-brand/20 p-4">
+            <p class="text-sm font-medium text-brand uppercase tracking-wide mb-1">{{ t('courseDetail.tryIt') }}</p>
+            <p class="text-brand-deep">{{ notesContent.practiceTip }}</p>
           </div>
 
           <button
             @click="downloadNotes"
-            class="inline-flex items-center gap-2 min-h-[48px] text-base text-gray-600 hover:text-gray-900"
+            class="inline-flex items-center gap-2 min-h-[48px] text-base text-ink-soft hover:text-ink"
           >
             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16" />
@@ -237,37 +235,37 @@
       <!-- Flashcards — built from the key terms the AI notes already
            produce, so this costs no extra AI calls. -->
       <div v-if="activePanel === 'cards' && flashcards.length" class="mt-4 rounded-xl border bg-white p-5">
-        <h2 class="text-lg font-semibold text-gray-900 mb-1">{{ t('courseDetail.flashcards') }}</h2>
-        <p class="text-base text-gray-500 mb-4">{{ t('courseDetail.flashcardsIntro') }}</p>
+        <h2 class="text-lg font-semibold text-ink mb-1">{{ t('courseDetail.flashcards') }}</h2>
+        <p class="text-base text-ink-soft mb-4">{{ t('courseDetail.flashcardsIntro') }}</p>
 
         <button
           @click="cardFlipped = !cardFlipped"
-          class="w-full rounded-xl border-2 border-purple-200 bg-purple-50 hover:bg-purple-100 transition-colors p-6 min-h-[160px] flex flex-col items-center justify-center text-center"
+          class="w-full rounded-xl border-2 border-brand/20 bg-brand-tint hover:bg-brand-tint transition-colors p-6 min-h-[160px] flex flex-col items-center justify-center text-center"
         >
-          <span v-if="!cardFlipped" class="text-xl font-semibold text-gray-900">
+          <span v-if="!cardFlipped" class="text-xl font-semibold text-ink">
             {{ flashcards[cardIndex].term }}
           </span>
-          <span v-else class="text-base text-gray-800 leading-relaxed">
+          <span v-else class="text-base text-ink leading-relaxed">
             {{ flashcards[cardIndex].definition }}
           </span>
-          <span class="text-sm text-purple-500 mt-3">{{ t('courseDetail.flashcardTapHint') }}</span>
+          <span class="text-sm text-brand mt-3">{{ t('courseDetail.flashcardTapHint') }}</span>
         </button>
 
         <div class="flex items-center justify-between mt-4">
           <button
             @click="prevCard"
             :disabled="cardIndex === 0"
-            class="min-h-[48px] px-4 rounded-lg border border-gray-300 text-base text-gray-700 hover:bg-gray-50 disabled:opacity-40"
+            class="min-h-[48px] px-4 rounded-lg border border-line/20 text-base text-ink-soft hover:bg-canvas disabled:opacity-40"
           >
             {{ t('courseDetail.previous') }}
           </button>
-          <span class="text-sm text-gray-500">
+          <span class="text-sm text-ink-soft">
             {{ t('courseDetail.cardOf', { current: cardIndex + 1, total: flashcards.length }) }}
           </span>
           <button
             @click="nextCard"
             :disabled="cardIndex === flashcards.length - 1"
-            class="min-h-[48px] px-4 rounded-lg border border-gray-300 text-base text-gray-700 hover:bg-gray-50 disabled:opacity-40"
+            class="min-h-[48px] px-4 rounded-lg border border-line/20 text-base text-ink-soft hover:bg-canvas disabled:opacity-40"
           >
             {{ t('courseDetail.next') }}
           </button>
@@ -277,17 +275,17 @@
       <!-- My own notes -->
       <div v-show="activePanel === 'mynotes'" class="mt-4 rounded-xl border bg-white p-5">
         <div class="flex items-center justify-between mb-3">
-          <h2 class="text-lg font-semibold text-gray-900">{{ t('courseDetail.myNote') }}</h2>
-          <span v-if="noteSaveState === 'saving'" class="text-sm text-gray-400">{{ t('courseDetail.saving') }}</span>
-          <span v-else-if="noteSaveState === 'saved'" class="text-sm text-green-600">{{ t('courseDetail.saved') }}</span>
+          <h2 class="text-lg font-semibold text-ink">{{ t('courseDetail.myNote') }}</h2>
+          <span v-if="noteSaveState === 'saving'" class="text-sm text-ink-soft">{{ t('courseDetail.saving') }}</span>
+          <span v-else-if="noteSaveState === 'saved'" class="text-sm text-lime-deep">{{ t('courseDetail.saved') }}</span>
           <button
             v-else-if="noteSaveState === 'failed'"
             @click="saveMyNote"
-            class="text-sm text-red-600 hover:underline"
+            class="text-sm text-coral-deep hover:underline"
           >{{ t('courseDetail.saveFailed') }}</button>
         </div>
 
-        <p v-if="noteSaveError" class="text-sm text-red-600 mb-2">{{ noteSaveError }}</p>
+        <p v-if="noteSaveError" class="text-sm text-coral-deep mb-2">{{ noteSaveError }}</p>
 
         <textarea
           ref="myNoteEl"
@@ -295,29 +293,29 @@
           @input="queueNoteSave"
           rows="6"
           :placeholder="t('courseDetail.myNotePlaceholder')"
-          class="w-full rounded-lg border border-gray-300 p-3 text-base leading-relaxed focus:outline-none focus:ring-2 focus:ring-purple-500"
+          class="w-full rounded-lg border border-line/20 p-3 text-base leading-relaxed focus:outline-none focus:ring-2 focus:ring-brand"
         ></textarea>
       </div>
 
       <!-- Quiz panel -->
       <div v-show="activePanel === 'quiz'" class="mt-4 rounded-xl border bg-white p-5">
-        <h2 class="text-lg font-semibold text-gray-900 mb-3">{{ t('courseDetail.quickCheck') }}</h2>
+        <h2 class="text-lg font-semibold text-ink mb-3">{{ t('courseDetail.quickCheck') }}</h2>
 
-        <div v-if="course.status !== 'completed'" class="text-base text-gray-400">
+        <div v-if="course.status !== 'completed'" class="text-base text-ink-soft">
           {{ t('courseDetail.quizLockedHint') }}
         </div>
 
-        <div v-else-if="quizState === 'idle'" class="text-base text-gray-600">
+        <div v-else-if="quizState === 'idle'" class="text-base text-ink-soft">
           <p class="mb-3">{{ t('courseDetail.quizIntro') }}</p>
           <button
             @click="generateQuiz"
-            class="min-h-[48px] rounded-lg border border-purple-300 text-purple-700 text-base font-medium px-5 hover:bg-purple-50"
+            class="min-h-[48px] rounded-lg border border-brand text-brand-deep text-base font-medium px-5 hover:bg-brand-tint"
           >
             {{ t('courseDetail.startQuiz') }}
           </button>
         </div>
 
-        <div v-else-if="quizState === 'generating'" class="flex items-center gap-2 text-base text-gray-500">
+        <div v-else-if="quizState === 'generating'" class="flex items-center gap-2 text-base text-ink-soft">
           <svg class="h-5 w-5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M21 12a9 9 0 11-6.219-8.56" />
           </svg>
@@ -325,10 +323,10 @@
         </div>
 
         <div v-else-if="quizState === 'failed'" class="text-base">
-          <p class="text-red-600 mb-3">{{ quizError || t('courseDetail.quizFailed') }}</p>
+          <p class="text-coral-deep mb-3">{{ quizError || t('courseDetail.quizFailed') }}</p>
           <button
             @click="generateQuiz"
-            class="min-h-[48px] rounded-lg border border-red-300 text-red-700 text-base font-medium px-5 hover:bg-red-50"
+            class="min-h-[48px] rounded-lg border border-coral/40 text-coral-deep text-base font-medium px-5 hover:bg-coral/10"
           >
             {{ t('courseDetail.retry') }}
           </button>
@@ -336,7 +334,7 @@
 
         <div v-else-if="quizState === 'ready'" class="space-y-6">
           <div v-for="(q, qi) in quizQuestions" :key="qi">
-            <p class="text-base font-medium text-gray-900 mb-2">{{ qi + 1 }}. {{ q.question }}</p>
+            <p class="text-base font-medium text-ink mb-2">{{ qi + 1 }}. {{ q.question }}</p>
             <div class="space-y-2">
               <button
                 v-for="(opt, oi) in q.options"
@@ -367,6 +365,7 @@ import { ref, computed, watch, onBeforeUnmount, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import Header from '@/components/Header/Header.vue'
+import StateBlock from '@/components/StateBlock.vue'
 import LoadingScreen from '@/components/LoadingScreen.vue'
 import AiTeacherChat from '@/components/Course/AiTeacherChat.vue'
 import { apiClient } from '@/utils/api'
@@ -766,11 +765,11 @@ function selectAnswer(questionIndex, optionIndex) {
 function optionClass(question, qi, oi) {
   const selected = quizAnswers.value[qi]
   if (selected === null || selected === undefined) {
-    return 'border-gray-200 hover:border-purple-300 hover:bg-purple-50'
+    return 'border-line/15 hover:border-brand hover:bg-brand-tint'
   }
-  if (oi === question.correctIndex) return 'border-green-400 bg-green-50 text-green-800'
-  if (oi === selected) return 'border-red-400 bg-red-50 text-red-800'
-  return 'border-gray-200 opacity-60'
+  if (oi === question.correctIndex) return 'border-lime-deep bg-lime-tint text-lime-deep'
+  if (oi === selected) return 'border-coral-deep bg-coral/10 text-coral-deep'
+  return 'border-line/15 opacity-60'
 }
 
 // ── YouTube player + resume-where-you-left-off ────────────────────────

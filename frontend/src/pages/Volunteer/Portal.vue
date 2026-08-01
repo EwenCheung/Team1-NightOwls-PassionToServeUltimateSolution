@@ -1,69 +1,84 @@
 <template>
-  <div class="min-h-screen bg-gray-50">
+  <div class="min-h-screen bg-canvas">
     <Header />
     <main class="max-w-2xl mx-auto px-4 py-8">
-      <h1 class="text-2xl font-bold text-gray-900 mb-1">My Profile</h1>
-      <p class="text-sm text-gray-500 mb-6">Update your information, skills, and availability.</p>
+      <PageHero
+        eyebrow="Volunteer"
+        title="Your"
+        highlight="profile"
+        lede="The better we know your skills, languages and availability, the better we can match you to the roles that need them."
+        accent="brand"
+      />
 
       <div v-if="loading" class="flex justify-center py-20">
-        <div class="h-8 w-8 border-4 border-purple-500 border-t-transparent rounded-full animate-spin"></div>
+        <LoadingScreen />
       </div>
 
-      <div v-else-if="loadError" class="rounded-lg bg-red-50 border border-red-200 p-4 text-red-700 text-sm">{{ loadError }}</div>
+      <StateBlock v-else-if="loadError" variant="error" title="Something went wrong" :description="loadError" />
 
       <form v-else @submit.prevent="save" class="space-y-6">
         <!-- Avatar -->
         <div class="flex items-center gap-4">
-          <img :src="profile.picture || defaultAvatar" class="h-16 w-16 rounded-full object-cover border" />
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Profile Photo</label>
-            <input type="file" accept="image/*" @change="onFile" class="text-sm text-gray-500" />
+          <img :src="profile.picture || defaultAvatar" alt="" class="h-16 w-16 shrink-0 rounded-full border-2 border-line object-cover" />
+          <!-- min-w-0 matters: a file input reports a large intrinsic width and
+               will not shrink inside a flex row, which pushed this whole page
+               past 320px. -->
+          <div class="min-w-0 flex-1">
+            <label class="ps-label">Profile Photo</label>
+            <input
+              type="file"
+              accept="image/*"
+              @change="onFile"
+              class="block w-full max-w-full text-sm text-ink-soft
+                     file:mr-3 file:min-h-10 file:cursor-pointer file:rounded-full file:border-2
+                     file:border-line file:bg-lime file:px-4 file:text-sm file:font-bold file:text-ink"
+            />
           </div>
         </div>
 
         <!-- Name -->
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+          <label class="ps-label">Full Name</label>
           <input v-model="form.name" type="text" placeholder="Your name"
-            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
+            class="ps-input" />
         </div>
 
         <!-- Email -->
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Email (optional)</label>
+          <label class="ps-label">Email (optional)</label>
           <input v-model="form.email" type="email" placeholder="you@example.com"
-            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
+            class="ps-input" />
         </div>
 
         <!-- Background + AI skill suggestions -->
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">About you (optional)</label>
-          <p class="text-xs text-gray-400 mb-2">e.g. "I'm a CS student at NUS" — AI can suggest skills from this</p>
+          <label class="ps-label">About you (optional)</label>
+          <p class="mb-2 text-xs text-ink-soft">e.g. “I’m a CS student at NUS” — AI can suggest skills from this</p>
           <textarea
             v-model="form.background"
             rows="2"
             placeholder="Tell us a bit about yourself…"
-            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+            class="ps-input"
           ></textarea>
           <button
             type="button"
             :disabled="!form.background.trim() || suggesting"
             @click="suggestSkills"
-            class="mt-2 text-sm font-medium text-purple-600 hover:text-purple-700 disabled:opacity-40 disabled:cursor-not-allowed"
+            class="ps-btn ps-btn-lime mt-3 !min-h-10 !text-xs disabled:!bg-canvas-deep"
           >
             {{ suggesting ? 'Thinking…' : '✨ Suggest Skills' }}
           </button>
-          <p v-if="suggestError" class="text-red-500 text-xs mt-1">{{ suggestError }}</p>
+          <p v-if="suggestError" class="text-coral-deep text-xs mt-1">{{ suggestError }}</p>
 
           <div v-if="suggestedSkills.length" class="mt-3">
-            <p class="text-xs font-medium text-gray-500 mb-1">AI Suggested — click to add</p>
+            <p class="ps-eyebrow mb-2 text-teal-deep">AI suggested — tap to add</p>
             <div class="flex flex-wrap gap-2">
               <button
                 v-for="skill in suggestedSkills"
                 :key="skill"
                 type="button"
                 @click="acceptSuggestion(skill)"
-                class="text-xs px-2 py-0.5 rounded-full border border-dashed border-purple-300 text-purple-600 hover:bg-purple-50"
+                class="ps-btn !min-h-9 !border-dashed !bg-white !px-3 !text-xs hover:!bg-lime"
               >
                 + {{ skill }}
               </button>
@@ -73,35 +88,35 @@
 
         <!-- Skills -->
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Skills</label>
-          <TagCombobox v-model="form.skills" :options="VOLUNTEER_SKILL_OPTIONS" placeholder="e.g. First Aid" chip-color="purple" />
+          <label class="ps-label">Skills</label>
+          <TagCombobox v-model="form.skills" :options="VOLUNTEER_SKILL_OPTIONS" placeholder="e.g. First Aid" chip-color="lime" />
         </div>
 
         <!-- Languages -->
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Languages</label>
+          <label class="ps-label">Languages</label>
           <TagCombobox v-model="form.languages" :options="SPOKEN_LANGUAGE_OPTIONS" placeholder="e.g. English" chip-color="blue" />
         </div>
 
         <!-- Availability -->
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-2">Availability</label>
+          <label class="ps-label">Availability</label>
           <div class="grid grid-cols-3 gap-2">
             <label v-for="slot in availabilitySlots" :key="slot.key"
-              class="flex items-center gap-2 text-sm cursor-pointer">
+              class="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-1 text-sm font-semibold transition-colors hover:bg-brand-tint/60">
               <input type="checkbox" v-model="form.availability[slot.key]"
-                class="h-4 w-4 rounded border-gray-300 text-purple-600 focus:ring-purple-500" />
+                class="h-5 w-5 rounded-md border-2 border-line/25 accent-[var(--color-brand)]" />
               {{ slot.label }}
             </label>
           </div>
         </div>
 
         <!-- Error / success -->
-        <p v-if="saveError" class="text-red-500 text-sm">{{ saveError }}</p>
-        <p v-if="saved" class="text-green-600 text-sm">Profile saved!</p>
+        <p v-if="saveError" class="text-sm font-semibold text-coral-deep">{{ saveError }}</p>
+        <p v-if="saved" class="inline-flex items-center gap-2 rounded-full border-2 border-line bg-lime px-4 py-1.5 text-sm font-bold text-ink">Profile saved</p>
 
         <button type="submit" :disabled="saving"
-          class="w-full rounded-lg bg-purple-600 text-white py-2.5 font-medium hover:bg-purple-700 disabled:opacity-50">
+          class="ps-btn ps-btn-primary w-full !min-h-12">
           {{ saving ? 'Saving…' : 'Save Profile' }}
         </button>
       </form>
@@ -112,6 +127,9 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import Header from '@/components/Header/Header.vue'
+import PageHero from '@/components/PageHero.vue'
+import StateBlock from '@/components/StateBlock.vue'
+import LoadingScreen from '@/components/LoadingScreen.vue'
 import TagCombobox from '@/components/Form/TagCombobox.vue'
 import { apiClient, api } from '@/utils/api'
 import defaultAvatar from '@/assets/profile_picture.png'

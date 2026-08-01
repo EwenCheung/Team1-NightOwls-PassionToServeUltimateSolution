@@ -8,6 +8,8 @@ router.post("/post", upload.single("file"), announcementsController.postAnnounce
 router.patch("/edit", upload.single("file"), announcementsController.editAnnouncement)
 router.delete("/delete", announcementsController.deleteAnnouncement)
 router.get("/recent", announcementsController.getRecentAnnouncements)
+router.post("/rewrite-description", announcementsController.rewriteDescription)
+router.post("/autofill-details", announcementsController.autofillDetails)
 
 // Reach/read feedback — literal paths before the bare "/" handler.
 router.get("/reach", reachController.getReach)

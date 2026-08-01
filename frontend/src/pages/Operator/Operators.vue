@@ -4,24 +4,27 @@
     <LoadingScreen />
   </div>
 
-  <div v-else-if="authError" class="mx-auto max-w-[1200px] px-4 md:px-6 mt-8 text-red-600">
-    {{ authError }}
+  <div v-else-if="authError || errorMsg" class="mx-auto max-w-[1200px] px-4 md:px-6 mt-8">
+    <StateBlock variant="error" title="We couldn't load your events" :description="authError || errorMsg" />
   </div>
 
-  <div v-else-if="errorMsg" class="mx-auto max-w-[1200px] px-4 md:px-6 mt-8 text-red-600">
-    {{ errorMsg }}
-  </div>
-
-  <section v-else class="mx-auto max-w-[1200px] px-4 md:px-6 mt-8 mb-6">
+  <section v-else class="mx-auto max-w-[1200px] px-4 md:px-6 mt-4 mb-6">
+    <PageHero
+      eyebrow="Operator"
+      title="Every event,"
+      highlight="one board"
+      lede="Create an event, then track its logistics, sign-ups and volunteers from a single place instead of chasing threads across inboxes."
+      accent="brand"
+    />
     <FilterCard class="mb-6 w-full" v-model="filters"
     :showStatusDropdown="true" :showNewEvent="true"
     :showTags="false" :showFollowed="false"
     @new-event="openNewEventForm"
     @customise-form="openCustomiseForm"/>
 
-    <span v-if="hasFilters && events.length > 0">
-      <p class="mb-5 font-light text-sm"> Showing {{ events.length }} out of {{ totalEvents }} results — Page {{ currentPage }} of {{totalPages}} </p>
-    </span>
+    <p v-if="hasFilters && events.length > 0" class="ps-eyebrow mb-5">
+      Showing {{ events.length }} of {{ totalEvents }} — page {{ currentPage }} of {{ totalPages }}
+    </p>
 
     <div v-if="showLoading" class="grid gap-6 auto-rows-fr [grid-template-columns:repeat(auto-fill,minmax(280px,1fr))]">
       <LoadingScreen/>
@@ -81,23 +84,25 @@
         @cancel="showConfirmModal = false"
     />
     <Transition name="fade-backdrop" appear>
-      <div v-if="showNewEventModal || showCustomiseFormModal" class="fixed inset-0 z-51 bg-black/30"></div>
+      <div v-if="showNewEventModal || showCustomiseFormModal" class="fixed inset-0 z-51 bg-ink/45 backdrop-blur-sm"></div>
     </Transition>
 
-    <div class="flex items-center justify-center gap-2 mt-8">
-      <button class="px-3 py-1 rounded border disabled:opacity-50"
+    <StateBlock v-if="!showLoading && events.length === 0" class="mt-6"
+      title="No events match your filters"
+      description="Try clearing the status filter or widening the date range to see everything you've created." />
+
+    <nav v-if="totalPages > 1" class="mt-8 flex flex-wrap items-center justify-center gap-2" aria-label="Pagination">
+      <button class="ps-btn ps-btn-ghost"
           :disabled="currentPage === 1" @click="currentPage--">Prev</button>
       <button v-for="p in totalPages" :key="p" @click="currentPage = p"
-          :class="['px-3 py-1 rounded border', currentPage === p ? 'bg-purple-600 text-white border-purple-600' : '']">
+          class="ps-btn !min-w-11 !px-3"
+          :class="currentPage === p ? 'ps-btn-lime' : 'ps-btn-ghost'"
+          :aria-current="currentPage === p ? 'page' : undefined">
           {{ p }}
       </button>
-      <button class="px-3 py-1 rounded border disabled:opacity-50"
+      <button class="ps-btn ps-btn-ghost"
           :disabled="currentPage === totalPages || totalPages === 0" @click="currentPage++">Next</button>
-    </div>
-
-    <p v-if="events.length === 0" class="text-center text-gray-500 mt-6">
-        No events match your filters.
-    </p>
+    </nav>
   </section>
 </template>
 
@@ -107,7 +112,9 @@ import { useAuth } from '@/composables/useAuth';
 import { useModalScrollLock } from '@/composables/useModalScrollLock';
 import { apiClient } from '@/utils/api';
 import LoadingScreen from '@/components/LoadingScreen.vue';
-import Header from '@/components/Header/Header.vue';
+import Header from '@/components/Header/Header.vue'
+import PageHero from '@/components/PageHero.vue'
+import StateBlock from '@/components/StateBlock.vue';
 import FilterCard from '@/components/Card/FilterCard.vue';
 import EventCard from '@/components/Card/EventCard.vue';
 import NewEventForm from '@/components/Modal/NewEventForm.vue';

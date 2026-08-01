@@ -12,23 +12,23 @@
     </button>
     
     <h3 class="text-lg font-semibold text-white mb-2">Attendance QR Code</h3>
-    <p class="text-sm text-slate-300 mb-4">{{ name }}</p>
+    <p class="text-sm text-ink-soft mb-4">{{ name }}</p>
     
     <canvas ref="canvasEl" class="rounded-lg bg-white p-2"></canvas>
     
-    <div class="text-xs text-slate-300 mt-4">
+    <div class="text-xs text-ink-soft mt-4">
       App ID: <span class="font-medium text-white">{{ value || '—' }}</span>
     </div>
     
     <button
       type="button"
-      class="mt-4 rounded-full bg-white text-neutral-900 px-4 py-2 text-sm font-medium hover:bg-slate-100"
+      class="mt-4 rounded-full bg-white text-ink px-4 py-2 text-sm font-medium hover:bg-canvas-deep"
       @click="downloadPng"
     >
       {{ buttonText || 'Download PNG' }}
     </button>
     
-    <p v-if="errorMsg" class="m-2 text-sm text-red-400">{{ errorMsg }}</p>
+    <p v-if="errorMsg" class="m-2 text-sm text-coral-deep">{{ errorMsg }}</p>
   </div>
 </template>
 

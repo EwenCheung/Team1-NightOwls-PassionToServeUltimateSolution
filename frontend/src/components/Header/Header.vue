@@ -1,27 +1,47 @@
 <template>
-  <header class="sticky top-0 z-50 h-16 w-full bg-white shadow px-4 md:px-6">
-    <div class="h-full flex items-center justify-between">
-      <!-- Left: Logo -->
-      <RouterLink v-if="showLogo" :to="homeHref" class="flex items-center">
-        <span class="text-lg font-bold text-purple-600">Passion To Serve</span>
+  <!-- The <header> stays sticky and in-flow so pages keep pushing content
+       below it exactly as before; the visible chrome is the floating glass
+       bar inside it, not the header band itself. -->
+  <header class="sticky top-0 z-50 w-full px-3 pt-3 pb-2 md:px-5 md:pt-4">
+    <div class="ps-glass mx-auto flex h-16 max-w-[1400px] items-center gap-3 rounded-full px-3 md:px-4">
+      <!-- Left: logo -->
+      <RouterLink
+        v-if="showLogo"
+        :to="homeHref"
+        class="group flex shrink-0 items-center gap-2.5 rounded-full pr-2"
+      >
+        <span
+          class="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border-2 border-line bg-white transition-transform duration-300 ease-out group-hover:-rotate-12"
+        >
+          <img src="/utils/Passion%20to%20Serve%20Logo.webp" alt="" class="h-9 w-9 object-contain" />
+        </span>
+        <span class="hidden leading-none sm:block">
+          <span class="ps-display block text-[1.0625rem]">Passion to Serve</span>
+          <span class="ps-eyebrow mt-0.5 text-[0.5625rem] text-teal-deep">Singapore</span>
+        </span>
       </RouterLink>
 
-      <!-- Center (desktop only): Navbar -->
-      <nav v-if="showNav" class="hidden lg:flex flex-1">
-        <ul class="w-full flex justify-center gap-8 font-medium">
+      <!-- Center (desktop): nav. Active item is a raised white pill; the dot
+           is a second signal so state never rests on colour alone, and
+           aria-current carries it to assistive tech. -->
+      <nav v-if="showNav" class="hidden flex-1 lg:flex" :aria-label="$t('nav.home')">
+        <ul class="flex w-full justify-center gap-1">
           <li v-for="item in navItems" :key="item.href">
             <RouterLink
               :to="item.href"
-              :class="[
-                'inline-flex items-center min-h-[48px] px-1 text-gray-400 hover:text-gray-900',
-                $route.path.startsWith('/operatorevents') && item.href === '/operatorevents' ? '!text-black font-medium' : ''
-              ]"
-              active-class="!text-black font-medium"
+              class="ps-navpill"
+              :class="isNavActive(item.href) ? 'ps-navpill-active' : ''"
+              :aria-current="isNavActive(item.href) ? 'page' : undefined"
             >
+              <span
+                v-if="isNavActive(item.href)"
+                class="h-2 w-2 shrink-0 rounded-full bg-teal-deep"
+                aria-hidden="true"
+              ></span>
               {{ item.name }}
               <span
                 v-if="item.badgeCount > 0"
-                class="ml-1.5 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-purple-600 text-white text-xs font-semibold"
+                class="ml-0.5 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full border-2 border-line bg-coral px-1.5 text-xs font-bold text-ink"
                 :title="$t('announcements.unreadTitle', { count: item.badgeCount })"
               >{{ item.badgeCount }}</span>
             </RouterLink>
@@ -29,9 +49,8 @@
         </ul>
       </nav>
 
-        <!-- Right actions -->
-        <div class="flex items-center gap-4">
-
+      <!-- Right actions -->
+      <div class="ml-auto flex min-w-0 items-center gap-2">
         <!-- Language switcher.
              Shown to beneficiaries, and to anyone not yet logged in.
              The logged-out case matters: a beneficiary who doesn't read
@@ -41,39 +60,49 @@
              Operators and volunteers are staff/local volunteers, so once
              they're signed in the switcher is hidden to keep their
              header uncluttered. -->
-        <div v-if="role === 'beneficiary' || !role" class="relative">
+        <!-- Capped width: the select sizes itself to its widest option, and a
+             long endonym (e.g. বাংলা spelled out) pushed the whole bar past
+             320px. It truncates instead; the full name stays in the dropdown. -->
+        <div v-if="role === 'beneficiary' || !role" class="relative min-w-0">
           <select
             :value="locale"
             @change="onLocaleChange"
-            class="appearance-none text-sm border border-gray-300 rounded-md pl-8 pr-6 py-1.5 text-gray-700 bg-white hover:border-gray-400 cursor-pointer"
+            class="ps-input min-h-11 w-auto max-w-[7.5rem] appearance-none truncate rounded-full border-line/20 bg-white/80 pl-9 pr-8 text-sm font-semibold sm:max-w-none"
             :aria-label="$t('nav.language')"
           >
             <option v-for="(name, code) in SUPPORTED_LANGUAGES" :key="code" :value="code">{{ name }}</option>
           </select>
-          <svg class="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-teal-deep" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="10" />
             <path d="M2 12h20M12 2a15 15 0 010 20M12 2a15 15 0 000 20" />
           </svg>
+          <svg class="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-soft" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 10.585l3.71-3.354a.75.75 0 111.02 1.1l-4.22 3.815a.75.75 0 01-1.02 0L5.21 8.33a.75.75 0 01.02-1.12z" clip-rule="evenodd"/>
+          </svg>
         </div>
 
-        <!-- Profile: show on MD+, but LG will show username inline -->
+        <!-- Account control: lime, carries both the person and their role. -->
         <div v-if="showProfile" class="relative hidden md:block" ref="profileWrap">
           <button
             ref="profileBtn"
-            class="inline-flex items-center gap-2 rounded-md px-2 py-1 hover:bg-black/5"
+            class="ps-btn ps-btn-lime !px-1.5 !pr-3"
             @click="profileOpen = !profileOpen"
             :aria-expanded="profileOpen"
             aria-haspopup="menu"
           >
-
             <img
               :src="avatarUrl"
               :key="avatarUrl"
-              alt="Profile picture"
-              class="h-8 w-8 rounded-full object-cover"
+              alt=""
+              class="h-8 w-8 rounded-full border-2 border-line object-cover"
             />
-            <span class="md:inline text-sm md:text-base">{{ displayName }}</span>
-            <svg class="ml-1 h-4 w-4 text-gray-500 hidden md:block" viewBox="0 0 20 20" fill="currentColor">
+            <span class="flex flex-col items-start leading-none">
+              <span class="text-sm font-bold">{{ displayName }}</span>
+              <span v-if="roleLabel" class="mt-0.5 text-[0.5625rem] font-bold uppercase tracking-[0.14em] opacity-70">
+                {{ roleLabel }}
+              </span>
+            </span>
+            <svg class="h-4 w-4 shrink-0 transition-transform duration-200" :class="profileOpen ? 'rotate-180' : ''" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
               <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 10.585l3.71-3.354a.75.75 0 111.02 1.1l-4.22 3.815a.75.75 0 01-1.02 0L5.21 8.33a.75.75 0 01.02-1.12z" clip-rule="evenodd"/>
             </svg>
           </button>
@@ -82,7 +111,7 @@
           <div
             v-show="profileOpen"
             ref="profileMenu"
-            class="absolute right-0 mt-2 w-44 rounded-lg border bg-white shadow-lg ring-1 ring-black/5 z-[60]"
+            class="ps-card absolute right-0 z-[60] mt-3 w-52 overflow-hidden !rounded-2xl p-1.5"
             role="menu"
             @keydown.esc.prevent.stop="profileOpen = false"
           >
@@ -91,7 +120,7 @@
               <RouterLink
                 v-if="item.href"
                 :to="item.href"
-                class="block px-3 py-2 text-sm hover:bg-black/5"
+                class="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-ink transition-colors hover:bg-brand-tint"
                 role="menuitem"
                 @click="profileOpen = false"
               >
@@ -101,7 +130,7 @@
               <!-- Action items -->
               <button
                 v-else
-                class="block w-full text-left px-3 py-2 text-sm hover:bg-black/5"
+                class="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm font-semibold text-coral-deep transition-colors hover:bg-coral/15"
                 role="menuitem"
                 @click="() => { profileOpen = false; handleAction(item) }"
               >
@@ -110,107 +139,122 @@
             </template>
           </div>
         </div>
+
         <!-- Hamburger: show on SM + MD -->
         <button
-            v-if="showNav"
-            class="lg:hidden inline-flex h-10 w-10 items-center justify-center rounded-md hover:bg-black/5"
-            @click="open = !open"
-            :aria-expanded="open"
-            aria-controls="mobile-menu"
-            aria-label="Open menu"
+          v-if="showNav"
+          class="ps-btn-circle lg:hidden"
+          @click="open = !open"
+          :aria-expanded="open"
+          aria-controls="mobile-menu"
+          aria-label="Open menu"
         >
-            <svg v-if="!open" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
-            </svg>
-            <svg v-else xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-            </svg>
+          <svg v-if="!open" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16"/>
+          </svg>
+          <svg v-else xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
         </button>
-        </div>
+      </div>
     </div>
 
-    <!-- Drawer overlay (shared) -->
-    <div v-show="open" class="fixed inset-0 z-[60] lg:hidden">
-      <div class="absolute inset-0 bg-black/40" @click="open = false"></div>
+    <!-- Mobile drawer: full-height, opaque, oversized targets. -->
+    <div v-show="open" id="mobile-menu" class="fixed inset-0 z-[60] lg:hidden">
+      <div class="absolute inset-0 bg-ink/45 backdrop-blur-sm" @click="open = false"></div>
 
-      <!-- Drawer panel -->
       <aside
-        class="absolute right-0 top-0 h-full w-56 bg-white shadow-xl p-6
-               transform transition-transform duration-300"
+        class="ps-dots absolute right-0 top-0 flex h-full w-[86%] max-w-sm transform flex-col border-l-2 border-line bg-canvas shadow-2xl transition-transform duration-300"
         :class="open ? 'translate-x-0' : 'translate-x-full'"
       >
-        <button class="ml-auto mb-4 block text-2xl" @click="open = false" aria-label="Close">×</button>
+        <div class="flex items-center justify-between border-b-2 border-line/10 px-5 py-4">
+          <span class="ps-eyebrow">Menu</span>
+          <button class="ps-btn-circle" @click="open = false" aria-label="Close">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
 
-        <!-- MD-only content: nav links ONLY -->
-        <nav v-if="showNav" class="hidden md:block lg:hidden">
-          <ul class="flex flex-col gap-3 font-medium">
-            <li v-for="item in navItems" :key="item.href">
-              <RouterLink
-              class="block px-2 py-2 hover:bg-black/5 rounded"
-              :to="item.href"
-              :class="[
-                'text-gray-400 hover:text-gray-900',
-                $route.path.startsWith('/operatorevents') && item.href === '/operatorevents' ? '!text-black font-medium' : ''
-              ]"
-              active-class="!text-black font-medium"
-              >
-                {{ item.name }}
-                <span
-                  v-if="item.badgeCount > 0"
-                  class="ml-2 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-purple-600 text-white text-xs font-semibold"
-                >{{ item.badgeCount }}</span>
-              </RouterLink>
-            </li>
-          </ul>
-        </nav>
+        <div class="flex-1 overflow-y-auto px-4 py-5">
+          <!-- MD-only content: nav links ONLY -->
+          <nav v-if="showNav" class="hidden md:block lg:hidden">
+            <ul class="flex flex-col gap-2">
+              <li v-for="item in navItems" :key="item.href">
+                <RouterLink
+                  :to="item.href"
+                  class="flex min-h-[52px] items-center gap-3 rounded-2xl px-4 text-lg font-bold text-ink-soft transition-colors hover:bg-white"
+                  :class="isNavActive(item.href) ? '!text-ink bg-white border-2 border-line' : ''"
+                  :aria-current="isNavActive(item.href) ? 'page' : undefined"
+                  @click="open = false"
+                >
+                  <span class="h-2.5 w-2.5 shrink-0 rounded-full" :class="isNavActive(item.href) ? 'bg-teal-deep' : 'bg-line/15'" aria-hidden="true"></span>
+                  {{ item.name }}
+                  <span
+                    v-if="item.badgeCount > 0"
+                    class="ml-auto inline-flex h-6 min-w-[24px] items-center justify-center rounded-full border-2 border-line bg-coral px-2 text-xs font-bold text-ink"
+                    :title="$t('announcements.unreadTitle', { count: item.badgeCount })"
+                  >{{ item.badgeCount }}</span>
+                </RouterLink>
+              </li>
+            </ul>
+          </nav>
 
-        <!-- SM-only content: EVERYTHING in drawer -->
-        <nav v-if="showNav" class="md:hidden">
-          <ul class="flex flex-col gap-3 font-medium">
-            <li v-for="item in navItems" :key="item.href">
-              <RouterLink
-                class="flex items-center min-h-[48px] px-3 text-base hover:bg-black/5 rounded"
-                :to="item.href"
-                :class="[
-                  'text-gray-400 hover:text-gray-900',
-                  $route.path === item.href ? '!text-black font-medium' : ''
-                ]"
-                active-class="!text-black font-medium"
-                @click="open = false"
-              >
-                {{ item.name }}
-                <span
-                  v-if="item.badgeCount > 0"
-                  class="ml-2 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-purple-600 text-white text-xs font-semibold"
-                >{{ item.badgeCount }}</span>
-              </RouterLink>
-            </li>
+          <!-- SM-only content: EVERYTHING in drawer -->
+          <nav v-if="showNav" class="md:hidden">
+            <ul class="flex flex-col gap-2">
+              <li v-for="item in navItems" :key="item.href">
+                <RouterLink
+                  :to="item.href"
+                  class="flex min-h-[52px] items-center gap-3 rounded-2xl px-4 text-lg font-bold text-ink-soft transition-colors hover:bg-white"
+                  :class="isNavActive(item.href) ? '!text-ink bg-white border-2 border-line' : ''"
+                  :aria-current="isNavActive(item.href) ? 'page' : undefined"
+                  @click="open = false"
+                >
+                  <span class="h-2.5 w-2.5 shrink-0 rounded-full" :class="isNavActive(item.href) ? 'bg-teal-deep' : 'bg-line/15'" aria-hidden="true"></span>
+                  {{ item.name }}
+                  <span
+                    v-if="item.badgeCount > 0"
+                    class="ml-auto inline-flex h-6 min-w-[24px] items-center justify-center rounded-full border-2 border-line bg-coral px-2 text-xs font-bold text-ink"
+                    :title="$t('announcements.unreadTitle', { count: item.badgeCount })"
+                  >{{ item.badgeCount }}</span>
+                </RouterLink>
+              </li>
+            </ul>
 
-            <!-- Dynamic profile menu -->
-            <li v-for="item in profileHref" :key="item.id || item.href">
-              <RouterLink
-                v-if="item.href"
-                class="flex items-center min-h-[48px] px-3 text-base hover:bg-black/5 rounded"
-                :to="item.href"
-                :class="[
-                  'text-gray-400 hover:text-gray-900',
-                  $route.path.startsWith(item.href) ? '!text-black font-medium' : ''
-                ]"
-                @click="open = false"
-              >
-                {{ item.text }}
-              </RouterLink>
+            <hr class="my-5 border-t-2 border-line/10" />
 
-              <button
-                v-else
-                class="flex items-center w-full min-h-[48px] text-left px-3 text-base hover:bg-black/5 rounded"
-                @click="() => { open = false; handleAction(item) }"
-              >
-                {{ item.text }}
-              </button>
-            </li>
-          </ul>
-        </nav>
+            <div v-if="showProfile" class="mb-3 flex items-center gap-3 rounded-2xl border-2 border-line bg-lime px-3 py-2.5">
+              <img :src="avatarUrl" :key="avatarUrl" alt="" class="h-10 w-10 rounded-full border-2 border-line object-cover" />
+              <span class="flex flex-col leading-none">
+                <span class="text-sm font-bold text-ink">{{ displayName }}</span>
+                <span v-if="roleLabel" class="mt-1 text-[0.5625rem] font-bold uppercase tracking-[0.14em] text-ink/70">{{ roleLabel }}</span>
+              </span>
+            </div>
+
+            <ul class="flex flex-col gap-2">
+              <li v-for="item in profileHref" :key="item.id || item.href">
+                <RouterLink
+                  v-if="item.href"
+                  :to="item.href"
+                  class="flex min-h-[52px] items-center rounded-2xl px-4 text-base font-bold text-ink-soft transition-colors hover:bg-white"
+                  :class="$route.path.startsWith(item.href) ? '!text-ink bg-white' : ''"
+                  @click="open = false"
+                >
+                  {{ item.text }}
+                </RouterLink>
+
+                <button
+                  v-else
+                  class="flex min-h-[52px] w-full items-center rounded-2xl px-4 text-left text-base font-bold text-coral-deep transition-colors hover:bg-coral/15"
+                  @click="() => { open = false; handleAction(item) }"
+                >
+                  {{ item.text }}
+                </button>
+              </li>
+            </ul>
+          </nav>
+        </div>
       </aside>
     </div>
   </header>
@@ -219,6 +263,7 @@
 <script setup>
 import { ref, onMounted, onBeforeUnmount, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
 import { useAuth } from '@/composables/useAuth';
 import { setLocale } from '@/i18n';
 import { SUPPORTED_LANGUAGES } from '@/data/languages';
@@ -226,6 +271,7 @@ import { useUnreadAnnouncements } from '@/composables/useUnreadAnnouncements';
 
 const { displayName, avatarUrl, role, logout } = useAuth();
 const { t, locale } = useI18n();
+const route = useRoute();
 
 function onLocaleChange(e) {
   setLocale(e.target.value);
@@ -275,6 +321,19 @@ const navItems = computed(() => {
   }
   return base;
 })
+
+// Active state was previously three near-duplicate expressions (one per
+// breakpoint) plus a special case for /operatorevents/:id. Folding the
+// prefix match in here covers that case and every future detail route.
+function isNavActive(href) {
+  return route.path === href || route.path.startsWith(href + '/');
+}
+
+const roleLabel = computed(() => {
+  const labels = { operator: 'Operator', volunteer: 'Volunteer', beneficiary: 'Member' };
+  return labels[role.value] || '';
+});
+
 const homeHref = computed(() => {
   if (role.value === 'operator')  return '/operator'
   if (role.value === 'volunteer') return '/volunteer/opportunities'

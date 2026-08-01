@@ -19,14 +19,14 @@
         <div
             :class="
             cn(
-                'absolute h-full w-full overflow-hidden rounded-2xl bg-white p-4 text-purple-600 [backface-visibility:hidden]',
+                'absolute h-full w-full overflow-hidden rounded-2xl bg-white p-4 text-brand [backface-visibility:hidden]',
                 rotation[1],
             )
             "
         >
             <div class="flex min-h-full flex-col gap-2">
-            <h1 class="text-xl font-semibold text-neutral-800">{{cbd_name}}</h1>
-            <p class="mt-1 border-t border-t-neutral-700 py-4 text-md font-medium leading-normal text-neutral-800">
+            <h1 class="text-xl font-semibold text-ink">{{cbd_name}}</h1>
+            <p class="mt-1 border-t border-t-line/15 py-4 text-md font-medium leading-normal text-ink">
                 {{ cbd_desc }}
             </p>
             </div>

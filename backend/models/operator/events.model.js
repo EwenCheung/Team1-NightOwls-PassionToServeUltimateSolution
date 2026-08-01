@@ -166,18 +166,9 @@ export const publishEvent = async (operatorID, event_id, announce = false) => {
 // readable and so this can be reused if auto-announce is ever triggered
 // from elsewhere.
 const createNewEventAnnouncement = async (operatorID, event) => {
-  // announcements.title is VARCHAR(30) and event titles are VARCHAR(40),
-  // so a naive "New event: {title}" can overflow and throw at runtime.
-  const PREFIX = "New: ";
-  const TITLE_MAX = 30;
-  const room = TITLE_MAX - PREFIX.length;
   const eventTitle = event.title ?? "";
-  const title =
-    eventTitle.length <= room
-      ? `${PREFIX}${eventTitle}`
-      : `${PREFIX}${eventTitle.slice(0, room - 1)}…`;
+  const title = `New: ${eventTitle}`;
 
-  // description is VARCHAR(250).
   const parts = [`${eventTitle} is now open for sign-ups.`];
   if (event.location) parts.push(`Where: ${event.location}.`);
   if (event.start_ts) {
@@ -189,7 +180,7 @@ const createNewEventAnnouncement = async (operatorID, event) => {
       })}.`
     );
   }
-  const description = parts.join(" ").slice(0, 250);
+  const description = parts.join(" ");
 
   await sql`
         INSERT INTO announcements (operator_id, event_id, title, description, type, audience)

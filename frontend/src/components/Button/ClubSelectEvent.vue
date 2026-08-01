@@ -3,16 +3,15 @@
     <select
       v-model="selectedEventId"
       @change="onChange"
-      class="border border-gray-300 rounded-md py-3 pl-3 pr-12 md:text-lg text-base truncate overflow-hidden whitespace-nowrap
-      w-full focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-shadow duration-200 appearance-none"
+      class="ps-input !min-h-14 w-full appearance-none truncate whitespace-nowrap !rounded-full !border-line !pr-12 text-base font-bold md:text-lg"
     >
       <option disabled value="">Select an event</option>
       <option v-for="event in filteredEvents" :key="event.id" :value="event.id">
         {{ event.title }}
       </option>
     </select>
-    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 pt-1">
-      <svg class="h-5 w-5 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
+    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-4 pb-4">
+      <svg class="h-5 w-5 text-ink-soft" viewBox="0 0 20 20" fill="currentColor">
         <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
       </svg>
     </div>
