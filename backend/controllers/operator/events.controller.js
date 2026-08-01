@@ -2,6 +2,7 @@ import OpenAI from "openai";
 import * as eventsModel from "../../models/operator/events.model.js";
 import { HttpError } from "../../helpers/HttpError.js";
 import { buildIcsFromEvents } from "../../helpers/exportIcs.js";
+import { SELECT_TYPES } from "../../models/forms.model.js";
 import fs from "fs";
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
@@ -260,6 +261,72 @@ skills_needed and languages_needed describe what the VOLUNTEERS need (to help ru
     return res.status(502).json({ error: "Failed to autofill details" });
   }
 };
+
+export const suggestFormQuestions = async (req, res) => {
+  const title = req.body?.title?.trim();
+  const description = req.body?.description?.trim();
+  const category = req.body?.category?.trim();
+  if (!title && !description) {
+    return res.status(400).json({ error: "title or description is required" });
+  }
+  if (!process.env.OPENAI_API_KEY) {
+    return res.status(503).json({ error: "AI suggestions aren't configured (no OPENAI_API_KEY)" });
+  }
+
+  const prompt = `A nonprofit event organiser (Passion to Serve, running events for migrant workers in Singapore) is building the sign-up form for this event:
+${title ? `\nTitle: "${title}"` : ""}${category ? `\nCategory: ${category}` : ""}${description ? `\nDescription: "${description}"` : ""}
+
+The sign-up form already automatically collects Name, Email, and Telegram — don't suggest questions that ask for those again.
+
+Suggest 3-5 additional custom questions that would help the organiser understand more about who's signing up for THIS specific event — things like experience level, expectations, accessibility or dietary needs, relevant background — grounded in what this particular event actually is, not generic filler that could apply to any event.
+
+Each question should also pick the best answer type:
+- "text": genuinely open-ended questions (e.g. "what would you like to learn") where a fixed set of answers wouldn't fit.
+- "dropdown": the answer is one of a natural set of 3-6 mutually-exclusive options (e.g. experience level) — prefer this over "single_select" once there are more than ~4 options, to keep the form compact.
+- "single_select": a small set (2-4) of mutually-exclusive options where seeing them all at once helps (e.g. yes/no/maybe).
+- "multi_select": multiple answers can genuinely apply at once (e.g. dietary restrictions, interests).
+When the type isn't "text", include 2-6 "options".
+
+Respond with ONLY raw JSON, no markdown, as an array in this exact shape:
+[{ "label": "<the question, phrased for the participant>", "maxLen": <expected answer length in characters, 30-300>, "required": <true only if the organiser genuinely needs this to run the event safely/well, otherwise false>, "type": "text | dropdown | single_select | multi_select", "options": [<omit or empty for type "text">] }]`;
+
+  try {
+    const completion = await openai.chat.completions.create({
+      model: "gpt-4o-mini",
+      messages: [{ role: "user", content: prompt }],
+      temperature: 0.5,
+    });
+    const text = completion.choices[0].message.content.trim();
+    const jsonText = text.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
+    const parsed = JSON.parse(jsonText);
+    if (!Array.isArray(parsed)) throw new Error("not an array");
+
+    const questions = parsed
+      .filter((q) => q && typeof q.label === "string" && q.label.trim())
+      .slice(0, 5)
+      .map((q) => {
+        const options = Array.isArray(q.options)
+          ? q.options.filter((o) => typeof o === "string" && o.trim()).map((o) => o.trim()).slice(0, 6)
+          : [];
+        // Fall this one question back to plain text rather than dropping the
+        // whole suggestion batch over one malformed entry.
+        const validType = SELECT_TYPES.includes(q.type) && options.length >= 2;
+        return {
+          label: q.label.trim(),
+          maxLen: Number.isFinite(q.maxLen) ? Math.min(Math.max(Math.round(q.maxLen), 30), 300) : 150,
+          required: q.required === true,
+          type: validType ? q.type : "text",
+          options: validType ? options : [],
+        };
+      });
+
+    return res.status(200).json({ questions });
+  } catch (e) {
+    console.error("Suggest form questions error:", e);
+    return res.status(502).json({ error: "Failed to suggest questions" });
+  }
+};
+
 
 export const exportParticipant = async (req, res) => {
   try {
