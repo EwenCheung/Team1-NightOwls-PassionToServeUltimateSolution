@@ -50,7 +50,23 @@ Worth flagging: `needs_help` currently drives an operator-side AI "top pick" sug
 
 **Marking done moves the task straight to `Done`.** No confirmation queue, same reasoning. If it wasn't really finished the operator drags it back, which is cheaper than every volunteer completion waiting on a review step.
 
-**Volunteers see only their own tasks plus open needs-help ones — never the whole board.** Ewen's framing ("volunteer can join the event and check logistics") could be read as full board access, but the board carries the operator's internal planning. Their own work plus what's openly asking for help satisfies the intent without turning the volunteer view into an operator console.
+**Volunteers see the whole board, read-only.** This reversed an earlier decision after the team argued it out, and the reasoning matters more than the outcome.
+
+The first version showed a volunteer only their own tasks plus ones flagged `needs_help`, on the grounds that the board carries operator planning. That premise was challenged on review, and it doesn't survive: at this nonprofit the logistics *are* carried out by volunteers, so they are the committee doing the work, not outsiders looking in. A Kanban board is a list of work that needs doing, and a board the doers can't see is a coordination tool that excludes the coordinators.
+
+The opt-in version was also worse on its own terms: it made "volunteers can't help" the default state and charged the operator a click per task to undo that — on a platform whose purpose is removing operator overhead.
+
+What differs between the roles is what you can **change**, not what you can see. Volunteers still only move tasks assigned to them and only claim tasks flagged `needs_help`. They also get a checklist rather than the Kanban itself, because they're on phones and three drag-and-drop columns is a laptop interaction.
+
+**Why there is no per-task privacy flag.** The counter-argument was that some tasks are sensitive. Mostly they aren't, and the ones that are usually aren't event logistics at all, so they'd never reach this board. The one category that genuinely survives is **tasks about people** — replacing a volunteer who keeps missing shifts, or raising lateness with someone: real work, event-scoped, and precisely what the person named shouldn't read.
+
+That still doesn't justify a flag. A privacy tickbox costs a decision on *every task forever* to cover something rare, and it doesn't address the actual failure mode — which is not "operators keep secrets" but "an operator writes something sensitive **without realising volunteers can read it**". Surprise is the risk, so the fix is to remove the surprise: the Kanban board carries a line saying volunteers on this event can see these tasks. One line, no schema, no recurring decision, and it makes "just don't put it there" work by design rather than by luck.
+
+This also matches the precedent in `docs/feature/event-publish-workflow/PLAN.md`, where a fuller status lifecycle was rejected for not tracing back to a pain point the nonprofit named. Privacy isn't one of their two stated problems either.
+
+**Residual risk, accepted:** an operator who reads the notice and writes something sensitive anyway will have it seen by volunteers on that event.
+
+**If that becomes real**, the design is `event_tasks.is_private` boolean default `false`, a lock toggle on the task card beside "Needs help", and one clause in the volunteer query — about an hour's work. The thinking is done; it just isn't worth paying for yet.
 
 ## Open questions
 

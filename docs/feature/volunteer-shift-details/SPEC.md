@@ -8,13 +8,15 @@
 - Full event context in that modal: poster, subheader, description, full date/time, location, organiser name + email.
 - **My tasks** — the Kanban tasks assigned to this volunteer for that event, with title, role tag, description and status.
 - **Open tasks needing help** — tasks on that event flagged `needs_help` that nobody holds yet.
+- **The rest of the event's board**, read-only, collapsed by default — so a volunteer can see how the event is coming together without it competing with their own work.
 - A volunteer can **claim** an open needs-help task, self-assigning it.
 - A volunteer can **mark their own task done**, and undo that.
 - The shift card's role line switches to real task-derived roles instead of `volunteer_assignments.role`.
 
 **Out — explicitly, so it isn't re-litigated**
 
-- **The full Kanban board.** A volunteer never sees tasks that are neither theirs nor openly asking for help. The board carries operator planning.
+- **A per-task privacy flag.** Volunteers see every task on their event. See PLAN.md for why, and for the `is_private` design kept in reserve.
+- **The Kanban interface itself.** Volunteers get a checklist, not three drag-and-drop columns — they're on phones.
 - **Editing task content.** No renaming, re-describing, deleting, or reordering. Claim and complete are the only writes.
 - **Assigning other people.** A volunteer can only ever assign a task to themselves.
 - **Un-claiming.** Once claimed, releasing a task is an operator action. Avoids claim/drop churn; revisit if it turns out to be needed.

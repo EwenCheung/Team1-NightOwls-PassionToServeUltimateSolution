@@ -105,13 +105,47 @@
             </li>
           </ul>
         </div>
+
+        <!-- The rest of the event's board: visible so volunteers can see how
+             the event is coming together, but not theirs to move. -->
+        <div v-if="shift.board_tasks?.length" class="border-t border-gray-100 pt-4">
+          <button
+            @click="showBoard = !showBoard"
+            class="w-full flex items-center justify-between text-left"
+          >
+            <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+              Rest of the board ({{ shift.board_tasks.length }})
+            </span>
+            <span class="text-xs text-gray-400">{{ showBoard ? 'Hide' : 'Show' }}</span>
+          </button>
+
+          <ul v-if="showBoard" class="space-y-1.5 mt-2">
+            <li
+              v-for="task in shift.board_tasks"
+              :key="task.task_id"
+              class="flex items-start gap-2 rounded-lg bg-gray-50 px-3 py-2"
+            >
+              <span :class="['mt-1 h-1.5 w-1.5 rounded-full flex-shrink-0', dotClass(task.status)]"></span>
+              <div class="min-w-0 flex-1">
+                <p :class="['text-sm', task.status === 'done' ? 'text-gray-400 line-through' : 'text-gray-700']">
+                  {{ task.title }}
+                </p>
+                <p class="text-[10px] text-gray-400 mt-0.5">
+                  {{ statusLabel(task.status) }}
+                  <span v-if="task.assignee_name"> · {{ task.assignee_name }}</span>
+                  <span v-else> · unassigned</span>
+                </p>
+              </div>
+            </li>
+          </ul>
+        </div>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 
 const props = defineProps({
   shift: { type: Object, required: true },
@@ -119,6 +153,10 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['close', 'claim', 'set-status'])
+
+// Collapsed by default: the volunteer's own work is the point of this screen,
+// and the full board is context they can open when they want it.
+const showBoard = ref(false)
 
 const statusClass = computed(() => ({
   pending:   'bg-yellow-100 text-yellow-700',
@@ -131,6 +169,7 @@ function capitalize(s) { return s ? s[0].toUpperCase() + s.slice(1) : '' }
 function formatDate(ts) { return new Date(ts).toLocaleDateString('en-SG', { weekday: 'short', day: 'numeric', month: 'short' }) }
 function formatTime(ts) { return new Date(ts).toLocaleTimeString('en-SG', { hour: '2-digit', minute: '2-digit' }) }
 function statusLabel(s) { return { todo: 'To do', in_progress: 'In progress', done: 'Done' }[s] ?? s }
+function dotClass(s) { return { todo: 'bg-gray-300', in_progress: 'bg-orange-400', done: 'bg-green-500' }[s] ?? 'bg-gray-300' }
 
 function trapEsc(e) { if (e.key === 'Escape') emit('close') }
 onMounted(() => document.addEventListener('keydown', trapEsc))
