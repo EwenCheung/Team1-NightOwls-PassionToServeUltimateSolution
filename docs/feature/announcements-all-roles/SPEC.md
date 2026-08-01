@@ -1,5 +1,34 @@
 # Announcements Across All Roles — Spec
 
+## Correction: the "audience case mismatch" was not a live bug
+
+An earlier commit in this feature
+(`fix(announcements): operator announcements never reached beneficiaries`)
+claimed operator-created announcements were invisible to beneficiaries,
+because the form's audience options are capitalised ('All' /
+'Participants' / 'Following') while every reader query matched lowercase.
+
+**That claim was wrong.** `AnnouncementForm.vue` has called
+`audience.value.toLowerCase()` on submit since the initial commit, so the
+values reaching the database were already lowercase and did match. The
+mistake came from grepping only the backend for normalisation and
+concluding none existed anywhere, without checking the client that sends
+the value.
+
+Nothing was broken and nothing needed repairing. Recorded here so nobody
+reads that commit message later and goes looking for a bug that never
+existed.
+
+The related changes still stand on their own merits:
+- `normaliseAudience()` is defence-in-depth, not a repair — it keeps the
+  vocabulary correct if another client, an older build, or a manual API
+  call sends a differently-cased or legacy value.
+- The migration's UPDATE was needed regardless, to move existing rows onto
+  the new five-value vocabulary that supports volunteers.
+- The SQL-injection allowlists in `editAnnouncement` and
+  `editCalendarEvent` were genuine and unrelated to this.
+
+
 Stage 1 (foundation) is specified in full. Stages 2 and 3 are sketched;
 they get their own detail once stage 1 lands.
 

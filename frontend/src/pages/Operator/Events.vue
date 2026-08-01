@@ -47,16 +47,31 @@
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-10 mb-3">
                 <ClubSelectEvent @update:selected="store.setEvent($event)" />
                 <div class="flex flex-col sm:flex-row gap-2 sm:gap-3 w-full sm:w-auto">
-                  <button v-if="!store.selectedEvent?.is_published"
-                    @click="publishEvent"
-                    :disabled="publishing"
-                    class="px-4 py-2 rounded-lg flex items-center justify-center gap-2 transition
-                           bg-purple-600 text-white hover:bg-purple-700 disabled:opacity-60 disabled:cursor-not-allowed">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                    </svg>
-                    <span class="whitespace-nowrap">{{ publishing ? 'Publishing…' : 'Publish' }}</span>
-                  </button>
+                  <div v-if="!store.selectedEvent?.is_published" class="flex flex-col gap-1.5">
+                    <button
+                      @click="publishEvent"
+                      :disabled="publishing"
+                      class="px-4 py-2 rounded-lg flex items-center justify-center gap-2 transition
+                             bg-purple-600 text-white hover:bg-purple-700 disabled:opacity-60 disabled:cursor-not-allowed">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                      </svg>
+                      <span class="whitespace-nowrap">{{ publishing ? 'Publishing…' : 'Publish' }}</span>
+                    </button>
+                    <!-- Opt-in, defaulting to off. Publishing shouldn't
+                         silently message every beneficiary, and a
+                         republish after an edit rarely needs a second
+                         "new event" announcement. -->
+                    <label class="flex items-center gap-1.5 text-xs text-gray-600 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        v-model="announceOnPublish"
+                        :disabled="publishing"
+                        class="h-3.5 w-3.5 rounded border-gray-300"
+                      />
+                      Announce to beneficiaries
+                    </label>
+                  </div>
                   <button v-else
                     @click="unpublishEvent"
                     :disabled="publishing"
@@ -365,14 +380,26 @@
     }
   }
 
+  // Opt-in per publish, defaulting to off: publishing should never
+  // silently broadcast to every beneficiary, and republishing after an
+  // edit rarely warrants a second "new event" message.
+  const announceOnPublish = ref(false);
+
   async function publishEvent() {
     const eventId = store.selectedEvent?.event_id;
     if (!eventId || publishing.value) return;
     publishing.value = true;
     try {
-      await apiClient.patch(`/operator/events/${eventId}/publish`);
+      await apiClient.patch(`/operator/events/${eventId}/publish`, {
+        announce: announceOnPublish.value,
+      });
       store.setEvent({ ...store.selectedEvent, is_published: true });
-      showSuccess('Event published — beneficiaries can now sign up.');
+      showSuccess(
+        announceOnPublish.value
+          ? 'Event published and announced to beneficiaries.'
+          : 'Event published — beneficiaries can now sign up.'
+      );
+      announceOnPublish.value = false;
     } catch (e) {
       console.error('Error publishing event:', e);
       showError('Failed to publish event. Please try again.');
