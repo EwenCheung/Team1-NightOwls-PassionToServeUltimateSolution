@@ -1,14 +1,15 @@
 <template>
   <div id="volunteer-certificate">
     <div class="cert-border">
+      <div class="cert-header">
+        <img src="@/assets/passiontoserve.png" class="cert-logo-img" alt="Passion to Serve" />
+        <div class="cert-logo">Passion to Serve</div>
+        <div class="cert-tagline">Empowering Migrant Workers in Singapore</div>
+      </div>
+
+      <div class="cert-divider"></div>
+
       <div class="cert-inner">
-        <div class="cert-header">
-          <div class="cert-logo">Passion to Serve</div>
-          <div class="cert-tagline">Empowering Migrant Workers in Singapore</div>
-        </div>
-
-        <div class="cert-divider"></div>
-
         <div class="cert-title">Certificate of Voluntary Service</div>
 
         <div class="cert-body">
@@ -20,37 +21,17 @@
             of volunteer service to Passion to Serve.
           </p>
         </div>
+      </div>
 
-        <div class="cert-events" v-if="certificates.length > 0">
-          <p class="cert-events-heading">Volunteer Sessions</p>
-          <table class="cert-table">
-            <thead>
-              <tr>
-                <th>Event</th>
-                <th>Date</th>
-                <th>Hours</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="cert in certificates" :key="cert.certificate_id">
-                <td>{{ cert.title ?? 'Passion to Serve Event' }}</td>
-                <td>{{ formatDate(cert.start_ts ?? cert.issued_at) }}</td>
-                <td>{{ cert.hours }}h</td>
-              </tr>
-            </tbody>
-          </table>
+      <div class="cert-footer">
+        <div class="cert-sig-block">
+          <div class="cert-sig-line"></div>
+          <div class="cert-sig-label">Authorised Signatory</div>
+          <div class="cert-sig-org">Passion to Serve</div>
         </div>
-
-        <div class="cert-footer">
-          <div class="cert-sig-block">
-            <div class="cert-sig-line"></div>
-            <div class="cert-sig-label">Authorised Signatory</div>
-            <div class="cert-sig-org">Passion to Serve</div>
-          </div>
-          <div class="cert-date-block">
-            <div class="cert-issued-label">Date Issued</div>
-            <div class="cert-issued-date">{{ issueDate }}</div>
-          </div>
+        <div class="cert-date-block">
+          <div class="cert-issued-label">Date Issued</div>
+          <div class="cert-issued-date">{{ issueDate }}</div>
         </div>
       </div>
     </div>
@@ -58,30 +39,24 @@
 </template>
 
 <script setup>
-const props = defineProps({
+defineProps({
   volunteerName: { type: String, default: '' },
   totalHours: { type: Number, default: 0 },
-  certificates: { type: Array, default: () => [] },
 })
 
 const issueDate = new Date().toLocaleDateString('en-SG', {
   day: 'numeric', month: 'long', year: 'numeric',
 })
-
-function formatDate(ts) {
-  if (!ts) return '—'
-  return new Date(ts).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })
-}
 </script>
 
 <style scoped>
-/* Hidden on screen — only visible when printing */
+/* Hidden on screen — only visible when printing with print-active */
 #volunteer-certificate {
   display: none;
 }
 
 @media print {
-  #volunteer-certificate {
+  #volunteer-certificate.print-active {
     display: block;
     position: fixed;
     inset: 0;
@@ -89,6 +64,11 @@ function formatDate(ts) {
     background: white;
     padding: 40px;
     font-family: Georgia, 'Times New Roman', serif;
+  }
+
+  @page {
+    size: landscape;
+    margin: 0;
   }
 
   .cert-border {
@@ -104,11 +84,20 @@ function formatDate(ts) {
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
     text-align: center;
   }
 
   .cert-header {
-    margin-bottom: 12px;
+    text-align: center;
+    margin-bottom: 0;
+  }
+
+  .cert-logo-img {
+    width: 72px;
+    height: 72px;
+    object-fit: contain;
+    margin-bottom: 6px;
   }
 
   .cert-logo {
@@ -142,7 +131,7 @@ function formatDate(ts) {
   }
 
   .cert-body {
-    margin-bottom: 28px;
+    margin-bottom: 0;
   }
 
   .cert-intro {
@@ -175,48 +164,11 @@ function formatDate(ts) {
     font-size: 18px;
   }
 
-  .cert-events {
-    width: 100%;
-    margin-bottom: 28px;
-    text-align: left;
-  }
-
-  .cert-events-heading {
-    font-size: 13px;
-    font-weight: bold;
-    color: #6b7280;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    margin: 0 0 8px;
-  }
-
-  .cert-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 12px;
-    color: #374151;
-  }
-
-  .cert-table th {
-    text-align: left;
-    padding: 6px 8px;
-    border-bottom: 1px solid #e5e7eb;
-    color: #6b7280;
-    font-weight: normal;
-    font-style: italic;
-  }
-
-  .cert-table td {
-    padding: 6px 8px;
-    border-bottom: 1px solid #f3f4f6;
-  }
-
   .cert-footer {
     width: 100%;
     display: flex;
     justify-content: space-between;
     align-items: flex-end;
-    margin-top: auto;
     padding-top: 24px;
   }
 

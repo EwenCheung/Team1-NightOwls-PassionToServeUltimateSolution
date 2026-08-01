@@ -43,6 +43,23 @@
               </svg>
               Download Certificate
             </button>
+
+            <!-- Download service record button -->
+            <button
+              @click="printServiceRecord"
+              :disabled="!summary.total_hours || summary.total_hours <= 0"
+              class="mt-2 w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors border"
+              :class="summary.total_hours > 0
+                ? 'border-purple-300 text-purple-700 hover:bg-purple-50'
+                : 'border-gray-200 text-gray-400 cursor-not-allowed'"
+            >
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              Download Service Record
+            </button>
+
             <p v-if="!summary.total_hours || summary.total_hours <= 0" class="text-xs text-gray-400 text-center mt-1">
               Complete a shift to unlock your certificate.
             </p>
@@ -103,8 +120,12 @@
       </template>
     </main>
 
-    <!-- Hidden printable certificate -->
+    <!-- Hidden printable components (made visible per print mode) -->
     <VolunteerCertificate
+      :volunteerName="volunteerName"
+      :totalHours="Number(summary.total_hours ?? 0)"
+    />
+    <VolunteerServiceRecord
       :volunteerName="volunteerName"
       :totalHours="Number(summary.total_hours ?? 0)"
       :certificates="certificates"
@@ -116,6 +137,7 @@
 import { ref, onMounted } from 'vue'
 import Header from '@/components/Header/Header.vue'
 import VolunteerCertificate from '@/components/Volunteer/VolunteerCertificate.vue'
+import VolunteerServiceRecord from '@/components/Volunteer/VolunteerServiceRecord.vue'
 import { apiClient } from '@/utils/api'
 
 const certificates = ref([])
@@ -141,7 +163,19 @@ function formatDate(ts) {
   return new Date(ts).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
-function printCertificate() {
+function printWithElement(elementId) {
+  const el = document.getElementById(elementId)
+  if (!el) return
+  el.classList.add('print-active')
+  window.onafterprint = () => el.classList.remove('print-active')
   window.print()
+}
+
+function printCertificate() {
+  printWithElement('volunteer-certificate')
+}
+
+function printServiceRecord() {
+  printWithElement('volunteer-service-record')
 }
 </script>
