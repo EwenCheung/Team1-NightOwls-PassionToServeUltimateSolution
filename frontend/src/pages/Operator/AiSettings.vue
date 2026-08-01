@@ -88,25 +88,29 @@
             </div>
           </section>
 
+          <!-- Deliberately one toggle rather than a "Simple / Standard" pair.
+               Two named levels implied one was sub-standard and described the
+               READERS; this describes what the AI writes, which is the thing
+               actually being controlled. -->
           <section class="ps-card p-5">
-            <p class="ps-eyebrow !text-ink">Reading level for beneficiaries</p>
+            <p class="ps-eyebrow !text-ink">Plain language</p>
             <p class="text-xs text-ink-soft mt-1.5 mb-3">
-              Applies to what beneficiaries read — event descriptions, announcements and sign-up questions.
-              Your own task boards are never simplified.
+              Many people read this platform in their second or third language.
             </p>
-            <div class="flex flex-wrap gap-2">
-              <button
-                v-for="l in READING_LEVELS"
-                :key="l.value"
-                type="button"
-                @click="form.beneficiary_reading_level = l.value"
-                :aria-pressed="form.beneficiary_reading_level === l.value"
-                :class="[
-                  'rounded-full border-2 px-4 py-2 text-xs font-bold uppercase tracking-[0.08em] transition',
-                  form.beneficiary_reading_level === l.value ? 'border-line bg-lime text-ink' : 'border-line/20 text-ink-soft hover:border-line',
-                ]"
-              >{{ l.label }}</button>
-            </div>
+            <label class="flex cursor-pointer items-start gap-3">
+              <input
+                type="checkbox"
+                v-model="plainLanguage"
+                class="mt-0.5 h-5 w-5 flex-shrink-0 cursor-pointer rounded-md border-2 border-line accent-brand"
+              />
+              <span class="text-sm text-ink">
+                Use short sentences and common words, and avoid idioms
+                <span class="mt-0.5 block text-xs text-ink-soft">
+                  Applies to what beneficiaries read — event descriptions, announcements and sign-up
+                  questions. Your own task boards are never changed.
+                </span>
+              </span>
+            </label>
           </section>
 
           <div class="flex flex-wrap items-center gap-3">
@@ -220,10 +224,6 @@ const TONES = [
   { value: 'neutral', label: 'Neutral' },
   { value: 'formal', label: 'Formal' },
 ]
-const READING_LEVELS = [
-  { value: 'simple', label: 'Simple English' },
-  { value: 'standard', label: 'Standard English' },
-]
 
 const loading = ref(true)
 const loadError = ref('')
@@ -242,6 +242,14 @@ let saved = { ...form }
 const dirty = computed(() =>
   Object.keys(form).some((k) => (form[k] ?? '') !== (saved[k] ?? ''))
 )
+// The database keeps a 'simple' | 'standard' enum — a checkbox is only the
+// presentation. Kept as an enum server-side so a third level (or a per-audience
+// setting) wouldn't need a migration.
+const plainLanguage = computed({
+  get: () => form.beneficiary_reading_level === 'simple',
+  set: (on) => { form.beneficiary_reading_level = on ? 'simple' : 'standard' },
+})
+
 const orgNearLimit = computed(() => (form.org_context || '').length > MAX_ORG * 0.9)
 const rulesNearLimit = computed(() => (form.house_rules || '').length > MAX_RULES * 0.9)
 

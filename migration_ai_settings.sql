@@ -71,9 +71,9 @@ VALUES (
     'Passion to Serve is a nonprofit in Singapore that runs events for migrant workers. '
     || 'We run three kinds of programme: distribution of pre-loved items, wellness sessions '
     || '(yoga, zumba, meditation), and skill-enhancement courses (computer literacy, language '
-    || 'literacy, financial literacy). Our beneficiaries are migrant workers, many of whom read '
-    || 'limited English. Our volunteers join for a certificate, a school requirement, or personal '
-    || 'interest.',
+    || 'literacy, financial literacy). Our beneficiaries are migrant workers, many of whom are '
+    || 'reading in their second or third language. Our volunteers join for a certificate, a school '
+    || 'requirement, or personal interest.',
     NULL,
     'warm',
     'simple'

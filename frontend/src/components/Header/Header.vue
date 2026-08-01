@@ -309,7 +309,6 @@ const navItems = computed(() => {
       { name: 'My Events',    href: '/operatorevents' },
       { name: 'Event Calendar', href: '/operatorcalendar' },
       { name: 'Announcement', href: '/operatorannouncement' },
-      { name: 'AI Settings',  href: '/operatoraisettings' },
     ];
   }
   if (role.value === 'volunteer') {
@@ -347,9 +346,16 @@ const profileHref = computed(() => {
   ];
 
   if (role.value === 'operator') {
-    return base.map(item =>
+    const mapped = base.map(item =>
       item.id === 'profile' ? { ...item, href: '/operatordashboard' } : item
     );
+    // Configuration rather than day-to-day work, so it lives in the account
+    // menu instead of taking a slot in the main nav beside Events and
+    // Announcements. Inserted before Log Out, which stays last.
+    mapped.splice(mapped.findIndex(i => i.id === 'logout'), 0, {
+      id: 'aisettings', text: 'AI Settings', href: '/operatoraisettings',
+    });
+    return mapped;
   }
   if (role.value === 'volunteer') {
     return base.map(item =>

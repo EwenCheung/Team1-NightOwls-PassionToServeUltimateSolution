@@ -76,13 +76,13 @@ export const DEFAULT_SETTINGS = {
     "Passion to Serve is a nonprofit in Singapore that runs events for migrant workers. " +
     "We run three kinds of programme: distribution of pre-loved items, wellness sessions " +
     "(yoga, zumba, meditation), and skill-enhancement courses (computer literacy, language " +
-    "literacy, financial literacy). Our beneficiaries are migrant workers, many of whom read " +
+    "literacy, financial literacy). Our beneficiaries are migrant workers, many of whom are " +
     // Deliberately says nothing about how to write. Voice belongs to the Tone
     // and reading-level controls — an earlier version of this ended with "we
     // are warm and practical", which quietly overrode an operator who chose
     // the formal tone and made that control look broken.
-    "limited English. Our volunteers join for a certificate, a school requirement, or personal " +
-    "interest.",
+    "reading in their second or third language. Our volunteers join for a certificate, a school " +
+    "requirement, or personal interest.",
   house_rules: null,
   tone: "warm",
   beneficiary_reading_level: "simple",
@@ -106,9 +106,14 @@ const TONE_INSTRUCTION = {
 };
 
 const READING_LEVEL_INSTRUCTION = {
+  // Phrased as a fact about the reading situation, not a deficit in the
+  // reader — matches how helpers/aiNotes.js already words this. It is also
+  // simply more accurate: most beneficiaries are multilingual, English just
+  // isn't their first language. This text is visible to operators in the
+  // settings screen's prompt disclosure, so the wording is user-facing.
   simple:
-    "Many readers are not fluent English speakers. Use simple, common words and short sentences. " +
-    "Avoid idioms, figures of speech and jargon.",
+    "Many readers are reading in their second or third language. Use simple, common words and " +
+    "short sentences. Avoid idioms, figures of speech and jargon.",
   standard: "",
 };
 
