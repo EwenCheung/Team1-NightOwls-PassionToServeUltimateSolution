@@ -224,7 +224,7 @@
   ]
   const activeTab = ref('beneficiaries')
 
-  const { loading: loadingUser, error: authError, role, loadOnce } = useAuth();
+  const { loading: loadingUser, error: authError, role, loadOnce, refresh } = useAuth();
   const { showSuccess, showError } = useToast();
   const route = useRoute();
 
@@ -271,9 +271,25 @@
     return { ...store.selectedEvent, present: presentCount };
   });
 
-  onMounted(async () => {
+  // Right after login the session cookie can lose a narrow race against
+  // this call (browser hasn't committed Set-Cookie yet) — shows up as a
+  // transient 401, not a real logged-out state. Same race documented in
+  // Home.vue's loadOnceWithRetry; refresh() (not loadOnce()) is used for
+  // the retry since loadOnce() shares one in-flight promise across every
+  // caller, including the router guard's own call moments earlier.
+  async function loadOnceWithRetry() {
     try {
       await loadOnce();
+    } catch (e) {
+      if (e?.code !== 401) throw e;
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await refresh();
+    }
+  }
+
+  onMounted(async () => {
+    try {
+      await loadOnceWithRetry();
       await store.loadAllEvents();
       const eventIdFromRoute = route.params.eventId;
       if (eventIdFromRoute) {

@@ -40,7 +40,19 @@ export const useEventStore = defineStore('event', () => {
 
   async function loadAllEvents() {
     try {
-      const res = await apiClient.get('/operator/events/byOperator?page=1&numPerPage=1000');
+      let res;
+      try {
+        res = await apiClient.get('/operator/events/byOperator?page=1&numPerPage=1000');
+      } catch (e) {
+        // Right after login the session cookie can lose a narrow race
+        // against this call (browser hasn't committed Set-Cookie yet) —
+        // shows up as a transient 401, not actually having zero events.
+        // Same race as router/index.js's beforeEach guard; one retry
+        // absorbs it instead of leaving "no events" stuck until reload.
+        if (e?.code !== 401) throw e;
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        res = await apiClient.get('/operator/events/byOperator?page=1&numPerPage=1000');
+      }
       const events = Array.isArray(res.data) ? res.data : (res.data ?? []);
       allEvents.value = events.map(normalizeEvent);
 
