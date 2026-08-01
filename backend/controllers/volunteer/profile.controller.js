@@ -33,7 +33,7 @@ export const suggestSkills = async (req, res) => {
   const background = req.body?.background?.trim();
   if (!background) return res.status(400).json({ error: "background is required" });
 
-  const prompt = `A volunteer for a nonprofit that runs events for migrant workers in Singapore described themselves:
+  const prompt = `A volunteer for a nonprofit that runs events with and for its community in Singapore described themselves:
 
 "${background}"
 

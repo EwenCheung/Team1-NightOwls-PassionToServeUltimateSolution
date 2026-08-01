@@ -140,7 +140,7 @@
             <span v-else-if="reach" class="text-ink-soft">
                 This will reach <strong class="text-ink">{{ reach.total }}</strong>
                 {{ reach.total === 1 ? 'person' : 'people' }}<template v-if="reach.beneficiaries && reach.volunteers">
-                ({{ reach.beneficiaries }} beneficiaries, {{ reach.volunteers }} volunteers)</template>.
+                ({{ reach.beneficiaries }} members, {{ reach.volunteers }} volunteers)</template>.
             </span>
         </div>
 
@@ -350,7 +350,9 @@ const audienceListRef = ref(null);
 // it could only ever have reached the same people as all_beneficiaries.
 // Volunteer audiences are new — volunteers previously had no announcements.
 const audienceOptions = [
-    { value: 'all_beneficiaries', label: 'All beneficiaries' },
+    // The value stays 'all_beneficiaries' — it's the backend's audience
+    // vocabulary. Only the label a person reads changes.
+    { value: 'all_beneficiaries', label: 'All members' },
     { value: 'event_participants', label: 'Registered for this event' },
     { value: 'all_volunteers',    label: 'All volunteers' },
     { value: 'event_volunteers',  label: 'Volunteers on this event' },

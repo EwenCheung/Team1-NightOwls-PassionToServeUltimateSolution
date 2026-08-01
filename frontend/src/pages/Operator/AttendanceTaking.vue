@@ -194,7 +194,7 @@ async function onScanSuccess(decodedText) {
 
   const beneficiary = findBeneficiaryById(beneficiaryID);
   if (!beneficiary) {
-    showToast(`Beneficiary ${beneficiaryID} is not registered for this event`, 'error', TOAST_ERROR_DURATION);
+    showToast(`Member ${beneficiaryID} is not registered for this event`, 'error', TOAST_ERROR_DURATION);
     return;
   }
   if (scannedSet.value.has(beneficiaryID)) { showToast('Already scanned', 'info'); return; }
@@ -216,7 +216,7 @@ async function onScanSuccess(decodedText) {
 async function deleteRecord(beneficiaryId) {
   if (!store.selectedEvent?.event_id) { showToast('Please select an event first', 'error'); return; }
   const beneficiary = findBeneficiaryById(beneficiaryId);
-  if (!beneficiary) { showToast('Beneficiary not found', 'error'); return; }
+  if (!beneficiary) { showToast('Member not found', 'error'); return; }
   try {
     await attendanceApi.markAbsent(beneficiary.id, store.selectedEvent.event_id);
     scannedSet.value.delete(beneficiaryId);

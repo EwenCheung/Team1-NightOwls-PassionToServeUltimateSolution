@@ -48,7 +48,7 @@ export const getMatchedOpportunities = async (req, res) => {
       )
       .join("\n\n");
 
-    const prompt = `You are matching a volunteer to events run by a nonprofit for migrant workers in Singapore.
+    const prompt = `You are matching a volunteer to events run by a nonprofit with and for its community in Singapore.
 
 Volunteer profile:
 - Skills: ${volunteer.skills?.join(", ") || "none listed"}

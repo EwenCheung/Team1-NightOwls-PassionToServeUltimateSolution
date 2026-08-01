@@ -17,12 +17,12 @@ export const rewriteDescription = async (req, res) => {
     return res.status(503).json({ error: "AI rewrite isn't configured (no OPENAI_API_KEY)" });
   }
 
-  const prompt = `You are helping a nonprofit event organiser (Passion to Serve, running events for migrant workers in Singapore) rewrite a rough in-app announcement into a clear, warm, inviting one.
+  const prompt = `You are helping a nonprofit event organiser (Passion to Serve, running events with and for its community in Singapore) rewrite a rough in-app announcement into a clear, warm, inviting one.
 ${title ? `\nCurrent title: "${title}"` : ""}${eventTitle ? `\nRelated event: "${eventTitle}"` : ""}
 Rough announcement written by the organiser:
 "${body}"
 
-Many readers are migrant worker beneficiaries in Singapore — some are not fluent English speakers, so write in simple, warm language. Avoid idioms and jargon. Keep every concrete fact from the original (dates, times, what changed, what to do) — don't invent new facts.
+Many readers are community members in Singapore and not all are fluent in English, so write in simple, warm language. Avoid idioms and jargon. Keep every concrete fact from the original (dates, times, what changed, what to do) — don't invent new facts.
 
 Write it as 1-3 short sentences or short paragraphs, whichever suits the length and content of the original. Plain text only, no markdown, no bullets, no quotes around the output, no labels.`;
 
@@ -57,7 +57,7 @@ export const autofillDetails = async (req, res) => {
     ? VALID_AUDIENCES
     : VALID_AUDIENCES.filter((a) => !EVENT_SCOPED_AUDIENCES.includes(a));
 
-  const prompt = `A nonprofit event organiser (Passion to Serve, running events for migrant workers in Singapore) wrote this in-app announcement:
+  const prompt = `A nonprofit event organiser (Passion to Serve, running events with and for its community in Singapore) wrote this in-app announcement:
 
 "${body}"
 
@@ -68,7 +68,7 @@ Based on it, suggest values for the announcement's other fields. Respond with ON
   "type": "<one of: update, cancelled, rescheduled, new_event — or null if genuinely unclear>"
 }
 
-Audience meanings: all_beneficiaries = every beneficiary; all_volunteers = every volunteer; everyone = both.${eventSelected ? " event_participants = beneficiaries registered for the attached event; event_volunteers = volunteers assigned to the attached event." : ""}
+Audience meanings: all_beneficiaries = every community member; all_volunteers = every volunteer; everyone = both.${eventSelected ? " event_participants = community members registered for the attached event; event_volunteers = volunteers assigned to the attached event." : ""}
 Type meanings: update = a general update; cancelled = the event/activity is being called off; rescheduled = date/time changed; new_event = announcing a newly published event.
 Only suggest a type if the wording clearly implies it — an ordinary update should map to "update", not be left null just because it's not exciting.`;
 

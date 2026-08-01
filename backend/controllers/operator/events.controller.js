@@ -200,12 +200,12 @@ export const rewriteDescription = async (req, res) => {
     return res.status(503).json({ error: "AI rewrite isn't configured (no OPENAI_API_KEY)" });
   }
 
-  const prompt = `You are helping a nonprofit event organiser (Passion to Serve, running events for migrant workers in Singapore) turn a rough event description into a genuinely exciting one that makes people want to join.
+  const prompt = `You are helping a nonprofit event organiser (Passion to Serve, running events with and for its community in Singapore) turn a rough event description into a genuinely exciting one that makes people want to join.
 ${title ? `\nEvent title: "${title}"` : ""}${category ? `\nCategory: ${category}` : ""}
 Rough description written by the organiser:
 "${description}"
 
-Many readers are migrant worker beneficiaries in Singapore — some are not fluent English speakers, so write in simple, warm, welcoming language. Avoid idioms and jargon. Where it's true and relevant, reassure that no experience is needed and mention if it's free — don't invent this if the rough description doesn't support it. Keep every concrete fact from the original (day, time, what it is, who it's for) — don't invent new facts.
+Many readers are community members in Singapore and not all are fluent in English, so write in simple, warm, welcoming language. Avoid idioms and jargon. Where it's true and relevant, reassure that no experience is needed and mention if it's free — don't invent this if the rough description doesn't support it. Keep every concrete fact from the original (day, time, what it is, who it's for) — don't invent new facts.
 
 Sound genuinely excited, not corporate — like a friend enthusiastically inviting someone, not a brochure. Use energetic, encouraging language and exclamation marks where they feel natural. Make the reader feel welcomed and eager to come.
 
@@ -244,7 +244,7 @@ export const autofillDetails = async (req, res) => {
     return res.status(503).json({ error: "AI autofill isn't configured (no OPENAI_API_KEY)" });
   }
 
-  const prompt = `A nonprofit event organiser (Passion to Serve, running events for migrant workers in Singapore) wrote this event description:
+  const prompt = `A nonprofit event organiser (Passion to Serve, running events with and for its community in Singapore) wrote this event description:
 
 "${description}"
 
@@ -255,7 +255,7 @@ Based on it, suggest values for the event's other fields. Respond with ONLY raw 
   "category": "<one of: distribution, wellness, skill_enhancement — or null if genuinely unclear>",
   "interest_tags": [<0 or more of: computer_literacy, language_literacy, financial_literacy, sports_fitness, health_wellness, social_activities, arts_creativity>],
   "skills_needed": [<0-4 short skill labels a VOLUNTEER helping run this specific event would need, e.g. "Teaching", "Translation", "First Aid", "Event Setup", "Patience with Beginners" — grounded in what this event actually involves, not generic filler>],
-  "languages_needed": [<0 or more specific languages, ONLY if the description clearly implies volunteers need to speak a particular language to help beneficiaries — leave empty if there's no such signal, don't guess>]
+  "languages_needed": [<0 or more specific languages, ONLY if the description clearly implies volunteers need to speak a particular language to help community members — leave empty if there's no such signal, don't guess>]
 }
 
 Category meanings: distribution = giving away pre-loved items; wellness = yoga/zumba/meditation/fitness sessions; skill_enhancement = teaching computer/language/financial literacy.
@@ -304,7 +304,7 @@ export const suggestFormQuestions = async (req, res) => {
     return res.status(503).json({ error: "AI suggestions aren't configured (no OPENAI_API_KEY)" });
   }
 
-  const prompt = `A nonprofit event organiser (Passion to Serve, running events for migrant workers in Singapore) is building the sign-up form for this event:
+  const prompt = `A nonprofit event organiser (Passion to Serve, running events with and for its community in Singapore) is building the sign-up form for this event:
 ${title ? `\nTitle: "${title}"` : ""}${category ? `\nCategory: ${category}` : ""}${description ? `\nDescription: "${description}"` : ""}
 
 The sign-up form already automatically collects Name, Email, and Telegram — don't suggest questions that ask for those again.

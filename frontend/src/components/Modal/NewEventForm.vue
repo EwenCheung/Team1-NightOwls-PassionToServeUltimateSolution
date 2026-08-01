@@ -147,7 +147,7 @@
                     </div>
 
                     <div class="border border-line/30 rounded-lg p-4 w-full max-w-md mx-auto group hover:border-brand focus-within:border-brand focus-within:outline-none focus-within:ring-1 focus-within:ring-brand transition-shadow duration-200">
-                        <label class="block font-semibold mb-1">Interest Tags <span class="text-xs font-normal text-ink-soft">(optional — sorts this event higher for beneficiaries with matching interests)</span></label>
+                        <label class="block font-semibold mb-1">Interest Tags <span class="text-xs font-normal text-ink-soft">(optional — sorts this event higher for members with matching interests)</span></label>
                         <div class="flex flex-wrap gap-2">
                             <button
                                 v-for="opt in INTEREST_TAG_OPTIONS"
@@ -245,7 +245,7 @@
                             class="h-2.5 w-2.5 rounded-full transition-colors duration-700 ease-in-out"
                             :class="previewIsPublished ? 'bg-lime-deep' : 'bg-sun'"
                         ></span>
-                        {{ previewIsPublished ? 'Published' : 'Recruiting — not visible to beneficiaries yet' }}
+                        {{ previewIsPublished ? 'Published' : 'Recruiting — not visible to members yet' }}
                     </span>
                     <div class="relative mb-4">
                         <div class="h-56 w-full bg-canvas-deep flex items-center justify-center text-ink-soft rounded-lg overflow-hidden">
@@ -769,7 +769,7 @@ console.log('errors object:', errors);
     res = await apiClient.post('/operator/events/create', payload, {
         headers: { 'Content-Type': 'multipart/form-data' }
     });
-    message = 'Event created — open for volunteer sign-ups now. Publish it from the event page once it\'s ready for beneficiaries.';
+    message = 'Event created — open for volunteer sign-ups now. Publish it from the event page once it\'s ready for members.';
     eventId = res.data?.event_id || res.event_id;
     } else {
     eventId = props.eventData?.event_id;
