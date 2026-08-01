@@ -191,10 +191,10 @@
             <p class="text-sm font-medium text-gray-500 uppercase tracking-wide mb-2">{{ t('courseDetail.keyTerms') }}</p>
             <dl class="space-y-2">
               <div v-for="(kt, i) in notesContent.keyTerms" :key="i" class="flex items-start gap-2">
-                <span class="flex-1 py-1">
+                <div class="flex-1 py-1">
                   <dt class="inline font-semibold text-gray-900">{{ kt.term }}:</dt>
                   <dd class="inline text-gray-600"> {{ kt.definition }}</dd>
-                </span>
+                </div>
                 <button
                   @click="addToMyNotes(`${kt.term}: ${kt.definition}`)"
                   class="shrink-0 -mr-1 w-10 h-10 grid place-items-center rounded-lg transition-colors"

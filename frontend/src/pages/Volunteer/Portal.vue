@@ -35,45 +35,52 @@
             class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
         </div>
 
+        <!-- Background + AI skill suggestions -->
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">About you (optional)</label>
+          <p class="text-xs text-gray-400 mb-2">e.g. "I'm a CS student at NUS" — AI can suggest skills from this</p>
+          <textarea
+            v-model="form.background"
+            rows="2"
+            placeholder="Tell us a bit about yourself…"
+            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+          ></textarea>
+          <button
+            type="button"
+            :disabled="!form.background.trim() || suggesting"
+            @click="suggestSkills"
+            class="mt-2 text-sm font-medium text-purple-600 hover:text-purple-700 disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            {{ suggesting ? 'Thinking…' : '✨ Suggest Skills' }}
+          </button>
+          <p v-if="suggestError" class="text-red-500 text-xs mt-1">{{ suggestError }}</p>
+
+          <div v-if="suggestedSkills.length" class="mt-3">
+            <p class="text-xs font-medium text-gray-500 mb-1">AI Suggested — click to add</p>
+            <div class="flex flex-wrap gap-2">
+              <button
+                v-for="skill in suggestedSkills"
+                :key="skill"
+                type="button"
+                @click="acceptSuggestion(skill)"
+                class="text-xs px-2 py-0.5 rounded-full border border-dashed border-purple-300 text-purple-600 hover:bg-purple-50"
+              >
+                + {{ skill }}
+              </button>
+            </div>
+          </div>
+        </div>
+
         <!-- Skills -->
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-1">Skills</label>
-          <p class="text-xs text-gray-400 mb-2">Add tags and press Enter or comma</p>
-          <div class="flex flex-wrap gap-2 mb-2">
-            <span v-for="(skill, i) in form.skills" :key="i"
-              class="inline-flex items-center gap-1 bg-purple-100 text-purple-700 text-xs px-2 py-0.5 rounded-full">
-              {{ skill }}
-              <button type="button" @click="form.skills.splice(i, 1)" class="hover:text-red-500">×</button>
-            </span>
-          </div>
-          <input
-            v-model="skillInput"
-            type="text"
-            placeholder="e.g. First Aid"
-            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
-            @keydown.enter.prevent="addTag('skills')"
-            @keydown.188.prevent="addTag('skills')"
-          />
+          <TagCombobox v-model="form.skills" :options="VOLUNTEER_SKILL_OPTIONS" placeholder="e.g. First Aid" chip-color="purple" />
         </div>
 
         <!-- Languages -->
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-1">Languages</label>
-          <div class="flex flex-wrap gap-2 mb-2">
-            <span v-for="(lang, i) in form.languages" :key="i"
-              class="inline-flex items-center gap-1 bg-blue-100 text-blue-700 text-xs px-2 py-0.5 rounded-full">
-              {{ lang }}
-              <button type="button" @click="form.languages.splice(i, 1)" class="hover:text-red-500">×</button>
-            </span>
-          </div>
-          <input
-            v-model="langInput"
-            type="text"
-            placeholder="e.g. English"
-            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
-            @keydown.enter.prevent="addTag('languages')"
-            @keydown.188.prevent="addTag('languages')"
-          />
+          <TagCombobox v-model="form.languages" :options="SPOKEN_LANGUAGE_OPTIONS" placeholder="e.g. English" chip-color="blue" />
         </div>
 
         <!-- Availability -->
@@ -105,8 +112,11 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import Header from '@/components/Header/Header.vue'
+import TagCombobox from '@/components/Form/TagCombobox.vue'
 import { apiClient, api } from '@/utils/api'
 import defaultAvatar from '@/assets/profile_picture.png'
+import { VOLUNTEER_SKILL_OPTIONS } from '@/constants/volunteerSkills'
+import { SPOKEN_LANGUAGE_OPTIONS } from '@/constants/spokenLanguages'
 
 const profile   = ref({})
 const loading   = ref(true)
@@ -116,8 +126,9 @@ const saveError = ref('')
 const saved     = ref(false)
 const fileRef   = ref(null)
 
-const skillInput = ref('')
-const langInput  = ref('')
+const suggesting      = ref(false)
+const suggestError    = ref('')
+const suggestedSkills = ref([])
 
 const form = ref({
   name: '',
@@ -125,6 +136,7 @@ const form = ref({
   skills: [],
   languages: [],
   availability: {},
+  background: '',
 })
 
 const availabilitySlots = [
@@ -160,6 +172,7 @@ onMounted(async () => {
     form.value.skills     = data?.skills     ?? []
     form.value.languages  = data?.languages  ?? []
     form.value.availability = data?.availability ?? {}
+    form.value.background   = data?.background   ?? ''
   } catch (e) {
     loadError.value = e.message || 'Failed to load profile.'
   } finally {
@@ -169,11 +182,22 @@ onMounted(async () => {
 
 function onFile(e) { fileRef.value = e.target.files[0] || null }
 
-function addTag(field) {
-  const input = field === 'skills' ? skillInput : langInput
-  const val = input.value.trim().replace(/,$/, '')
-  if (val && !form.value[field].includes(val)) form.value[field].push(val)
-  input.value = ''
+async function suggestSkills() {
+  suggestError.value = ''
+  suggesting.value = true
+  try {
+    const json = await apiClient.post('/volunteer/profile/suggest-skills', { background: form.value.background })
+    suggestedSkills.value = (json.skills || []).filter((s) => !form.value.skills.includes(s))
+  } catch {
+    suggestError.value = "Couldn't get suggestions, try again"
+  } finally {
+    suggesting.value = false
+  }
+}
+
+function acceptSuggestion(skill) {
+  if (!form.value.skills.includes(skill)) form.value.skills.push(skill)
+  suggestedSkills.value = suggestedSkills.value.filter((s) => s !== skill)
 }
 
 async function save() {
@@ -187,6 +211,7 @@ async function save() {
     if (form.value.skills.length)              body.append('skills',       JSON.stringify(form.value.skills))
     if (form.value.languages.length)           body.append('languages',    JSON.stringify(form.value.languages))
     body.append('availability', JSON.stringify(form.value.availability))
+    if (form.value.background)                 body.append('background',   form.value.background)
     if (fileRef.value)                         body.append('file',         fileRef.value)
 
     const res = await api('/volunteer/profile', { method: 'PATCH', body })

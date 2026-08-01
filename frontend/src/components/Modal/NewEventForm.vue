@@ -87,9 +87,36 @@
                     </div>
 
                     <div ref="descriptionField" class="border border-gray-400 rounded-lg p-4 w-full max-w-md mx-auto group hover:border-purple-400 focus-within:border-purple-400 focus-within:outline-none focus-within:ring-1 focus-within:ring-purple-400 transition-shadow duration-200">
-                        <label class="block font-semibold mb-1">Description <span class="text-red-400">*</span></label>
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <label class="block font-semibold">Description <span class="text-red-400">*</span></label>
+                            <div class="flex items-center gap-2 text-sm shrink-0">
+                                <button
+                                    type="button"
+                                    :disabled="!form.description.trim() || rewriting"
+                                    @click="rewriteDescription"
+                                    class="font-medium text-purple-600 hover:text-purple-700 disabled:opacity-40 disabled:cursor-not-allowed"
+                                >
+                                    {{ rewriting ? 'Rewriting…' : '✨ Rewrite with AI' }}
+                                </button>
+                                <button v-if="rewriteStash !== null" type="button" @click="undoRewrite" class="text-gray-500 hover:text-gray-700 underline">
+                                    Undo
+                                </button>
+                            </div>
+                        </div>
                         <textarea v-model="form.description" class="textarea w-full resize-y border border-gray-400 rounded px-2 py-1" ></textarea>
                         <p v-if="errors.description" class="text-red-500 text-sm mt-1">{{ errors.description }}</p>
+                        <p v-if="rewriteError" class="text-red-500 text-sm mt-1">{{ rewriteError }}</p>
+
+                        <button
+                            type="button"
+                            :disabled="!form.description.trim() || autofilling"
+                            @click="autofillDetails"
+                            class="mt-2 text-sm font-medium text-purple-600 hover:text-purple-700 disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                            {{ autofilling ? 'Filling in…' : '🪄 Fill in details with AI' }}
+                        </button>
+                        <p class="text-xs text-gray-400 mt-0.5">Only fills fields that are still empty — won't overwrite what you've already set.</p>
+                        <p v-if="autofillError" class="text-red-500 text-sm mt-1">{{ autofillError }}</p>
                       </div>
 
                     <div class="border border-gray-400 rounded-lg p-4 w-full max-w-md mx-auto group hover:border-purple-400 focus-within:border-purple-400 focus-within:outline-none focus-within:ring-1 focus-within:ring-purple-400 transition-shadow duration-200">
@@ -165,6 +192,15 @@
 
                     <div v-if="form.max_volunteers > 0" class="border border-gray-400 rounded-lg p-4 w-full max-w-md mx-auto space-y-3">
                         <p class="text-xs text-gray-500">Used by the AI role-match score to rank volunteers for this event. Leave blank to accept anyone.</p>
+                        <button
+                            type="button"
+                            :disabled="!form.description.trim() || autofilling"
+                            @click="autofillDetails"
+                            class="text-sm font-medium text-purple-600 hover:text-purple-700 disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                            {{ autofilling ? 'Suggesting…' : '✨ Suggest skills & languages with AI' }}
+                        </button>
+                        <p v-if="autofillError" class="text-red-500 text-sm">{{ autofillError }}</p>
                         <div>
                             <label class="block font-semibold mb-1 text-sm">Skills Needed</label>
                             <div class="flex flex-wrap gap-2 mb-2">
@@ -382,6 +418,57 @@ const CATEGORY_OPTIONS = [
 const categoryOpen = ref(false)
 const categoryDropdownRoot = ref(null)
 const categoryLabel = computed(() => CATEGORY_OPTIONS.find(o => o.value === form.category)?.label ?? 'Not specified')
+
+const rewriting = ref(false)
+const rewriteError = ref('')
+const rewriteStash = ref(null)
+
+const autofilling = ref(false)
+const autofillError = ref('')
+
+async function rewriteDescription() {
+    rewriteError.value = ''
+    rewriting.value = true
+    try {
+        const json = await apiClient.post('/operator/events/rewrite-description', {
+            title: form.event_name,
+            description: form.description,
+            category: form.category,
+        })
+        rewriteStash.value = form.description
+        form.description = json.description
+    } catch {
+        rewriteError.value = "Couldn't rewrite, try again"
+    } finally {
+        rewriting.value = false
+    }
+}
+
+function undoRewrite() {
+    if (rewriteStash.value === null) return
+    form.description = rewriteStash.value
+    rewriteStash.value = null
+}
+
+async function autofillDetails() {
+    autofillError.value = ''
+    autofilling.value = true
+    try {
+        const json = await apiClient.post('/operator/events/autofill-details', {
+            description: form.description,
+        })
+        if (!form.event_name.trim() && json.title) form.event_name = json.title
+        if (!form.subheader.trim() && json.subheader) form.subheader = json.subheader
+        if (!form.category && json.category) form.category = json.category
+        if (form.interest_tags.length === 0 && json.interest_tags?.length) form.interest_tags = json.interest_tags
+        if (form.skills_needed.length === 0 && json.skills_needed?.length) form.skills_needed = json.skills_needed
+        if (form.languages_needed.length === 0 && json.languages_needed?.length) form.languages_needed = json.languages_needed
+    } catch {
+        autofillError.value = "Couldn't fill in details, try again"
+    } finally {
+        autofilling.value = false
+    }
+}
 function onCategoryClickOutside(e) {
     if (categoryOpen.value && categoryDropdownRoot.value && !categoryDropdownRoot.value.contains(e.target)) {
         categoryOpen.value = false
@@ -450,6 +537,8 @@ watch(
         languages_needed: newData.languages_needed || [],
         interest_tags: newData.interest_tags || [],
       });
+      rewriteStash.value = null
+      rewriteError.value = ''
     }
   },
   { immediate: true }
@@ -521,6 +610,9 @@ function clearForm() {
     form.interest_tags = []
     // Remove event_id if it exists (important when switching from edit to create mode)
     delete form.event_id
+    rewriteStash.value = null
+    rewriteError.value = ''
+    autofillError.value = ''
     Object.keys(errors).forEach((key) => (errors[key] = ''));
     const fileInput = document.querySelector('input[type="file"]')
     if (fileInput) {fileInput.value = ''}

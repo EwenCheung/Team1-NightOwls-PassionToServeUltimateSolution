@@ -6,3 +6,4 @@ export const router = Router();
 
 router.get("/",    profileController.getProfile);
 router.patch("/",  upload.single("file"), profileController.updateProfile);
+router.post("/suggest-skills", profileController.suggestSkills);

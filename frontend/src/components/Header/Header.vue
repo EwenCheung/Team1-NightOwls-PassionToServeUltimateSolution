@@ -244,7 +244,6 @@ const navItems = computed(() => {
       { name: 'Opportunities', href: '/volunteer/opportunities' },
       { name: 'My Shifts',     href: '/volunteer/shifts' },
       { name: 'Hours & Certs', href: '/volunteer/certificates' },
-      { name: 'My Profile',    href: '/volunteer/portal' },
     ];
   }
   return base;

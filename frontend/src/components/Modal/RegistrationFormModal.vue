@@ -52,6 +52,7 @@
                   <span v-if="question.required" class="text-red-500">*</span>
                 </label>
                 <textarea
+                  v-if="question.type === 'text' || !question.type"
                   v-model="formAnswers[question.name]"
                   :required="question.required"
                   :maxlength="question.maxLen || 500"
@@ -59,9 +60,33 @@
                   rows="3"
                   :placeholder="`Enter your answer ${question.maxLen ? '(max ' + question.maxLen + ' characters)' : ''}`"
                 ></textarea>
-                <p v-if="question.maxLen" class="text-xs text-gray-500 text-right">
+                <p v-if="question.type === 'text' && question.maxLen" class="text-xs text-gray-500 text-right">
                   {{ (formAnswers[question.name] || '').length }} / {{ question.maxLen }}
                 </p>
+
+                <select
+                  v-else-if="question.type === 'dropdown'"
+                  v-model="formAnswers[question.name]"
+                  :required="question.required"
+                  class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 bg-white"
+                >
+                  <option value="" disabled>Select an option</option>
+                  <option v-for="opt in question.options" :key="opt" :value="opt">{{ opt }}</option>
+                </select>
+
+                <div v-else-if="question.type === 'single_select'" class="space-y-2">
+                  <label v-for="opt in question.options" :key="opt" class="flex items-center gap-2 text-sm text-gray-700">
+                    <input type="radio" :name="question.name" :value="opt" v-model="formAnswers[question.name]" class="text-purple-600 focus:ring-purple-500" />
+                    {{ opt }}
+                  </label>
+                </div>
+
+                <div v-else-if="question.type === 'multi_select'" class="space-y-2">
+                  <label v-for="opt in question.options" :key="opt" class="flex items-center gap-2 text-sm text-gray-700">
+                    <input type="checkbox" :value="opt" v-model="formAnswers[question.name]" class="rounded text-purple-600 focus:ring-purple-500" />
+                    {{ opt }}
+                  </label>
+                </div>
               </div>
             </div>
 
@@ -135,8 +160,9 @@ const isFormValid = computed(() => {
 
   return formQuestions.value.every(q => {
     if (!q.required) return true
-    const answer = formAnswers.value[q.name] || ''
-    return answer.trim().length > 0
+    const answer = formAnswers.value[q.name]
+    if (q.type === 'multi_select') return Array.isArray(answer) && answer.length > 0
+    return !!answer && answer.trim().length > 0
   })
 })
 
@@ -168,7 +194,7 @@ async function loadForm() {
 
     // Initialize answers object
     formQuestions.value.forEach((q) => {
-      formAnswers.value[q.name] = ''
+      formAnswers.value[q.name] = q.type === 'multi_select' ? [] : ''
     })
   } catch (e) {
     console.error('Failed to load form:', e)

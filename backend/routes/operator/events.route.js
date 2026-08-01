@@ -5,6 +5,9 @@ import { upload } from "../../helpers/upload.js";
 export const router = Router();
 
 router.post("/create", upload.single("file"), eventsController.createEvent);
+router.post("/rewrite-description", eventsController.rewriteDescription);
+router.post("/autofill-details", eventsController.autofillDetails);
+router.post("/suggest-form-questions", eventsController.suggestFormQuestions);
 router.patch("/:id", upload.single("file"), eventsController.updateEvent);
 router.delete("/:id", eventsController.deleteEvent);
 router.get("/byOperator", eventsController.getEventByOperatorID);

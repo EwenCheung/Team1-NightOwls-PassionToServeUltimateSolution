@@ -49,6 +49,7 @@ CREATE TABLE public.volunteers (
     skills       TEXT[],
     languages    TEXT[],
     availability JSONB,
+    background   TEXT,  -- freeform "tell us about yourself", read by the AI skill-suggestion endpoint
     picture      TEXT,
     created_at   TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
     updated_at   TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
@@ -71,7 +72,9 @@ CREATE TABLE public.form_fields (
     label      TEXT    NOT NULL,
     required   BOOLEAN NOT NULL DEFAULT false,
     max_len    INTEGER NOT NULL DEFAULT 500,
-    sort_order INTEGER NOT NULL DEFAULT 0
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    type       TEXT    NOT NULL DEFAULT 'text',  -- 'text' | 'single_select' | 'dropdown' | 'multi_select'
+    options    TEXT[]                            -- 2+ entries required when type != 'text'
 );
 CREATE INDEX idx_form_fields_form_id ON public.form_fields (form_id);
 

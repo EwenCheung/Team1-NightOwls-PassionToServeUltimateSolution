@@ -1,4 +1,7 @@
+import OpenAI from "openai";
 import * as profileModel from "../../models/volunteer/profile.model.js";
+
+const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 export const getProfile = async (req, res) => {
   try {
@@ -23,5 +26,31 @@ export const updateProfile = async (req, res, next) => {
       return res.status(400).json({ error: err.message });
     if (err.status) return res.status(err.status).json({ error: err.message });
     next(err);
+  }
+};
+
+export const suggestSkills = async (req, res) => {
+  const background = req.body?.background?.trim();
+  if (!background) return res.status(400).json({ error: "background is required" });
+
+  const prompt = `A volunteer for a nonprofit that runs events for migrant workers in Singapore described themselves:
+
+"${background}"
+
+Suggest 3-6 skills relevant to volunteering that this person likely has, based on their background. Return a JSON array of short skill strings (no markdown, raw JSON only), e.g. ["Teaching", "First Aid"].`;
+
+  try {
+    const completion = await openai.chat.completions.create({
+      model: "gpt-4o-mini",
+      messages: [{ role: "user", content: prompt }],
+      temperature: 0.3,
+    });
+
+    const skills = JSON.parse(completion.choices[0].message.content);
+    if (!Array.isArray(skills)) throw new Error("not an array");
+    return res.status(200).json({ skills });
+  } catch (e) {
+    console.error("Skill suggestion error:", e);
+    return res.status(502).json({ error: "Failed to generate skill suggestions" });
   }
 };

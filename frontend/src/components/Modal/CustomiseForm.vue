@@ -5,9 +5,18 @@
 
             <!-- Form -->
             <div class="md:col-span-8 space-y-4 overflow-y-auto pr-0 max-h-[80vh] md:pr-2 hide-scrollbar p-2">
-                <div class="flex items-center justify-between">
+                <div class="flex items-center justify-between gap-2">
                     <h1 class="text-2xl font-bold text-purple-700">Custom Questions for {{ props.eventData?.title || '...' }}</h1>
+                    <button
+                        type="button"
+                        :disabled="suggesting"
+                        @click="suggestQuestions"
+                        class="shrink-0 text-sm font-medium text-purple-600 hover:text-purple-700 disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                        {{ suggesting ? 'Suggesting…' : '✨ Suggest Questions with AI' }}
+                    </button>
                 </div>
+                <p v-if="suggestError" class="text-red-500 text-sm">{{ suggestError }}</p>
                 <form @submit.prevent="submitForm">
                 <draggable v-model="questions" handle=".drag-handle" item-key="id" class="space-y-4">
                     <template #item="{ element: q, index }">
@@ -22,6 +31,15 @@
                                             </p>
                                         </div>
                                         <div class="flex flex-col align-items-start">
+                                            <div class="text-gray-500 text-sm mb-1">Answer Type</div>
+                                            <select v-model="q.type" @change="onTypeChange(q)" class="border rounded px-2 py-1 text-sm hover:border-purple-400 focus:border-purple-400 focus:outline-none transition-shadow duration-200 bg-white">
+                                                <option value="text">Short Answer</option>
+                                                <option value="single_select">Single Select</option>
+                                                <option value="dropdown">Dropdown</option>
+                                                <option value="multi_select">Multiple Select</option>
+                                            </select>
+                                        </div>
+                                        <div v-if="q.type === 'text'" class="flex flex-col align-items-start">
                                             <div class="text-gray-500 text-sm mb-1">Max response length</div>
                                             <input v-model="q.maxLen" type="number" class="border rounded px-2 py-1 text-sm hover:border-purple-400 focus:border-purple-400 focus:outline-none transition-shadow duration-200">
                                                 <p v-if="errors[q.id]?.maxLen" class="text-red-500 text-sm mt-1">
@@ -30,7 +48,20 @@
                                         </div>
                                     </div>
 
-                                    <input type="text" disabled class="mt-2 w-full border-b px-2 py-1 bg-gray-50 text-gray-400 placeholder:text-xs" placeholder="Answer text"></input>
+                                    <input v-if="q.type === 'text'" type="text" disabled class="mt-2 w-full border-b px-2 py-1 bg-gray-50 text-gray-400 placeholder:text-xs" placeholder="Answer text"></input>
+
+                                    <div v-else class="mt-2 space-y-2">
+                                        <div class="flex items-center gap-2" v-for="(opt, oi) in q.options" :key="oi">
+                                            <span class="text-gray-400 shrink-0">
+                                                <svg v-if="q.type === 'multi_select'" class="w-4 h-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="14" height="14" rx="2"/></svg>
+                                                <svg v-else class="w-4 h-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="7"/></svg>
+                                            </span>
+                                            <input v-model="q.options[oi]" placeholder="Option text" class="flex-1 border-b bg-gray-50 px-2 py-1 text-sm focus:outline-none hover:border-purple-400 focus:border-purple-400 duration-200" />
+                                            <button type="button" @click="removeOption(q, oi)" class="text-gray-400 hover:text-red-500 text-sm">×</button>
+                                        </div>
+                                        <button type="button" @click="addOption(q)" class="text-purple-600 hover:text-purple-700 text-sm font-medium">+ Add Option</button>
+                                        <p v-if="errors[q.id]?.options" class="text-red-500 text-sm">{{ errors[q.id].options }}</p>
+                                    </div>
 
                                     <div class="flex items-center gap-4 mt-2 justify-between w-full">
                                         <div></div>
@@ -98,12 +129,15 @@ import { useToast } from '@/composables/useToast';
 const emit = defineEmits(["close", "submit", "saved"])
 const { showSuccess, showError } = useToast();
 const autoCollected = ["Name","Email","Telegram"]
+const SELECT_TYPES = ['single_select', 'dropdown', 'multi_select']
 const questions = ref([
-    { id: 1, label: "", required: false, maxLen: 100 },
+    { id: 1, label: "", required: false, maxLen: 100, type: "text", options: [] },
 ])
 
 const errors = reactive({})
 const saving = ref(false)
+const suggesting = ref(false)
+const suggestError = ref('')
 
 const props = defineProps({
     closeOnEsc: { type: Boolean, default: true },
@@ -114,10 +148,10 @@ function addQuestion() {
     questions.value.push({
         id: Date.now(),
         label: "",
-        type: "paragraph",
+        type: "text",
         required: false,
         maxLen: 100,
-        options: ["Option 1"],
+        options: [],
     })
 }
 
@@ -125,16 +159,60 @@ function addQuestionAt(index) {
     questions.value.splice(index + 1, 0, {
         id: Date.now(),
         label: "",
-        type: "paragraph",
+        type: "text",
         required: false,
         maxLen: 100,
-        options: ["Option 1"],
+        options: [],
     })
 }
 
 function removeQuestion(index) {
     questions.value.splice(index, 1)
     delete errors[questions.value[index].id]
+}
+
+function onTypeChange(q) {
+    if (SELECT_TYPES.includes(q.type) && (!q.options || q.options.length === 0)) {
+        q.options = ['', '']
+    }
+}
+
+function addOption(q) {
+    if (!q.options) q.options = []
+    q.options.push('')
+}
+
+function removeOption(q, index) {
+    q.options.splice(index, 1)
+}
+
+async function suggestQuestions() {
+    suggestError.value = ''
+    suggesting.value = true
+    try {
+        const json = await apiClient.post('/operator/events/suggest-form-questions', {
+            title: props.eventData?.title,
+            description: props.eventData?.description,
+            category: props.eventData?.category,
+        })
+        // Clear out any still-blank placeholder rows before appending suggestions,
+        // so accepting AI suggestions doesn't leave an empty row dangling.
+        questions.value = questions.value.filter((q) => q.label.trim())
+        for (const q of json.questions || []) {
+            questions.value.push({
+                id: Date.now() + Math.random(),
+                label: q.label,
+                required: q.required,
+                maxLen: q.maxLen,
+                type: q.type || 'text',
+                options: q.options || [],
+            })
+        }
+    } catch {
+        suggestError.value = "Couldn't suggest questions, try again"
+    } finally {
+        suggesting.value = false
+    }
 }
 
 function close() { emit('close') }
@@ -155,6 +233,10 @@ function getFields(questions){
         field["label"] = item.label
         field["required"] = item.required
         field["maxLen"] = item.maxLen
+        field["type"] = item.type
+        if (SELECT_TYPES.includes(item.type)) {
+            field["options"] = item.options.map((o) => o.trim()).filter(Boolean)
+        }
         fields.push(field)
     }
     return fields
@@ -171,8 +253,12 @@ function validateQuestions() {
       errors[key].label = "Question cannot be empty."
       valid = false
     }
-    if (!q.maxLen || q.maxLen <= 0) {
+    if (q.type === 'text' && (!q.maxLen || q.maxLen <= 0)) {
       errors[key].maxLen = "Max response length must be greater than 0."
+      valid = false
+    }
+    if (SELECT_TYPES.includes(q.type) && (q.options || []).filter((o) => o.trim()).length < 2) {
+      errors[key].options = "Add at least 2 options."
       valid = false
     }
   })
@@ -192,12 +278,10 @@ async function submitForm() {
         }
 
         const res = await apiClient.post(`/forms?event_id=${props.eventData.event_id}`, payload)
-        console.log(res)
-        const formID = res._id
+        const formID = res.id
 
         const payload2 = new FormData()
         payload2.append('form_id', formID)
-        console.log(props.eventData.event_id)
 
         await apiClient.patch(`/operator/events/${props.eventData.event_id}`, payload2)
 
