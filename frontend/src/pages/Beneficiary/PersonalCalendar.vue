@@ -24,7 +24,7 @@
 
   <div class="px-2 pt-6 sm:px-6 lg:px-40">
     <PageHero
-      eyebrow="Calendar"
+      eyebrow="My Events"
       title="Your"
       highlight="schedule"
       lede="Only the events you've signed up for, so you know exactly where to be."
@@ -37,6 +37,7 @@
     :key="allEvents.length"
     :events="allEvents"
     :canAddExport="true"
+    :month-view-label="t('calendar.calendarView')"
     @view-event="openEventDetails"
     @day-events="openDayEvents"
     @next-month="nextMonth"
@@ -60,6 +61,15 @@
         <div><strong>End:</strong> {{ formatDate(selectedEvent.endDate) }} {{ selectedEvent.endTime }}</div>
         <div><strong>Location:</strong> {{ selectedEvent.location }}</div>
       </div>
+
+      <!-- Every event on this page is one they signed up for, so photo upload
+           is available immediately. -->
+      <section class="mt-5 border-t-2 border-line/12 pt-5">
+        <EventPhotoUpload
+          :event-id="selectedEvent.id"
+          role="beneficiary"
+        />
+      </section>
     </div>
   </CalendarModal>
 
@@ -127,6 +137,7 @@ import CalendarModal from "@/components/Modal/CalendarModal.vue";
 import LoadingScreen from "@/components/LoadingScreen.vue";
 import ConfirmUnregisterModal from "@/components/Modal/ConfirmUnregisterModal.vue";
 import PageTabs from "@/components/PageTabs.vue";
+import EventPhotoUpload from "@/components/Blog/EventPhotoUpload.vue";
 import { useI18n } from "vue-i18n";
 
 const { t } = useI18n();
@@ -246,7 +257,7 @@ async function loadPersonalEvents() {
   try {
     const res = await apiClient.get(`/beneficiary/events/calendar?month=${month.value}&year=${year.value}`);
     const rows = Array.isArray(res) ? res : (Array.isArray(res?.data) ? res.data : []);
-    // "My Calendar" means events this beneficiary actually signed up for —
+    // "My Events" means events this beneficiary actually signed up for —
     // the calendar endpoint returns every event in the month, so filter to
     // the ones with a registration row. `registered_at` is a timestamp, so
     // a presence check is safe even for beneficiary_id 0.

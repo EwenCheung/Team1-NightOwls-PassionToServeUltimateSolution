@@ -296,7 +296,7 @@ const props = defineProps({
 
 const navItems = computed(() => {
   // Beneficiary nav is deliberately kept to 4 items. Courses/My Notes and
-  // Event Calendar/My Calendar are each grouped behind one entry, with a
+  // All Events/My Events are grouped behind one Events entry, with a
   // PageTabs strip on the pages themselves. Six top-level choices was a lot
   // of cognitive load for users who may be reading in a second language.
   const base = [
