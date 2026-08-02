@@ -1,6 +1,6 @@
 import { sql } from "../../helpers/db.js";
 import { HttpError } from "../../helpers/HttpError.js";
-import { getTranscriptText } from "../../helpers/youtubeTranscript.js";
+import { getCourseTranscriptText } from "../../helpers/courseTranscript.js";
 import { generateQuizFromTranscript } from "../../helpers/aiQuiz.js";
 
 
@@ -27,7 +27,7 @@ export const generateQuiz = async (courseId) => {
   const course = await getCourse(courseId);
 
   try {
-    const transcript = await getTranscriptText(course.youtube_video_id);
+    const transcript = await getCourseTranscriptText(courseId);
     const questions = await generateQuizFromTranscript(transcript, course.title);
 
     const [saved] = await sql`
@@ -45,6 +45,6 @@ export const generateQuiz = async (courseId) => {
       ON CONFLICT (course_id) DO UPDATE
         SET content = NULL, status = 'failed', generated_at = now();
     `;
-    throw new HttpError(502, e.message || "Failed to generate quiz");
+    throw new HttpError(e.status || 502, e.message || "Failed to generate quiz");
   }
 };

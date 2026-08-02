@@ -1,6 +1,6 @@
 import { sql } from "../../helpers/db.js";
 import { HttpError } from "../../helpers/HttpError.js";
-import { getTranscriptText } from "../../helpers/youtubeTranscript.js";
+import { getCourseTranscriptText } from "../../helpers/courseTranscript.js";
 import { generateNotesFromTranscript } from "../../helpers/aiNotes.js";
 
 
@@ -50,7 +50,7 @@ export const generateNotes = async (courseId, lang = "en") => {
   const course = await getCourse(courseId);
 
   try {
-    const transcript = await getTranscriptText(course.youtube_video_id);
+    const transcript = await getCourseTranscriptText(courseId);
     const notes = await generateNotesFromTranscript(transcript, course.title, lang);
 
     if (lang === "en") {
@@ -90,7 +90,7 @@ export const generateNotes = async (courseId, lang = "en") => {
     }
     // Surface the real reason (no transcript vs no API key vs provider error)
     // so the frontend/dev can tell what actually went wrong.
-    throw new HttpError(502, e.message || "Failed to generate notes");
+    throw new HttpError(e.status || 502, e.message || "Failed to generate notes");
   }
 };
 

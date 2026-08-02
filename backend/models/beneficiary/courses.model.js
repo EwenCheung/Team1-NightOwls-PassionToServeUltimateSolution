@@ -1,9 +1,6 @@
 import { sql } from "../../helpers/db.js";
 import { HttpError } from "../../helpers/HttpError.js";
-import {
-  getTranscriptSegments,
-  isTranscriptUnavailableError,
-} from "../../helpers/youtubeTranscript.js";
+import { getCourseTranscriptSegments } from "../../helpers/courseTranscript.js";
 
 
 // Returns every course grouped by track, each annotated with this
@@ -209,17 +206,5 @@ export const getTeachingProfile = async (courseId) => {
 // source as AI notes generation (helpers/youtubeTranscript.js) — one
 // transcript fetch shared by both features.
 export const getCourseTranscript = async (courseId) => {
-  const rows = await sql`
-    SELECT youtube_video_id FROM courses WHERE course_id = ${courseId};
-  `;
-  if (rows.length === 0) throw new HttpError(404, "Course not found");
-
-  try {
-    return await getTranscriptSegments(rows[0].youtube_video_id);
-  } catch (error) {
-    if (isTranscriptUnavailableError(error)) {
-      throw new HttpError(422, "This video doesn't have captions available.");
-    }
-    throw error;
-  }
+  return getCourseTranscriptSegments(courseId);
 };
