@@ -139,8 +139,11 @@
             </span>
             <span v-else-if="reach" class="text-ink-soft">
                 This will reach <strong class="text-ink">{{ reach.total }}</strong>
-                {{ reach.total === 1 ? 'person' : 'people' }}<template v-if="reach.beneficiaries && reach.volunteers">
-                ({{ reach.beneficiaries }} members, {{ reach.volunteers }} volunteers)</template>.
+                {{ reach.total === 1 ? 'person' : 'people' }}
+                (<strong class="text-ink">{{ reach.beneficiaries }}</strong>
+                {{ reach.beneficiaries === 1 ? 'participant' : 'participants' }},
+                <strong class="text-ink">{{ reach.volunteers }}</strong>
+                {{ reach.volunteers === 1 ? 'volunteer' : 'volunteers' }}).
             </span>
         </div>
 
@@ -367,16 +370,15 @@ const audienceListRef = ref(null);
 // it could only ever have reached the same people as all_beneficiaries.
 // Volunteer audiences are new — volunteers previously had no announcements.
 const audienceOptions = [
-    // The value stays 'all_beneficiaries' — it's the backend's audience
-    // vocabulary. Only the label a person reads changes.
-    { value: 'all_beneficiaries', label: 'All members' },
-    { value: 'event_participants', label: 'Registered for this event' },
-    { value: 'all_volunteers',    label: 'All volunteers' },
-    { value: 'event_volunteers',  label: 'Volunteers on this event' },
-    { value: 'everyone',          label: 'Everyone' },
+    { value: 'event_people',       label: 'Participants & volunteers on this event' },
+    { value: 'event_participants', label: 'Registered participants on this event' },
+    { value: 'event_volunteers',   label: 'Assigned volunteers on this event' },
+    { value: 'all_beneficiaries',  label: 'All participants' },
+    { value: 'all_volunteers',     label: 'All volunteers' },
+    { value: 'everyone',          label: 'Everyone (all participants & volunteers)' },
 ];
 // Audiences that only mean something with an event attached.
-const EVENT_SCOPED = ['event_participants', 'event_volunteers'];
+const EVENT_SCOPED = ['event_people', 'event_participants', 'event_volunteers'];
 const audienceActiveIndex = ref(-1);
 
 // Rows created before the vocabulary change still hold the old values.

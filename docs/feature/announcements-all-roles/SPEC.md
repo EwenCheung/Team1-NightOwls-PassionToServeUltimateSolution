@@ -62,6 +62,7 @@ they get their own detail once stage 1 lands.
 | `all_volunteers` | every volunteer |
 | `event_participants` | beneficiaries registered for `event_id` |
 | `event_volunteers` | volunteers assigned to `event_id` |
+| `event_people` | registered beneficiaries + assigned volunteers for `event_id` |
 
 Kept as TEXT rather than a Postgres enum, matching the existing convention
 for `courses.track` and `beneficiaries.interests` (validated in

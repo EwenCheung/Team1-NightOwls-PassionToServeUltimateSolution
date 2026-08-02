@@ -11,6 +11,10 @@ export const AUDIENCES = {
   ALL_VOLUNTEERS: "all_volunteers",
   EVENT_PARTICIPANTS: "event_participants",
   EVENT_VOLUNTEERS: "event_volunteers",
+  // Everyone attached to one event: registered beneficiaries plus assigned
+  // volunteers. This avoids forcing organisers to choose between sending an
+  // event update globally or leaving one of the two event groups out.
+  EVENT_PEOPLE: "event_people",
   // Narrower than EVENT_PARTICIPANTS: only people actually marked present.
   // Used by the certificate notification, where telling a no-show their
   // certificate is ready would be worse than sending nothing.
@@ -23,6 +27,7 @@ export const VALID_AUDIENCES = Object.values(AUDIENCES);
 export const EVENT_SCOPED_AUDIENCES = [
   AUDIENCES.EVENT_PARTICIPANTS,
   AUDIENCES.EVENT_VOLUNTEERS,
+  AUDIENCES.EVENT_PEOPLE,
   AUDIENCES.EVENT_ATTENDEES,
 ];
 
