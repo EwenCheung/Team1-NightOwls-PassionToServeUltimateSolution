@@ -10,11 +10,11 @@
   of consented and declined uploads.
 - Real AI generation: gpt-4o-mini reading the consented photos plus the
   event's own details, returning a structured draft.
-- Operator flow: review photos, confirm Compile to blog, publish immediately,
-  then optionally edit or unpublish.
+- Operator flow: review photos, generate a private AI draft at any time, edit it
+  or request an AI rewrite with suggestions, then explicitly publish.
 - Public, unauthenticated blog index and post pages.
 
-- **Post-event photo upload** for both beneficiaries and volunteers, with a
+- **Joined-event photo upload** for both beneficiaries and volunteers, with a
   subject-consent attestation at the point of upload.
 
 ### Explicitly out
@@ -124,7 +124,7 @@ the underlying Storage object.
 | method | path | notes |
 | --- | --- | --- |
 | `GET` | `/operator/events/:id/photos` | all photos, including non-consented, flagged |
-| `POST` | `/operator/events/:id/blog/generate` | body `{ photoIds?: number[] }`. After the event ends, compiles approved photos and immediately creates or replaces the published post |
+| `POST` | `/operator/events/:id/blog/generate` | body `{ photoIds?: number[], instructions?: string, currentDraft?: object }`. Available at any event time; creates or replaces a private draft |
 | `GET` | `/operator/events/:id/blog` | current draft or published post |
 | `PATCH` | `/operator/blogs/:blogId` | edit title/intro/body/closing/hero. Sets `edited_by_operator = true` |
 | `PATCH` | `/operator/blogs/:blogId/publish` | draft → published, stamps `published_at` |
@@ -175,19 +175,22 @@ not 403, so its existence isn't disclosed.
 
 ### Operator — event page, new "Blog" tab
 
-- **Empty (no photos):** "No photos uploaded for this event yet." Compile
+- **Empty (no photos):** "No photos uploaded for this event yet." Generation
   is disabled with the reason shown, not just greyed.
 - **Photo picker:** grid of thumbnails. Photos without consent render
   dimmed, locked, with a "No photo consent" chip and cannot be selected.
   This is visible rather than hidden, so the operator understands why the
   set is smaller than what was uploaded.
-- **Compiling:** button shows a spinner and disables. Expect several
+- **Generating:** button shows a spinner and disables. Expect several
   seconds; vision calls are slower than text.
-- **Confirmation:** compiling says clearly that the generated result will be
-  public and requires one operator confirmation.
-- **Published:** shows the public link, editable fields, Save and Unpublish.
-- **AI unavailable:** a deterministic MVP template is published from event
-  details and approved-photo count, with a visible demo-fallback label.
+- **AI guidance modal:** styled in-app dialog explains that the result is a
+  private draft and accepts optional operator suggestions.
+- **Draft:** shows editable fields, AI rewrite guidance, Save and Publish.
+- **Publish confirmation:** styled in-app dialog says the latest edits are
+  saved first and the post becomes public only after explicit approval.
+- **Published:** opens the public post and remains editable/unpublishable.
+- **AI unavailable:** a deterministic private template is created from event
+  details, timing and approved-photo count, with a visible demo-fallback label.
 
 ### Public — `/blog` and `/blog/:id`
 
@@ -208,6 +211,7 @@ not 403, so its existence isn't disclosed.
   cost and latency sane).
 - Event title, description, activity type/interest tags, date, location.
 - Any uploader captions on the selected photos.
+- Optional operator rewrite instructions and the current editable draft.
 
 **Never sent:** photos where `consent_ok = false` or
 `excluded_by_operator = true`, uploader names, attendee lists, or any
@@ -238,6 +242,9 @@ The model is instructed to:
   don't show it, it doesn't go in.
 - Not use the word "beneficiary" in public copy. It's the internal term;
   in a public recap it reads as othering.
+- Match tense to whether the event is upcoming, in progress or completed.
+- Follow operator rewrite suggestions unless they conflict with privacy or
+  factuality rules.
 
 ### Fallback
 
@@ -247,8 +254,9 @@ The model is instructed to:
 - The public page is entirely independent of the AI service. If OpenAI is
   down mid-demo, published posts still render.
 
-### Human confirmation
+### Human review and publication
 
-The **Compile to blog** click opens a confirmation explaining that the result
-will be public. Confirming performs generation and publication together.
-The operator can edit or unpublish the post immediately afterward.
+**Generate AI draft** never publishes. The operator sees the structured draft,
+edits any field, and can provide suggestions for another AI rewrite. A separate
+**Publish blog** action saves the latest edits and requires confirmation in a
+styled application dialog. Only then does the post appear publicly.

@@ -11,6 +11,14 @@ export const MODEL = "gpt-4o-mini";
 // the set rather than describing the event.
 const MAX_PHOTOS = 8;
 
+export function getEventTiming(event = {}, now = new Date()) {
+  const start = event?.start_ts ? new Date(event.start_ts) : null;
+  const end = event?.end_ts ? new Date(event.end_ts) : null;
+  if (end && end < now) return "completed";
+  if (start && start > now) return "upcoming";
+  return "in progress";
+}
+
 // Turns a set of event photos into a drafted public recap post:
 //   { title, intro, body: [{heading, paragraphs: [...]}], closing }
 //
@@ -24,9 +32,15 @@ const MAX_PHOTOS = 8;
 // For this MVP, an unavailable AI provider falls back to a clearly marked,
 // event-detail-based demo recap. That keeps the workflow demonstrable without
 // pretending the fallback analysed the images.
-export async function generateBlogFromPhotos(event, photos = []) {
+export async function generateBlogFromPhotos(event, photos = [], options = {}) {
   const apiKey = process.env.OPENAI_API_KEY;
   const usable = photos.filter((p) => p?.url).slice(0, MAX_PHOTOS);
+  const operatorInstructions = typeof options?.instructions === "string"
+    ? options.instructions.trim().slice(0, 1000)
+    : "";
+  const currentDraft = options?.currentDraft && typeof options.currentDraft === "object"
+    ? JSON.stringify(options.currentDraft).slice(0, 6000)
+    : "";
   if (usable.length === 0) {
     throw new Error(
       "No usable photos for this event. Photos must be uploaded and have photo consent before a recap can be written."
@@ -47,22 +61,26 @@ export async function generateBlogFromPhotos(event, photos = []) {
     .join("\n");
 
   const tags = Array.isArray(event?.interest_tags) ? event.interest_tags.join(", ") : "";
+  const timing = getEventTiming(event);
 
   // The constraints below are not stylistic preferences. The subjects are
   // migrant workers and this text is published on an open page, so the
   // model is told explicitly not to identify anyone or infer anything about
   // them, and not to invent facts a photo cannot show.
-  const prompt = `You are writing a short, warm recap post for a community organisation's public website. The post celebrates an event that has already happened and encourages readers to join the next one.
+  const prompt = `You are drafting a short, warm event story for a community organisation's public website. The operator will review and edit this private draft before deciding whether to publish it.
 
 EVENT DETAILS
 Title: ${event?.title || "Community event"}
 Date: ${when}
+Event timing: ${timing}
 Location: ${event?.location || "Singapore"}
 ${tags ? `Activity type: ${tags}` : ""}
 ${event?.description ? `Event description: ${event.description}` : ""}
 ${captions ? `\nOptional first-person reflections supplied with the photos:\n${captions}` : ""}
+${operatorInstructions ? `\nOPERATOR'S EDITING SUGGESTION\n${operatorInstructions}` : ""}
+${currentDraft ? `\nCURRENT HUMAN-EDITABLE DRAFT\nRevise this draft rather than ignoring it:\n${currentDraft}` : ""}
 
-You are also given ${usable.length} photo${usable.length === 1 ? "" : "s"} from the event. Write about what is actually visible in them.
+You are also given ${usable.length} submitted photo${usable.length === 1 ? "" : "s"} connected to the event. Write only about what is actually visible in them. Match the tense to the event timing: do not claim an upcoming or in-progress event has already finished.
 
 HARD RULES — these matter more than style:
 - NEVER name, describe or single out an identifiable individual. No "a young man in a blue shirt", no ages, no physical descriptions.
@@ -71,6 +89,7 @@ HARD RULES — these matter more than style:
 - A reflection is evidence of what its writer felt; it is not evidence that everyone felt the same way. Paraphrase it anonymously and never turn it into a direct quote.
 - Do NOT use the word "beneficiary", "underprivileged", "less fortunate", or "helping the needy". Write about participants and guests as people who came along, not as recipients of charity.
 - Write in plain, everyday English. Short sentences. No corporate or fundraising jargon.
+- Follow the operator's editing suggestion when it does not conflict with these hard rules.
 
 STYLE
 - Warm and specific, not gushing. Describe what happened.
@@ -139,26 +158,37 @@ Use 2 or 3 sections in "body".`;
 export function buildDemoBlog(event = {}, photoCount = 0) {
   const eventTitle = event.title || "Community event";
   const location = event.location || "the community";
+  const timing = getEventTiming(event);
   const activity = event.description
     ? String(event.description).trim().slice(0, 300)
     : "People came together to take part, connect and create shared memories.";
+  const intro = timing === "completed"
+    ? `${eventTitle} brought participants and volunteers together at ${location}.`
+    : timing === "upcoming"
+      ? `${eventTitle} is coming up at ${location}, with participants and volunteers getting ready to take part.`
+      : `${eventTitle} is bringing participants and volunteers together at ${location}.`;
+  const photoSummary = timing === "completed"
+    ? `${photoCount} ${photoCount === 1 ? "photo was" : "photos were"} shared by people connected to the event, helping preserve moments from the day.`
+    : timing === "upcoming"
+      ? `${photoCount} ${photoCount === 1 ? "photo has" : "photos have"} been shared while people prepare for the event.`
+      : `${photoCount} ${photoCount === 1 ? "photo has" : "photos have"} been shared as the event takes place.`;
 
   return {
     title: `${eventTitle}: moments worth sharing`.slice(0, 120),
-    intro: `${eventTitle} brought participants and volunteers together at ${location}.`,
+    intro,
     body: [
       {
-        heading: "A day together",
+        heading: timing === "completed" ? "A day together" : "The event story",
         paragraphs: [activity],
       },
       {
         heading: "Memories from the event",
-        paragraphs: [
-          `${photoCount} ${photoCount === 1 ? "photo was" : "photos were"} shared by people connected to the event, helping preserve moments from the day.`,
-        ],
+        paragraphs: [photoSummary],
       },
     ],
-    closing: "We look forward to welcoming participants and volunteers to another event soon.",
+    closing: timing === "completed"
+      ? "We look forward to welcoming participants and volunteers to another event soon."
+      : "Follow the event page for the latest details and future ways to take part.",
     photoCount,
     generationMode: "demo",
   };

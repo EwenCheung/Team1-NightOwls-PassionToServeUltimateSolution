@@ -79,12 +79,13 @@
       <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
         <p class="ps-eyebrow">Recap post</p>
         <button
+          v-if="!blog"
           type="button"
           class="ps-btn ps-btn-lime disabled:!bg-canvas-deep"
           :disabled="!canGenerate"
-          @click="generate"
+          @click="openAiDraftModal"
         >
-          {{ generating ? 'Compiling…' : blog ? '✨ Recompile blog' : '✨ Compile to blog' }}
+          ✨ Generate AI draft
         </button>
       </div>
 
@@ -95,8 +96,8 @@
       <StateBlock
         v-if="generating"
         variant="loading"
-        title="Reading the photos and publishing the blog"
-        description="This takes a few seconds. The post will appear on the public blog page."
+        title="Reading the photos and preparing a private draft"
+        description="This takes a few seconds. Nothing is published until you review and approve it."
       />
       <StateBlock
         v-else-if="error"
@@ -108,8 +109,8 @@
       <StateBlock
         v-else-if="!blog"
         variant="empty"
-        title="No blog compiled yet"
-        description="Compile the approved event photos into a public blog post."
+        title="No blog draft yet"
+        description="Use the approved photos and participant experiences to prefill a private AI draft."
       />
 
       <div v-else class="ps-card p-5">
@@ -127,11 +128,15 @@
               Published with demo fallback
             </template>
             <template v-else-if="blog.status === 'published'">Published</template>
-            <template v-else-if="blog.edited_by_operator">AI-generated draft, edited by you</template>
-            <template v-else>AI-generated draft</template>
+            <template v-else-if="blog.ai_model === 'demo-fallback'">Private draft with demo fallback</template>
+            <template v-else-if="blog.edited_by_operator">Private AI draft, edited by you</template>
+            <template v-else>AI-generated private draft</template>
           </strong>
           <span v-if="blog.ai_model === 'demo-fallback'">
             — AI was unavailable, so this text uses event details only.
+          </span>
+          <span v-else-if="blog.status !== 'published'">
+            — Review and edit it. Nothing is public yet.
           </span>
           <a
             v-if="blog.status === 'published'"
@@ -140,6 +145,31 @@
             rel="noopener"
             class="underline underline-offset-2"
           >View public page</a>
+        </div>
+
+        <div class="mb-5 rounded-2xl border-2 border-brand/15 bg-brand-tint/45 p-4">
+          <label class="ps-label" for="blog-ai-guidance">Suggestions for the AI rewrite</label>
+          <textarea
+            id="blog-ai-guidance"
+            v-model="aiInstructions"
+            maxlength="1000"
+            rows="3"
+            class="ps-input resize-none"
+            placeholder="For example: Use simpler English, focus on the volunteers' sense of achievement, and make the ending warmer."
+          ></textarea>
+          <div class="mt-3 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              class="ps-btn ps-btn-primary"
+              :disabled="!canGenerate"
+              @click="openAiDraftModal"
+            >
+              ✨ Rewrite and prefill with AI
+            </button>
+            <span class="text-xs leading-5 text-ink-soft">
+              AI uses your current draft, suggestion, approved photos and event experiences.
+            </span>
+          </div>
         </div>
 
         <label class="ps-label">Headline</label>
@@ -168,8 +198,18 @@
         <textarea v-model="draft.closing" rows="3" class="ps-input mb-5 resize-none"></textarea>
 
         <div class="flex flex-wrap gap-3">
-          <button type="button" class="ps-btn ps-btn-ghost" :disabled="saving" @click="save">
+          <button type="button" class="ps-btn ps-btn-ghost" :disabled="saving" @click="save()">
             {{ saving ? 'Saving…' : 'Save changes' }}
+          </button>
+
+          <button
+            v-if="blog.status !== 'published'"
+            type="button"
+            class="ps-btn ps-btn-lime"
+            :disabled="saving || publishing"
+            @click="showPublishModal = true"
+          >
+            {{ publishing ? 'Publishing…' : 'Publish blog' }}
           </button>
 
           <button
@@ -184,6 +224,84 @@
         </div>
       </div>
     </section>
+
+    <CalendarModal
+      v-model="showAiModal"
+      :title="blog ? 'Rewrite the AI draft' : 'Create an AI blog draft'"
+      size="md"
+      :close-on-backdrop="!generating"
+      :close-on-esc="!generating"
+      :disable-close-button="generating"
+      z-index="z-[9999]"
+    >
+      <div class="rounded-2xl bg-brand-tint/50 p-4">
+        <p class="ps-eyebrow text-brand">Human review comes first</p>
+        <p class="mt-2 text-sm leading-6 text-ink-soft">
+          AI will prepare a private draft from {{ usablePhotos.length }} approved
+          photo{{ usablePhotos.length === 1 ? '' : 's' }}, the event details and
+          submitted experiences. You can edit every field before publishing.
+        </p>
+      </div>
+
+      <div v-if="blog?.status === 'published'" class="mt-4 rounded-2xl border-2 border-sun-deep/20 bg-sun-tint p-4 text-sm leading-6 text-ink-soft">
+        Creating a revised draft will temporarily remove the current post from
+        the public blog until you review and publish it again.
+      </div>
+
+      <label class="ps-label mt-5" for="blog-ai-modal-guidance">
+        What should the AI change? <span class="font-normal">(optional)</span>
+      </label>
+      <textarea
+        id="blog-ai-modal-guidance"
+        v-model="aiInstructions"
+        maxlength="1000"
+        rows="4"
+        class="ps-input resize-none"
+        placeholder="For example: Use simpler English and focus on how volunteers and participants felt."
+      ></textarea>
+
+      <p v-if="error" class="mt-3 text-sm font-semibold text-coral-deep">{{ error }}</p>
+
+      <template #footer>
+        <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <button type="button" class="ps-btn ps-btn-ghost" :disabled="generating" @click="showAiModal = false">
+            Cancel
+          </button>
+          <button type="button" class="ps-btn ps-btn-primary" :disabled="generating" @click="generate">
+            {{ generating ? 'Preparing draft…' : blog ? 'Rewrite private draft' : 'Generate private draft' }}
+          </button>
+        </div>
+      </template>
+    </CalendarModal>
+
+    <CalendarModal
+      v-model="showPublishModal"
+      title="Publish this blog?"
+      size="sm"
+      :close-on-backdrop="!publishing"
+      :close-on-esc="!publishing"
+      :disable-close-button="publishing"
+      z-index="z-[9999]"
+    >
+      <div class="rounded-2xl bg-lime-tint p-4">
+        <p class="ps-eyebrow text-lime-deep">Ready for the public page</p>
+        <p class="mt-2 text-sm leading-6 text-ink-soft">
+          Your latest edits will be saved first. The blog will then be visible
+          to everyone, and you will be taken to the published post.
+        </p>
+      </div>
+
+      <template #footer>
+        <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <button type="button" class="ps-btn ps-btn-ghost" :disabled="publishing" @click="showPublishModal = false">
+            Keep editing
+          </button>
+          <button type="button" class="ps-btn ps-btn-lime" :disabled="publishing" @click="publish">
+            {{ publishing ? 'Publishing…' : 'Publish blog' }}
+          </button>
+        </div>
+      </template>
+    </CalendarModal>
   </div>
 </template>
 
@@ -193,6 +311,7 @@ import { useRouter } from 'vue-router'
 import { apiClient } from '@/utils/api'
 import { useToast } from '@/composables/useToast'
 import StateBlock from '@/components/StateBlock.vue'
+import CalendarModal from '@/components/Modal/CalendarModal.vue'
 
 const props = defineProps({
   eventId: { type: [Number, String], default: null },
@@ -209,6 +328,9 @@ const generating = ref(false)
 const saving = ref(false)
 const publishing = ref(false)
 const error = ref('')
+const aiInstructions = ref('')
+const showAiModal = ref(false)
+const showPublishModal = ref(false)
 
 const usablePhotos = computed(() => photos.value.filter((p) => p.usable))
 
@@ -288,30 +410,36 @@ async function load() {
 }
 
 async function generate() {
-  const action = blog.value?.status === 'published' ? 'replace the current public blog' : 'publish a new blog'
-  const confirmed = window.confirm(
-    `Compile the approved photos and ${action}? The result will be visible on the public blog page.`
-  )
-  if (!confirmed) return
-
   generating.value = true
   error.value = ''
   try {
-    const res = await apiClient.post(`/operator/events/${props.eventId}/blog/generate`, {})
+    const currentDraft = blog.value ? {
+      title: draft.value.title,
+      intro: draft.value.intro,
+      body: draft.value.body,
+      closing: draft.value.closing,
+    } : null
+    const res = await apiClient.post(`/operator/events/${props.eventId}/blog/generate`, {
+      instructions: aiInstructions.value.trim(),
+      currentDraft,
+    })
     blog.value = res?.blog ?? null
     syncDraft()
-    showSuccess('Blog compiled and published.')
-    if (blog.value?.blog_id) {
-      await router.push(`/blog/${blog.value.blog_id}`)
-    }
+    showAiModal.value = false
+    showSuccess('Private AI draft ready. Review and edit it before publishing.')
   } catch (e) {
-    error.value = e?.message || 'Compilation failed'
+    error.value = e?.message || 'Could not prepare the AI draft'
   } finally {
     generating.value = false
   }
 }
 
-async function save() {
+function openAiDraftModal() {
+  error.value = ''
+  showAiModal.value = true
+}
+
+async function save(notify = true) {
   saving.value = true
   try {
     const res = await apiClient.patch(`/operator/blogs/${blog.value.blog_id}`, {
@@ -321,11 +449,30 @@ async function save() {
       closing: draft.value.closing,
     })
     blog.value = res?.blog ?? blog.value
-    showSuccess('Saved.')
+    if (notify) showSuccess('Draft saved.')
+    return true
   } catch (e) {
     showError(e?.message || 'Could not save')
+    return false
   } finally {
     saving.value = false
+  }
+}
+
+async function publish() {
+  publishing.value = true
+  try {
+    const saved = await save(false)
+    if (!saved) return
+    const res = await apiClient.patch(`/operator/blogs/${blog.value.blog_id}/publish`)
+    blog.value = res?.blog ?? blog.value
+    showPublishModal.value = false
+    showSuccess('Blog published.')
+    await router.push(`/blog/${blog.value.blog_id}`)
+  } catch (e) {
+    showError(e?.message || 'Could not publish')
+  } finally {
+    publishing.value = false
   }
 }
 

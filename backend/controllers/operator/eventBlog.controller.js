@@ -25,7 +25,16 @@ export const getBlog = handle(async (req, res) => {
 export const generate = handle(async (req, res) => {
   const operatorID = req.session?.user?.operator_id;
   const photoIds = Array.isArray(req.body?.photoIds) ? req.body.photoIds : null;
-  const blog = await blogModel.generateBlog(operatorID, req.params.eventId, photoIds);
+  const instructions = typeof req.body?.instructions === "string"
+    ? req.body.instructions.trim().slice(0, 1000)
+    : "";
+  const currentDraft = req.body?.currentDraft && typeof req.body.currentDraft === "object"
+    ? req.body.currentDraft
+    : null;
+  const blog = await blogModel.generateBlog(operatorID, req.params.eventId, photoIds, {
+    instructions,
+    currentDraft,
+  });
   return res.status(200).json({ blog });
 });
 

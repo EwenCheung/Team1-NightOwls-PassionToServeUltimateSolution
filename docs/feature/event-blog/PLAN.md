@@ -8,10 +8,10 @@ LinkedIn and giving.sg. That write-up is unpaid admin work done by the same
 small team the platform is meant to unburden, and because it's effort, it
 often doesn't happen at all.
 
-This feature turns event photos into a public recap post. After an event,
-the operator presses **Compile to blog** and confirms once. The AI writes a
-warm recap from approved photos and event details, and the result appears on
-the public blog page immediately. The operator can edit or unpublish it.
+This feature turns event photos into a public story. At any stage of an event,
+the operator generates a private AI draft from approved photos, experiences and
+event details. They can edit it, give rewrite suggestions, and publish only
+after human review.
 
 ### Which pain point does it trace back to?
 
@@ -51,7 +51,7 @@ part most likely to be asked about.
 ## Plan
 
 Built demo-first, then hardened for real participant uploads. Beneficiaries
-and volunteers registered or assigned to a completed event can upload
+and volunteers registered or assigned to an event can upload
 to a private Supabase Storage bucket. Google Drive sync remains out; seeded
 photos exist only to keep the demo repeatable. **The AI generation is real.**
 
@@ -74,11 +74,12 @@ photos exist only to keep the demo repeatable. **The AI generation is real.**
 - If the provider is unavailable, returns a labelled hardcoded MVP recap
   based only on event details and approved-photo count.
 
-### Phase 3 — Operator confirmation
-- On a past event: a photo picker showing consent state and a **Compile to
-  blog** action.
-- A confirmation explains that compiling publishes immediately. The result
-  remains editable and can be unpublished.
+### Phase 3 — Human review and publication
+- On any event: a photo picker showing consent state and a **Generate AI
+  draft** action.
+- A styled modal accepts optional AI guidance and creates a private draft.
+- The operator edits fields or requests a rewrite, then explicitly publishes
+  through a separate confirmation dialog.
 
 ### Phase 4 — Public page
 - An unauthenticated `/public` route tree on the backend and `meta.public`

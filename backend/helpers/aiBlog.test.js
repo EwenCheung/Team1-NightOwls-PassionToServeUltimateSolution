@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { buildDemoBlog, normaliseDraft } from "./aiBlog.js";
+import { buildDemoBlog, getEventTiming, normaliseDraft } from "./aiBlog.js";
 
 test("normaliseDraft converts model drift into the stored body shape", () => {
   const draft = normaliseDraft(
@@ -50,4 +50,20 @@ test("buildDemoBlog is an honest, deterministic MVP fallback", () => {
   assert.match(draft.title, /Community cooking/);
   assert.match(draft.intro, /Geylang/);
   assert.match(draft.body[1].paragraphs[0], /3 photos/);
+});
+
+test("event timing keeps drafts truthful before, during and after an event", () => {
+  const now = new Date("2026-08-02T12:00:00Z");
+  assert.equal(
+    getEventTiming({ start_ts: "2026-08-03T10:00:00Z", end_ts: "2026-08-03T12:00:00Z" }, now),
+    "upcoming"
+  );
+  assert.equal(
+    getEventTiming({ start_ts: "2026-08-02T10:00:00Z", end_ts: "2026-08-02T14:00:00Z" }, now),
+    "in progress"
+  );
+  assert.equal(
+    getEventTiming({ start_ts: "2026-08-01T10:00:00Z", end_ts: "2026-08-01T12:00:00Z" }, now),
+    "completed"
+  );
 });

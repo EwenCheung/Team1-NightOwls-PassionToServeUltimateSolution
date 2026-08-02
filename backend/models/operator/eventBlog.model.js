@@ -99,18 +99,21 @@ export const getBlogByEvent = async (operatorID, eventID) => {
 };
 
 /**
- * Compiles the event photos into a recap and publishes it immediately.
- * The operator confirms this action in the UI before this method is called.
+ * Compiles the event photos into a private, human-editable draft. Generation
+ * is deliberately separate from publication; the operator must review and
+ * explicitly publish through setPublished().
  */
-export const generateBlog = async (operatorID, eventID, photoIDs = null) => {
+export const generateBlog = async (
+  operatorID,
+  eventID,
+  photoIDs = null,
+  { instructions = "", currentDraft = null } = {}
+) => {
   const [event] = await sql`
     SELECT event_id, title, description, location, start_ts, end_ts, interest_tags
     FROM events WHERE event_id = ${eventID} AND operator_id = ${operatorID};
   `;
   if (!event) throw new HttpError(404, "Event not found");
-  if (new Date(event.end_ts) >= new Date()) {
-    throw new HttpError(409, "The blog can only be compiled after the event has ended.");
-  }
 
   const photos = await getUsablePhotos(operatorID, eventID, photoIDs);
   if (photos.length === 0) {
@@ -120,7 +123,10 @@ export const generateBlog = async (operatorID, eventID, photoIDs = null) => {
     );
   }
 
-  const draft = await generateBlogFromPhotos(event, photos);
+  const draft = await generateBlogFromPhotos(event, photos, {
+    instructions,
+    currentDraft,
+  });
   const usedAI = draft.generationMode === "ai";
 
   const [row] = await sql`
@@ -130,8 +136,8 @@ export const generateBlog = async (operatorID, eventID, photoIDs = null) => {
     VALUES
       (${eventID}, ${operatorID}, ${draft.title}, ${draft.intro},
        ${JSON.stringify(draft.body)}::jsonb, ${draft.closing},
-       ${photos[0]?.photo_id ?? null}, 'published', ${usedAI},
-       ${usedAI ? MODEL : "demo-fallback"}, FALSE, NOW())
+       ${photos[0]?.photo_id ?? null}, 'draft', ${usedAI},
+       ${usedAI ? MODEL : "demo-fallback"}, FALSE, NULL)
     ON CONFLICT (event_id) DO UPDATE SET
       operator_id        = EXCLUDED.operator_id,
       title              = EXCLUDED.title,
@@ -139,8 +145,8 @@ export const generateBlog = async (operatorID, eventID, photoIDs = null) => {
       body               = EXCLUDED.body,
       closing            = EXCLUDED.closing,
       hero_photo_id      = EXCLUDED.hero_photo_id,
-      status             = 'published',
-      published_at       = NOW(),
+      status             = 'draft',
+      published_at       = NULL,
       ai_generated       = EXCLUDED.ai_generated,
       ai_model           = EXCLUDED.ai_model,
       edited_by_operator = FALSE,

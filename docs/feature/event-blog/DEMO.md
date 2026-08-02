@@ -7,7 +7,7 @@
    `seed_giftk_demo.sql`.
 3. Create a private Supabase Storage bucket named `event-photos` if you want
    to demonstrate a new upload.
-4. Open an ended event as an operator and select its **Blog** tab.
+4. Open any event with an approved photo as an operator and select its **Blog** tab.
 5. Open `/blog` in another window to show the public result.
 
 An OpenAI key gives the full image-analysis demonstration. Without one, the
@@ -32,21 +32,25 @@ As the operator, show that photos without both consent confirmations are dimmed
 and never sent to the AI or published. The operator can remove another photo
 from the compilation without deleting the upload.
 
-### 3. Compile and publish
+### 3. Generate and review a private draft
 
-Click **Compile to blog**. Confirm the message explaining that the result will
-be published. The backend analyzes up to eight approved photos with the event
-description, writes the recap and publishes it in one action. After success,
-the app opens the new public blog post automatically.
+Click **Generate AI draft**. In the in-app dialog, add an optional suggestion
+such as "Use simpler English and focus on volunteer achievement." The backend
+analyzes up to eight approved photos with the event description and submitted
+experiences, then prefills a private draft. Edit the headline or paragraphs,
+add another suggestion and use **Rewrite and prefill with AI** if desired.
 
 If OpenAI is unavailable, the result uses only the event title, location,
-description and approved-photo count. The page says **Published with demo
-fallback**, so the hardcoded MVP path is not misrepresented as image analysis.
+timing, description and approved-photo count. The page says **Private draft
+with demo fallback**, so the hardcoded MVP path is not misrepresented as image
+analysis.
 
-### 4. Show the public blog
+### 4. Publish after human review
 
-From the opened `/blog/:id` post, show that only approved photos appear.
-Return to the operator tab to edit the text or click **Unpublish**.
+Click **Publish blog** and confirm in the styled in-app dialog. The latest human
+edits are saved, publication happens explicitly, and the app opens `/blog/:id`.
+Show that only approved photos appear. Return to the operator tab to edit or
+click **Unpublish**.
 
 ## Honest product claim
 
@@ -60,7 +64,7 @@ merely because the feature exists.
 
 | Problem | MVP response |
 | --- | --- |
-| OpenAI key missing or provider fails | A labelled demo fallback is published, so the workflow remains showable. |
-| No approved photos | Compile stays disabled; add or approve at least one photo. |
-| Event has not ended | Participants may upload, but the backend still refuses blog compilation. |
-| Public post is missing | Confirm that compilation completed and the post was not unpublished. |
+| OpenAI key missing or provider fails | A labelled private demo draft is created, so review and publication remain showable. |
+| No approved photos | Draft generation stays disabled; add or approve at least one photo. |
+| Event has not ended | Draft generation remains available and uses tense that matches the event timing. |
+| Public post is missing | Confirm that the operator pressed **Publish blog** and the post was not later unpublished. |

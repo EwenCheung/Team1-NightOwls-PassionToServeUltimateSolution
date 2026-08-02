@@ -10,17 +10,21 @@
 - Uploaders may add a short first-person reflection and must attest that all
   visible people agreed to public use and AI analysis.
 - The operator reviews the photos and may exclude any photo.
-- **Compile to blog** asks for confirmation, analyzes approved photos and
-  publishes the generated recap immediately, then opens its public blog page.
-- The operator can edit or unpublish the result.
+- **Generate AI draft** works before, during or after an event and prefills a
+  private draft from approved photos, submitted experiences and event details.
+- The operator can edit every field, give the AI rewrite suggestions and ask it
+  to rewrite the current draft. Nothing is published automatically.
+- **Publish blog** saves the latest human edits, publishes explicitly and then
+  opens the public post. The operator can later unpublish it.
 - Anyone can read published recaps at `/blog` without signing in.
 
 ## MVP fallback
 
-When OpenAI is unavailable, the compile action still creates a deterministic
-recap from the event title, location, description and approved-photo count.
-Both operator and public pages label this path as a demo template. It does not
-claim to have analyzed image contents.
+When OpenAI is unavailable, draft generation still creates a deterministic
+template from the event title, timing, location, description and approved-photo
+count. The operator page labels this path as a demo template. It does not claim
+to have analyzed image contents, and it remains private until human review and
+publication.
 
 ## Storage and access
 
