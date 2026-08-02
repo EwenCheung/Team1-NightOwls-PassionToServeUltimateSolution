@@ -33,19 +33,27 @@
       </div>
 
       <div
-        class="grid items-start gap-6"
+        class="grid items-start gap-x-6 gap-y-4 lg:items-stretch"
         :class="toolsCollapsed
           ? 'lg:grid-cols-1'
           : 'lg:grid-cols-[minmax(0,3fr)_minmax(380px,2fr)]'"
       >
-        <div class="min-w-0 lg:sticky lg:top-4">
+        <div
+          class="min-w-0 lg:col-start-1 lg:row-start-1"
+          :class="!toolsCollapsed && 'lg:h-full'"
+        >
           <!-- Video -->
-          <div class="aspect-video w-full overflow-hidden rounded-3xl border-2 border-line bg-ink">
+          <div
+            class="aspect-video w-full overflow-hidden rounded-3xl border-2 border-line bg-ink"
+            :class="!toolsCollapsed && 'lg:aspect-auto lg:h-full'"
+          >
             <div ref="playerEl" class="w-full h-full"></div>
           </div>
+        </div>
 
+        <div class="lg:col-start-1 lg:row-start-2">
           <!-- Mark complete -->
-          <div class="mt-4 flex items-center justify-between">
+          <div class="flex items-center justify-between">
             <span v-if="course.status === 'completed'" class="inline-flex items-center gap-2 rounded-full border-2 border-line bg-lime px-4 py-2 text-sm font-bold text-ink">
               <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
               {{ t('courseDetail.completed') }}
@@ -64,7 +72,13 @@
           <p v-if="completeError" class="text-base text-coral-deep mt-2">{{ completeError }}</p>
         </div>
 
-        <aside class="min-w-0" :class="toolsCollapsed && 'lg:hidden'">
+        <aside
+          class="min-w-0 lg:col-start-2 lg:row-start-1"
+          :class="[
+            toolsCollapsed && 'lg:hidden',
+            activePanel !== 'teacher' && 'lg:max-h-[520px] lg:overflow-y-auto',
+          ]"
+        >
 
           <!-- Panel tabs. On desktop these stay beside the video so learners
                can watch and use the AI teacher or notes at the same time. -->
