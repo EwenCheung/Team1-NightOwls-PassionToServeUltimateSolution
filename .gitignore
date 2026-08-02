@@ -29,3 +29,6 @@ __pycache__/
 
 # Playwright/test run artifacts (screenshots, traces)
 output/
+
+# Claude Code local worktrees / session state
+.claude/

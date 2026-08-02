@@ -26,11 +26,32 @@ import VolunteerOpportunities from '@/pages/Volunteer/OpportunityBrowser.vue'
 import VolunteerShifts from '@/pages/Volunteer/MyShifts.vue'
 import VolunteerCertificates from '@/pages/Volunteer/HoursCertificates.vue'
 import VolunteerAnnouncements from '@/pages/Volunteer/Announcements.vue'
+import VolunteerPublicBrowse from '@/pages/Volunteer/PublicBrowse.vue'
+import BeneficiaryPublicBrowse from '@/pages/Beneficiary/PublicBrowse.vue'
+import PublicEventDetail from '@/pages/Events/PublicEventDetail.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     { path: '/', name: 'login', component: Login, meta: { public: true } },
+    {
+      path: '/volunteer/browse',
+      name: 'volunteerpublicbrowse',
+      component: VolunteerPublicBrowse,
+      meta: { public: true },
+    },
+    {
+      path: '/beneficiary/browse',
+      name: 'beneficiarypublicbrowse',
+      component: BeneficiaryPublicBrowse,
+      meta: { public: true },
+    },
+    {
+      path: '/events/:id',
+      name: 'publiceventdetail',
+      component: PublicEventDetail,
+      meta: { public: true },
+    },
     {
       path: '/personalcalendar',
       name: 'personalcalendar',
