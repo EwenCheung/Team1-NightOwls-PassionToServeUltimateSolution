@@ -21,28 +21,47 @@
         <div class="flex flex-col md:flex-row gap-6 mb-8">
           <!-- Left: summary -->
           <div class="flex-1">
-            <h2 class="text-lg font-semibold text-ink mb-3">Your volunteering summary</h2>
-            <div class="grid grid-cols-3 gap-4">
+            <h2 class="ps-display text-xl mb-3">Your volunteering so far</h2>
+
+            <!-- Someone with zero hours doesn't need three flavours of zero.
+                 Show them the start line instead. -->
+            <div v-if="!hasHours" class="ps-card p-6 text-center">
+              <span class="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full border-2 border-line bg-lime text-2xl" aria-hidden="true">🌱</span>
+              <p class="ps-display text-xl">Your first shift is the hardest to find</p>
+              <p class="mt-2 text-sm leading-relaxed text-ink-soft">
+                Pick up one shift and your hours, badges and certificate all start counting from here.
+              </p>
+              <RouterLink to="/volunteer/opportunities" class="ps-btn ps-btn-lime mt-4">Find a shift</RouterLink>
+            </div>
+
+            <div v-else class="grid grid-cols-3 gap-4">
               <div class="ps-card p-5 text-center">
-                <p class="text-4xl font-bold text-brand-deep">{{ summary.total_hours ?? 0 }}</p>
-                <p class="text-sm text-ink-soft mt-1">Total Hours</p>
-              </div>
-              <div class="ps-card p-5 text-center">
-                <p class="text-4xl font-bold text-brand-deep">{{ summary.total_shifts ?? 0 }}</p>
-                <p class="text-sm text-ink-soft mt-1">Completed Shifts</p>
-              </div>
-              <div class="ps-card p-5 text-center">
-                <p class="text-4xl font-bold" :class="attendanceRateColor">
-                  {{ attendanceRate !== null ? `${attendanceRate}%` : '—' }}
+                <p class="ps-display text-4xl text-brand-deep">
+                  <NumberTicker :value="Number(summary.total_hours ?? 0)" :decimal-places="0" class="!text-brand-deep" />
                 </p>
-                <p class="text-sm text-ink-soft mt-1">Attendance Rate</p>
+                <p class="text-sm text-ink-soft mt-1">Hours given</p>
+              </div>
+              <div class="ps-card p-5 text-center">
+                <p class="ps-display text-4xl text-brand-deep">
+                  <NumberTicker :value="Number(summary.total_shifts ?? 0)" :decimal-places="0" class="!text-brand-deep" />
+                </p>
+                <p class="text-sm text-ink-soft mt-1">Shifts completed</p>
+              </div>
+              <div class="ps-card p-5 text-center">
+                <p class="ps-display text-4xl" :class="attendanceRateColor">
+                  <template v-if="attendanceRate !== null">
+                    <NumberTicker :value="Number(attendanceRate)" :decimal-places="0" :class="attendanceRateColor" />%
+                  </template>
+                  <template v-else>—</template>
+                </p>
+                <p class="text-sm text-ink-soft mt-1">Turned up</p>
               </div>
             </div>
 
             <!-- Progress to next hour badge -->
             <div v-if="nextHourMilestone" class="ps-card mt-4 p-4">
               <div class="flex justify-between text-xs text-ink-soft mb-1.5">
-                <span>Progress to next badge</span>
+                <span>Next badge</span>
                 <span class="font-medium text-brand-deep">{{ nextHourMilestone.current }} / {{ nextHourMilestone.target }} hrs</span>
               </div>
               <div class="w-full bg-canvas-deep rounded-full h-2">
@@ -55,12 +74,9 @@
 
             <!-- Download buttons -->
             <button
+              v-if="hasHours"
               @click="printCertificate"
-              :disabled="!summary.total_hours || summary.total_hours <= 0"
-              class="mt-4 w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors"
-              :class="summary.total_hours > 0
-                ? 'bg-brand text-white hover:bg-brand-deep'
-                : 'bg-canvas-deep text-ink-soft cursor-not-allowed'"
+              class="ps-btn ps-btn-primary mt-4 w-full"
             >
               <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -70,12 +86,9 @@
             </button>
 
             <button
+              v-if="hasHours"
               @click="printServiceRecord"
-              :disabled="!summary.total_hours || summary.total_hours <= 0"
-              class="mt-2 w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors border"
-              :class="summary.total_hours > 0
-                ? 'border-brand/40 text-brand-deep hover:bg-brand-tint'
-                : 'border-line/20 text-ink-soft cursor-not-allowed'"
+              class="ps-btn ps-btn-ghost mt-2 w-full"
             >
               <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -84,16 +97,13 @@
               Download Service Record
             </button>
 
-            <p v-if="!summary.total_hours || summary.total_hours <= 0" class="text-xs text-ink-soft text-center mt-1">
-              Complete a shift to unlock your certificate.
-            </p>
           </div>
 
           <!-- Right: org card -->
           <div class="md:w-64">
-            <h2 class="text-lg font-semibold text-ink mb-3">I am volunteering for</h2>
-            <div class="bg-brand-tint border border-brand/15 rounded-xl p-4">
-              <p class="font-semibold text-ink text-sm">Passion to Serve</p>
+            <h2 class="ps-display text-xl mb-3">You volunteer with</h2>
+            <div class="ps-card !bg-brand-tint p-4">
+              <p class="font-bold text-ink text-sm">Passion to Serve</p>
               <p class="text-xs text-ink-soft mt-1 leading-relaxed">
                 Supporting our community in Singapore through distribution, wellness, and skill-enhancement events.
               </p>
@@ -103,12 +113,12 @@
 
         <!-- ── BADGES ─────────────────────────────────────────────────── -->
         <div class="mb-8">
-          <h2 class="font-semibold text-ink mb-4">Your Badges</h2>
+          <h2 class="ps-display text-xl mb-4">Your badges</h2>
 
           <!-- Streak widget -->
           <div class="ps-card p-4 mb-4 flex items-center justify-around text-center">
             <div>
-              <p class="text-2xl">🔥</p>
+              <p class="text-2xl ps-flicker">🔥</p>
               <p class="text-2xl font-bold text-brand-deep mt-1">{{ streak.current_weeks }}</p>
               <p class="text-xs text-ink-soft mt-0.5">Current streak</p>
               <p class="text-xs text-ink-soft">weeks</p>
@@ -123,8 +133,11 @@
           </div>
 
           <!-- Badge groups -->
-          <div v-if="badgeGroups.length === 0" class="text-center py-8 text-ink-soft text-sm">
-            No badges loaded yet.
+          <!-- Never "No badges loaded yet" — that reads as a bug, not a state.
+               The locked wall below shows the shape of the reward from day one,
+               so this only fires if the API genuinely returned nothing. -->
+          <div v-if="badgeGroups.length === 0" class="ps-card p-5 text-center text-sm text-ink-soft">
+            Your badge wall is waiting — it fills in as you complete shifts.
           </div>
 
           <div v-else class="space-y-6">
@@ -134,10 +147,8 @@
                 <div
                   v-for="badge in group.badges"
                   :key="badge.badge_key"
-                  class="relative rounded-xl border p-3 flex flex-col items-center text-center transition-all group/badge cursor-default"
-                  :class="badge.earned
-                    ? 'bg-white border-brand/15 shadow-sm'
-                    : 'bg-canvas-deep/60 border-line/15'"
+                  class="ps-card ps-badge relative flex flex-col items-center p-3 text-center"
+                  :class="badge.earned ? '' : 'ps-badge-locked !bg-canvas-deep/60 !shadow-none'"
                 >
                   <!-- Icon -->
                   <div
@@ -178,14 +189,11 @@
                     <p class="text-xs text-ink-soft leading-snug">{{ badge.description }}</p>
                   </template>
 
-                  <!-- Hover tooltip for earned badges -->
-                  <div
-                    v-if="badge.earned"
-                    class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-2 bg-ink text-white text-xs rounded-lg w-44 pointer-events-none opacity-0 group-hover/badge:opacity-100 transition-opacity z-10 shadow-lg"
-                  >
+                  <!-- Was a hover tooltip, so on a phone the reason you earned
+                       a badge was unreachable. It's just text now. -->
+                  <p v-if="badge.earned" class="mt-1 text-[11px] leading-snug text-ink-soft">
                     {{ badge.description }}
-                    <div class="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-gray-900"></div>
-                  </div>
+                  </p>
                 </div>
               </div>
             </div>
@@ -194,17 +202,15 @@
 
         <!-- ── REWARDS / VOUCHERS ──────────────────────────────────────── -->
         <div class="mb-8">
-          <h2 class="font-semibold text-ink mb-1">Rewards</h2>
+          <h2 class="ps-display text-xl mb-1">Rewards</h2>
           <p class="text-xs text-ink-soft mb-4">Earn badges to unlock vouchers from our partners.</p>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div
               v-for="voucher in voucherList"
               :key="voucher.badge_key"
-              class="rounded-xl border overflow-hidden flex flex-col transition-all"
-              :class="voucher.earned
-                ? 'bg-white border-brand/15 shadow-sm'
-                : 'bg-canvas-deep/60 border-line/15'"
+              class="ps-card flex flex-col overflow-hidden"
+              :class="voucher.earned ? '' : '!bg-canvas-deep/60 !shadow-none'"
             >
               <!-- Brand logo banner -->
               <div
@@ -253,15 +259,19 @@
 
         <!-- Session list -->
         <div class="flex items-center justify-between mb-3">
-          <h2 class="font-semibold text-ink">Volunteer Sessions</h2>
+          <h2 class="ps-display text-xl">Your sessions</h2>
           <p v-if="certificates.length > 0" class="text-xs text-ink-soft">
             {{ certificates.length }} sessions total
           </p>
         </div>
 
-        <div v-if="certificates.length === 0" class="text-center py-12 text-ink-soft text-sm">
-          No sessions yet. Complete a shift to see your history here.
-        </div>
+        <StateBlock
+          v-if="certificates.length === 0"
+          title="No sessions logged yet"
+          description="Every shift you complete lands here, with its hours and the organiser who ran it."
+        >
+          <RouterLink to="/volunteer/opportunities" class="ps-btn ps-btn-lime">Find a shift</RouterLink>
+        </StateBlock>
 
         <div v-else class="space-y-3">
           <div
@@ -300,8 +310,7 @@
             <button
               @click="sessionPage--"
               :disabled="sessionPage === 1"
-              class="flex items-center gap-1 px-3 py-1.5 text-sm rounded-lg border transition-colors"
-              :class="sessionPage === 1 ? 'border-line/15 text-ink-soft cursor-not-allowed' : 'border-line/20 text-ink-soft hover:bg-canvas-deep/60'"
+              class="ps-btn ps-btn-ghost !min-h-10 !text-xs"
             >
               <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
@@ -312,8 +321,7 @@
             <button
               @click="sessionPage++"
               :disabled="sessionPage === totalPages"
-              class="flex items-center gap-1 px-3 py-1.5 text-sm rounded-lg border transition-colors"
-              :class="sessionPage === totalPages ? 'border-line/15 text-ink-soft cursor-not-allowed' : 'border-line/20 text-ink-soft hover:bg-canvas-deep/60'"
+              class="ps-btn ps-btn-ghost !min-h-10 !text-xs"
             >
               Next
               <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -358,6 +366,7 @@ import { ref, computed, onMounted } from 'vue'
 import Header from '@/components/Header/Header.vue'
 import PageHero from '@/components/PageHero.vue'
 import StateBlock from '@/components/StateBlock.vue'
+import NumberTicker from '@/components/ui/number-ticker/NumberTicker.vue'
 import LoadingScreen from '@/components/LoadingScreen.vue'
 import VolunteerCertificate from '@/components/Volunteer/VolunteerCertificate.vue'
 import VolunteerServiceRecord from '@/components/Volunteer/VolunteerServiceRecord.vue'
@@ -385,6 +394,8 @@ const pagedCertificates = computed(() => {
   const start = (sessionPage.value - 1) * SESSION_PAGE_SIZE
   return certificates.value.slice(start, start + SESSION_PAGE_SIZE)
 })
+
+const hasHours = computed(() => Number(summary.value.total_hours ?? 0) > 0)
 
 const attendanceRateColor = computed(() => {
   // Three tiers, as originally designed — good / watch / concerning. Mapped

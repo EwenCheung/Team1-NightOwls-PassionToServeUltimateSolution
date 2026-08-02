@@ -11,7 +11,7 @@
 
   <div v-else class="mx-auto max-w-7xl px-2 pt-6 sm:px-6 lg:px-10">
     <PageHero
-      eyebrow="Operator"
+      eyebrow="Organiser"
       title="Event"
       highlight="calendar"
       lede="Everything scheduled across the organisation, so two events never quietly land on the same afternoon."

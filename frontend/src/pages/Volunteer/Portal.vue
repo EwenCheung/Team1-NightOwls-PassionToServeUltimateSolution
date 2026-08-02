@@ -16,7 +16,23 @@
 
       <StateBlock v-else-if="loadError" variant="error" title="Something went wrong" :description="loadError" />
 
+      <!-- Filling in a profile is a chore with no visible payoff. This says what
+           the payoff is (better matches) and how close they are to it — and the
+           missing-field hint names the one thing worth doing next. -->
       <form v-else @submit.prevent="save" class="space-y-6">
+        <div class="ps-card p-4">
+          <div class="mb-2 flex items-baseline justify-between gap-3">
+            <p class="text-sm font-bold text-ink">Profile {{ completion.percent }}% complete</p>
+            <p class="text-xs text-ink-soft">{{ completion.hint }}</p>
+          </div>
+          <div class="h-2.5 overflow-hidden rounded-full border-2 border-line/15 bg-canvas-deep">
+            <div
+              class="h-full rounded-full transition-all duration-700"
+              :class="completion.percent === 100 ? 'bg-lime' : 'bg-brand'"
+              :style="{ width: `${completion.percent}%` }"
+            ></div>
+          </div>
+        </div>
         <!-- Avatar -->
         <div class="flex items-center gap-4">
           <img :src="profile.picture || defaultAvatar" alt="" class="h-16 w-16 shrink-0 rounded-full border-2 border-line object-cover" />
@@ -125,7 +141,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import Header from '@/components/Header/Header.vue'
 import PageHero from '@/components/PageHero.vue'
 import StateBlock from '@/components/StateBlock.vue'
@@ -155,6 +171,27 @@ const form = ref({
   languages: [],
   availability: {},
   background: '',
+})
+
+// The four fields the match scorer actually reads, weighted equally. Skills and
+// languages are what move a score most, so those are named first in the hint.
+const completion = computed(() => {
+  const f = form.value
+  const filled = [
+    !!f.name.trim(),
+    f.skills.length > 0,
+    f.languages.length > 0,
+    Object.values(f.availability || {}).some(Boolean),
+  ]
+  const percent = Math.round((filled.filter(Boolean).length / filled.length) * 100)
+  const missing = ['your name', 'some skills', 'the languages you speak', 'when you’re free']
+    .filter((_, i) => !filled[i])
+  return {
+    percent,
+    hint: missing.length
+      ? `Add ${missing[0]} for better matches`
+      : 'Everything the matcher needs — nice one',
+  }
 })
 
 const availabilitySlots = [

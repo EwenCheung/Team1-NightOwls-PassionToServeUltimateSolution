@@ -10,7 +10,7 @@
 
   <section v-else class="mx-auto max-w-[1200px] px-4 md:px-6 mt-4 mb-6">
     <PageHero
-      eyebrow="Operator"
+      eyebrow="Organiser"
       title="Every event,"
       highlight="one board"
       lede="Create an event, then track its logistics, sign-ups and volunteers from a single place instead of chasing threads across inboxes."

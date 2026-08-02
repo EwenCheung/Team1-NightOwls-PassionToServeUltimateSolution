@@ -16,9 +16,13 @@
 
       <StateBlock v-else-if="error" variant="error" title="Something went wrong" :description="error" />
 
-      <div v-else-if="shifts.length === 0" class="text-center py-20 text-ink-soft">
-        No upcoming shifts. <RouterLink to="/volunteer/opportunities" class="text-brand hover:underline">Browse opportunities →</RouterLink>
-      </div>
+      <StateBlock
+        v-else-if="shifts.length === 0"
+        title="Nothing on your calendar yet"
+        description="Pick up one shift and it shows here with its board, your tasks and the people you'll be working alongside."
+      >
+        <RouterLink to="/volunteer/opportunities" class="ps-btn ps-btn-lime">See what needs help</RouterLink>
+      </StateBlock>
 
       <template v-else>
         <!-- Volunteers are the one role without a calendar page, so this is
@@ -68,7 +72,7 @@
               <!-- Prefer real task role tags; fall back to a task count, since
                    falling back to task titles produces a sentence, not a label. -->
               <p v-if="summaryLine(shift)" class="ps-eyebrow text-teal-deep">{{ summaryLine(shift) }}</p>
-              <span v-else class="text-xs font-semibold text-ink-soft">No tasks yet</span>
+              <span v-else class="text-xs font-semibold text-ink-soft">Tasks coming soon</span>
               <span class="text-base font-bold text-ink-soft">›</span>
             </div>
 

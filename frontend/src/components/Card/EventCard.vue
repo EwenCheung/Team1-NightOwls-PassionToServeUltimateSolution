@@ -12,7 +12,7 @@
           <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
             <path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0L3.3 9.7a1 1 0 111.4-1.4l3.8 3.8 6.8-6.8a1 1 0 011.4 0z" clip-rule="evenodd"/>
           </svg>
-          Registered
+          You're going
       </div>
 
       <div
@@ -69,7 +69,7 @@
                        opacity-0 transition-opacity duration-300 group-hover/card:opacity-100"
               >
                 <p class="translate-y-4 text-sm font-bold text-white transition-transform duration-300 group-hover/card:translate-y-0">
-                  {{ student ? 'Click for more details' : 'Click to view responses'}}
+                  {{ student ? "See what's happening →" : 'Click to view responses'}}
                 </p>
               </div>
 
@@ -117,13 +117,21 @@
                 >
                 <template v-if="student">
                   <div>
-                    <div class="flex items-center gap-3">
-                      <span class="text-sm inline-flex items-center gap-2 font-semibold text-ink-soft">
+                    <!-- Same two numbers as before, said as momentum rather
+                         than as a fraction. "18 going · 12 spots left" invites;
+                         "18 / 30" is a status readout, and "0 / 30" actively
+                         discourages the first person to arrive. -->
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="text-sm inline-flex items-center gap-2 font-semibold" :class="attendance.tone">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-teal-deep" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-3-3h-2M9 20H4v-2a3 3 0 013-3h2m6-4a4 4 0 100-8 4 4 0 000 8zm-6 0a4 4 0 100-8 4 4 0 000 8z" />
                         </svg>
-                        {{ numSignups }} / {{maxSignups}}
+                        {{ attendance.text }}
                       </span>
+                      <span
+                        v-if="soonLabel"
+                        class="inline-flex items-center rounded-full border-2 border-line bg-sun px-2.5 py-0.5 text-[0.6875rem] font-bold text-ink"
+                      >{{ soonLabel }}</span>
                     </div>
                     <div v-if="interestTagLabels.length" class="flex flex-wrap gap-1.5 mt-1.5">
                       <CBD
@@ -227,6 +235,39 @@ const interestTagLabels = computed(() =>
 function handlePosterError() {
   posterLoadError.value = true
 }
+
+// Spots-left framing. Deliberately silent about capacity when maxSignups is
+// the default 100 stand-in and nobody has signed up — inventing scarcity for a
+// brand-new event would be a lie, and "be the first" is the better invitation.
+const attendance = computed(() => {
+  const going = props.numSignups ?? 0
+  const max = props.maxSignups ?? 0
+  const left = max > 0 ? Math.max(0, max - going) : null
+
+  if (left === 0 && max > 0) return { text: `Full · ${going} going`, tone: 'text-ink-soft' }
+  if (going === 0) return { text: 'Be the first to sign up', tone: 'text-teal-deep' }
+  if (left !== null && left <= Math.max(1, Math.round(max * 0.2))) {
+    return { text: `Filling up — ${left} spot${left === 1 ? '' : 's'} left`, tone: 'text-coral-deep' }
+  }
+  if (left !== null) return { text: `${going} going · ${left} spots left`, tone: 'text-ink-soft' }
+  return { text: `${going} going`, tone: 'text-ink-soft' }
+})
+
+// Urgency without a countdown clock. Only fires inside 7 days, so it stays
+// meaningful rather than decorating every card in the grid.
+const soonLabel = computed(() => {
+  const start = new Date(props.start)
+  const now = new Date()
+  if (start < now) return ''
+  // Compare calendar days in SG, not raw hours — an event tomorrow evening is
+  // under 24h away but is still "Tomorrow", not "Today".
+  const sgDay = (d) => Date.parse(d.toLocaleDateString('en-US', { timeZone: SG_TZ }))
+  const days = Math.round((sgDay(start) - sgDay(now)) / 864e5)
+  if (days === 0) return 'Today'
+  if (days === 1) return 'Tomorrow'
+  if (days < 7) return 'This week'
+  return ''
+})
 
 const statusLabel = computed(() => {
   const now = new Date()

@@ -449,6 +449,32 @@ watch(
   { deep: true }
 )
 
+/* ...and the other direction: the parent can reset the filters itself (the
+   "Clear filters" button on the empty state). Without this the inputs keep
+   showing a query that is no longer being applied. */
+function matchesLocal(v) {
+  return (v.query || '') === local.query
+    && (v.startDate || '') === local.startDate
+    && (v.endDate || '') === local.endDate
+    && !!v.followedOnly === local.followedOnly
+    && (v.status || 'All') === local.status
+    && [...(v.tags || [])].join() === [...local.tags].join()
+}
+watch(
+  () => props.modelValue,
+  (v) => {
+    if (!v || matchesLocal(v)) return
+    local.query = v.query || ''
+    local.startDate = v.startDate || ''
+    local.endDate = v.endDate || ''
+    local.tags = new Set(v.tags || [])
+    local.followedOnly = !!v.followedOnly
+    local.status = v.status || 'All'
+    mobileTempTags.value = new Set(local.tags)
+  },
+  { deep: true }
+)
+
 onMounted(() => {
   maybeEmit()
 })

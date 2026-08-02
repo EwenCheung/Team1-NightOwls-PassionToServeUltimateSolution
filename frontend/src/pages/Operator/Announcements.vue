@@ -11,7 +11,7 @@
   <div v-else class="flex justify-center px-4 py-6 md:px-12">
     <div class="w-full max-w-7xl">
       <PageHero
-        eyebrow="Operator"
+        eyebrow="Organiser"
         title="Announcements"
         lede="Post updates once and reach the right audience — no more re-typing the same message into three different threads."
         accent="sun"
@@ -33,7 +33,7 @@
       </p>
 
       <div v-if="events.length === 0" class="text-center py-16">
-        <p class="text-ink-soft text-lg">No announcements created yet</p>
+        <p class="text-ink-soft text-lg">No announcements yet — post one to reach everyone signed up.</p>
         <p class="text-ink-soft text-sm mt-2">Click "New Announcement" to create your first announcement</p>
       </div>
 

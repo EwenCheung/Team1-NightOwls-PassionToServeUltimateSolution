@@ -145,7 +145,7 @@
                       <span class="font-medium">{{ event?.organizer }}</span>
                     </div>
 
-                    <!-- Follow button removed: Passion To Serve is the only
+                    <!-- Follow button removed: Passion to Serve is the only
                          organisation posting events, so "follow an organiser"
                          is a control that can only ever have one value. The
                          backend follows API and table are left intact — other

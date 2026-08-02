@@ -357,7 +357,7 @@ function isNavActive(href) {
 }
 
 const roleLabel = computed(() => {
-  const labels = { operator: 'Operator', volunteer: 'Volunteer', beneficiary: 'Member' };
+  const labels = { operator: 'Organiser', volunteer: 'Volunteer', beneficiary: 'Member' };
   return labels[role.value] || '';
 });
 

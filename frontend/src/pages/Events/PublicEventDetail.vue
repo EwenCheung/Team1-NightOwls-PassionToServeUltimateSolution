@@ -52,7 +52,7 @@
                 :disabled="signingUp || participantFull"
                 class="ps-btn ps-btn-primary flex-1"
               >
-                {{ participantFull ? 'Participant places full' : (signingUp ? 'Checking…' : 'Join as participant') }}
+                {{ participantFull ? 'Participant places full' : (signingUp ? 'Checking…' : 'Join as a participant') }}
               </button>
 
               <button
@@ -64,6 +64,16 @@
                 {{ volunteerFull ? 'Volunteer places full' : (signingUp ? 'Checking…' : 'Help out as volunteer') }}
               </button>
             </div>
+
+            <!-- A full event used to be a dead end on both doors. Offering to
+                 come back to someone keeps the intent, and tells the organiser
+                 there was more demand than places. -->
+            <p v-if="participantFull && volunteerFull" class="mt-3 text-sm text-ink-soft">
+              This one's full — but
+              <RouterLink to="/browse" class="font-semibold text-teal-deep underline-offset-4 hover:underline">
+                there's usually something else coming up
+              </RouterLink>.
+            </p>
 
             <p v-if="!user" class="mt-2 text-xs text-ink-soft">
               You'll need to log in or create a free account first — we'll bring you straight back here.
@@ -175,7 +185,7 @@ async function handleSignUp() {
     return
   }
   if (user.value.role !== 'beneficiary') {
-    signupError.value = `You're signed in as a ${user.value.role}. Sign up for events from a member account.`
+    signupError.value = `You're signed in as a ${roleLabel(user.value.role)}. Joining an event needs a member account.`
     return
   }
   showRegFormModal.value = true
@@ -200,7 +210,7 @@ async function handleVolunteer() {
     return
   }
   if (user.value.role !== 'volunteer') {
-    signupError.value = `You're signed in as a ${user.value.role}. Volunteering needs a volunteer account.`
+    signupError.value = `You're signed in as a ${roleLabel(user.value.role)}. Volunteering needs a volunteer account.`
     return
   }
   await submitVolunteerSignup()
@@ -231,6 +241,12 @@ function formatDateRange(start, end) {
   const s = new Date(start).toLocaleString('en-SG', opts)
   const e = new Date(end).toLocaleString('en-SG', opts)
   return s === e ? s : `${s} – ${e}`
+}
+
+// The raw role identifiers ('beneficiary', 'operator') were being printed
+// straight into this message. They're database values, not words we show.
+function roleLabel(role) {
+  return { beneficiary: 'member', volunteer: 'volunteer', operator: 'organiser' }[role] || role
 }
 
 function formatCategory(c) {

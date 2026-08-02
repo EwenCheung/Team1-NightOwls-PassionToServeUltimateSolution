@@ -70,7 +70,7 @@
             </template>
           </draggable>
 
-          <p v-if="columns[col.status].length === 0" class="mt-3 text-center text-xs font-semibold text-ink-soft">No tasks</p>
+          <p v-if="columns[col.status].length === 0" class="mt-3 text-center text-xs font-semibold text-ink-soft">Nothing here — drag a task across</p>
         </div>
       </div>
     </template>

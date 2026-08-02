@@ -5,17 +5,17 @@
   </div>
 
   <div v-else-if="authError || errorMsg" class="mx-auto max-w-[1200px] px-4 md:px-6 mt-8">
-    <StateBlock variant="error" title="We couldn't load your events" :description="authError || errorMsg">
-      <button class="ps-btn ps-btn-primary" @click="loadEvents()">Try again</button>
+    <StateBlock variant="error" :title="t('homePage.errorTitle')" :description="authError || errorMsg">
+      <button class="ps-btn ps-btn-primary" @click="loadEvents()">{{ t('homePage.tryAgain') }}</button>
     </StateBlock>
   </div>
 
   <section v-else class="mx-auto max-w-[1200px] px-4 md:px-6 mt-4">
     <PageHero
       :eyebrow="$t('nav.home')"
-      title="What's on"
-      highlight="near you"
-      lede="Browse everything Passion to Serve is running — wellness sessions, item distributions and skills classes. Sign up in a couple of taps."
+      :title="t('homePage.title')"
+      :highlight="t('homePage.highlight')"
+      :lede="t('homePage.lede')"
       accent="lime"
     >
       <template #actions>
@@ -55,20 +55,18 @@
         📷
       </span>
       <span class="min-w-0 flex-1">
-        <span class="ps-eyebrow !text-[0.625rem] block">You went to this</span>
+        <span class="ps-eyebrow !text-[0.625rem] block">{{ t('homePage.photoWent') }}</span>
         <span class="ps-display block truncate text-lg">{{ photoPrompt.title }}</span>
-        <span class="block text-sm text-ink-soft">
-          Add your photos and we might use them in a story about the day.
-        </span>
+        <span class="block text-sm text-ink-soft">{{ t('homePage.photoBody') }}</span>
       </span>
-      <span class="ps-btn ps-btn-lime !min-h-10 !text-sm">Add photos</span>
+      <span class="ps-btn ps-btn-lime !min-h-10 !text-sm">{{ t('homePage.photoCta') }}</span>
     </RouterLink>
 
     <!-- Filter -->
     <FilterCard class="mb-6" v-model="filters" :tags="ALL_INTEREST_TAGS" :showFollowed="false"/>
 
     <p v-if="hasFilters && events.length > 0" class="ps-eyebrow mb-5">
-      Showing {{ events.length }} of {{ totalEvents }} — page {{ currentPage }} of {{ totalPages }}
+      {{ t('homePage.showing', { shown: events.length, total: totalEvents, page: currentPage, pages: totalPages }) }}
     </p>
 
     <!-- Cards grid -->
@@ -89,8 +87,9 @@
       class="grid gap-6 auto-rows-fr [grid-template-columns:repeat(auto-fill,minmax(280px,1fr))]"
     >
       <EventCard
-        v-for="ev in events"
+        v-for="(ev, i) in events"
         :key="ev.id"
+        :style="{ transitionDelay: `${Math.min(i, 8) * 45}ms` }"
         :title="ev.title"
         :subheader="ev.subheader"
         :description="ev.description"
@@ -151,9 +150,13 @@
     <StateBlock
       v-if="!showLoading && events.length === 0"
       class="mt-6"
-      title="No events match your filters"
-      description="Try widening the date range, or clearing a few interest tags to see everything that's coming up."
-    />
+      :title="t('homePage.emptyTitle')"
+      :description="t('homePage.emptyDesc')"
+    >
+      <button v-if="hasFilters" class="ps-btn ps-btn-lime" @click="clearFilters">
+        {{ t('homePage.clearFilters') }}
+      </button>
+    </StateBlock>
 
     <!-- Pagination controls -->
     <nav v-if="totalPages > 1" class="mt-8 mb-6 flex flex-wrap items-center justify-center gap-2" aria-label="Pagination">
@@ -195,6 +198,7 @@
 
 <script setup>
 import { ref, watch, computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { apiClient } from '@/utils/api'
 import { useAuth } from '@/composables/useAuth'
@@ -218,6 +222,7 @@ const confettiCbd = ref(null)
 
 const { loading: loadingUser, error: authError, displayName, avatarUrl, loadOnce, refresh } = useAuth()
 const route = useRoute()
+const { t } = useI18n()
 
 const showOnboarding = ref(false)
 const continueLearning = ref(null)
@@ -329,6 +334,10 @@ const hasFilters = computed(() =>
 );
 
 let filterTimer = null;
+
+function clearFilters() {
+  filters.value = { query: '', startDate: '', endDate: '', tags: [], followedOnly: false };
+}
 
 async function checkCredentials(){
     const userProfile = await apiClient.get('/auth/me');

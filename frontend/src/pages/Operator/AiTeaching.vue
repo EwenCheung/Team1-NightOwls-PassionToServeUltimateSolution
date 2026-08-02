@@ -12,7 +12,7 @@
   <div v-else class="flex justify-center px-4 py-6 md:px-12">
     <div class="w-full max-w-7xl">
       <PageHero
-        eyebrow="Operator"
+        eyebrow="Organiser"
         title="How the AI"
         highlight="teaches"
         lede="The AI teacher sits beside each course video and answers learners' questions. Set this once per subject and every lesson uses it — including ones you add later."

@@ -12,7 +12,7 @@
   <div v-else class="flex justify-center px-4 py-6 md:px-12">
     <div class="w-full max-w-7xl">
       <PageHero
-        eyebrow="Operator"
+        eyebrow="Organiser"
         title="AI"
         highlight="settings"
         lede="Tell the AI who you are and how you'd like it to write. These settings apply everywhere the platform uses AI — event descriptions, task boards, announcements and sign-up forms."

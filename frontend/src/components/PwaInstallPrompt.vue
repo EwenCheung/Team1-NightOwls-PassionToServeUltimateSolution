@@ -12,7 +12,7 @@
         </svg>
       </div>
       <div class="flex-1 min-w-0">
-        <p class="text-sm font-semibold text-ink">Install Passion To Serve</p>
+        <p class="text-sm font-semibold text-ink">Install Passion to Serve</p>
         <p class="text-xs text-ink-soft">Add to your home screen for quick access</p>
       </div>
       <div class="flex flex-col gap-1">

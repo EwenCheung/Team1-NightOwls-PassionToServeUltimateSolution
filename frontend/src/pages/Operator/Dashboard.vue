@@ -3,7 +3,7 @@
 
   <main class="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 py-6">
     <PageHero
-      eyebrow="Operator"
+      eyebrow="Organiser"
       title="Your"
       highlight="workspace"
       lede="Your details, your latest event, and what's happened recently across the organisation."
@@ -64,7 +64,7 @@
           <CustomiseForm v-if="showCustomiseFormModal && selectedEvent" @close="showCustomiseFormModal = false" :eventData="selectedEvent"/>
 
           <button @click="toggleAnnouncement"
-            class="w-full py-4 rounded-full bg-white text-ink font-medium border-2 border-brand hover:bg-brand-tint transition flex items-center justify-center gap-3"
+            class="ps-btn ps-btn-ghost w-full !py-4"
           >
             <span class="text-xl leading-none">+</span> New Announcement
           </button>
@@ -115,6 +115,8 @@
       </section>
     </div>
 
+    <CbdEffects v-if="showConfetti" cbd="event-created" @complete="showConfetti = false" />
+
     <!-- Edit operator picture modal -->
     <Teleport to="body">
       <EditProfilePicture
@@ -144,11 +146,13 @@ import NewEventForm from "@/components/Modal/NewEventForm.vue"
 import NewAnnouncementForm from "@/components/Modal/AnnouncementForm.vue"
 import EditProfilePicture from '@/components/Modal/EditProfilePicture.vue'
 import CustomiseForm from '@/components/Modal/CustomiseForm.vue'
+import CbdEffects from '@/components/Animations/CbdEffects.vue'
 
 const { user, role, loadOnce, updateAvatar } = useAuth()
 const { showSuccess, showError } = useToast()
 
 const newEvent = ref(false);
+const showConfetti = ref(false);
 const newAnnouncement = ref(false);
 const showEdit = ref(false);
 const showCustomiseFormModal = ref(false);
@@ -286,6 +290,8 @@ function openCustomiseForm(eventData) {
 async function handleNewEventCreated() {
   try {
     await Promise.all([loadLatestEvent(), loadRecentEvents(), loadOperatorDetails()]);
+    showConfetti.value = true;
+    showSuccess("Event created — it's live for members and volunteers now");
   } catch(e) {
     console.error('Error refreshing events', e);
   } finally {
@@ -305,7 +311,7 @@ async function handleNewAnnouncementCreated() {
 
 const operatorFields = [
   { key: 'email', label: 'Email' },
-  { key: 'cbd', label: 'CBD' },
+  { key: 'cbd', label: 'Focus area' },
   { key: 'events_count', label: 'Number of events', readonly: true },
   { key: 'announcements_count', label: 'Number of announcements', readonly: true },
   { key: 'followers_count', label: 'Number of followers', readonly: true },

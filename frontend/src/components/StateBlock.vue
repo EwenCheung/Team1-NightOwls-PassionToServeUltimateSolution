@@ -56,7 +56,7 @@ const TONES = {
   loading: { chip: 'bg-brand-tint text-brand',      label: 'text-brand',      kicker: 'Loading' },
   error:   { chip: 'bg-coral text-ink',             label: 'text-coral-deep', kicker: 'Something went wrong' },
   success: { chip: 'bg-lime text-ink',              label: 'text-lime-deep',  kicker: 'Done' },
-  empty:   { chip: 'bg-canvas-deep text-teal-deep', label: 'text-teal-deep',  kicker: 'Nothing here yet' },
+  empty:   { chip: 'bg-canvas-deep text-teal-deep', label: 'text-teal-deep',  kicker: 'Nothing here — yet' },
 }
 const tone = computed(() => TONES[props.variant] || TONES.empty)
 </script>
