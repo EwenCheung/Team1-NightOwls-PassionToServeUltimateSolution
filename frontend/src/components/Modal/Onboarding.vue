@@ -1,50 +1,53 @@
 <template>
   <Teleport to="body">
-    <div class="fixed inset-0 z-[71] flex justify-center items-center py-7 overflow-y-auto">
-      <div class="max-w-sm w-full rounded overflow-hidden shadow-lg relative bg-white">
+    <div class="fixed inset-0 z-[71] flex justify-center items-center px-4 py-7 overflow-y-auto">
+      <!-- Uses the app's own kit (ps-card / ps-input / ps-btn). This is the
+           first screen a new member ever sees, so it should not look like a
+           different product from the one they just signed up for. -->
+      <div class="ps-card w-full max-w-md overflow-hidden">
         <transition name="fade" mode="out-in">
-          <div :key="pageNum" :class="pageNum >= 2 && pageNum <= 4 ? 'min-h-[480px]' : ''">
-            <div v-if="pageNum === 1" class="px-8 py-6">
-              <div class="font-bold text-3xl mb-4 text-center text-brand">Welcome!</div>
-              <p class="text-ink-soft text-sm mb-6 mt-6">
-                Your all-in-one space to discover, join, and keep track of events. Build your profile to stay connected with what's happening.
+          <div :key="pageNum" class="px-6 py-7 sm:px-8" :class="pageNum >= 2 && pageNum <= 4 ? 'min-h-[440px]' : ''">
+            <div v-if="pageNum === 1">
+              <p class="ps-eyebrow mb-3 text-teal-deep">
+                <span class="h-1.5 w-1.5 rounded-full bg-teal-deep" aria-hidden="true"></span>
+                {{ t('onboarding.eyebrow') }}
+              </p>
+              <h2 class="ps-display text-3xl">
+                {{ firstName ? t('onboarding.welcomeTitle', { name: firstName }) : t('onboarding.welcomeTitleAnon') }}
+              </h2>
+              <p class="mt-4 text-sm leading-relaxed text-ink-soft">
+                {{ t('onboarding.welcomeBody') }}
               </p>
             </div>
 
-            <div v-else-if="pageNum === 2" class="px-8 py-6">
-              <div class="font-bold text-3xl mb-4 text-center text-brand">
-                Complete your profile
-              </div>
-
-              <p class="text-ink-soft text-sm mb-6">
-                This information helps operators validate your attendance for events.
+            <div v-else-if="pageNum === 2">
+              <h2 class="ps-display text-2xl">{{ t('onboarding.aboutYouTitle') }}</h2>
+              <p class="mt-2 mb-6 text-sm leading-relaxed text-ink-soft">
+                {{ t('onboarding.aboutYouBody') }}
               </p>
 
               <form class="space-y-4">
                 <div>
-                  <label class="ps-label">Name</label>
-                  <div class="w-full rounded-lg border border-line/15 bg-canvas px-3 py-2 text-sm text-ink-soft">
-                    {{ displayName }}
-                  </div>
+                  <label class="ps-label">{{ t('onboarding.nameLabel') }}</label>
+                  <div class="ps-input flex items-center !bg-canvas text-ink-soft">{{ displayName }}</div>
                 </div>
 
                 <div>
-                  <label for="phone" class="ps-label">
-                    Phone Number
-                  </label>
+                  <label for="phone" class="ps-label">{{ t('onboarding.phoneLabel') }}</label>
                   <input
                     type="tel"
                     v-model="form.phone"
                     id="phone"
                     placeholder="+65 1234 5678"
-                    :class="['w-full rounded-lg border hover:border-brand px-3 py-2 focus:ring-2 focus:ring-brand focus:outline-none text-sm', errors.phone ? 'border-coral-deep' : 'border-line/20']"
+                    class="ps-input"
+                    :class="errors.phone ? '!border-coral-deep' : ''"
                   />
-                  <p v-if="errors.phone" class="text-coral-deep text-xs mt-1">{{ errors.phone }}</p>
+                  <p v-if="errors.phone" class="mt-1.5 text-xs font-semibold text-coral-deep">{{ errors.phone }}</p>
                 </div>
 
                 <div>
                   <label for="picture" class="ps-label">
-                    Profile Photo <span class="text-ink-soft font-normal">(optional)</span>
+                    {{ t('onboarding.photoLabel') }} <span class="font-normal normal-case tracking-normal">{{ t('onboarding.optional') }}</span>
                   </label>
                   <input
                     type="file"
@@ -59,16 +62,14 @@
               </form>
             </div>
 
-            <div v-else-if="pageNum === 3" class="px-8 py-6 flex flex-col justify-center">
-              <div class="font-bold text-3xl mb-4 text-center text-brand">Almost there!</div>
-              <p class="text-ink-soft text-center text-sm mb-2">
-                Choose what you're interested in!
-              </p>
-              <p v-if="errors.interests" class="text-coral-deep text-xs text-center mb-4">{{ errors.interests }}</p>
+            <div v-else-if="pageNum === 3">
+              <h2 class="ps-display text-2xl">{{ t('onboarding.interestsTitle') }}</h2>
+              <p class="mt-2 mb-5 text-sm leading-relaxed text-ink-soft">{{ t('onboarding.interestsBody') }}</p>
+              <p v-if="errors.interests" class="mb-4 text-xs font-semibold text-coral-deep">{{ errors.interests }}</p>
 
               <div class="mb-6">
-                <p class="text-xs font-semibold text-ink-soft uppercase mb-2">Courses</p>
-                <div class="flex flex-wrap gap-3">
+                <p class="ps-label">{{ t('onboarding.coursesLabel') }}</p>
+                <div class="flex flex-wrap gap-2.5">
                   <CBD
                     v-for="track in courseTracks"
                     :key="track.value"
@@ -80,8 +81,8 @@
               </div>
 
               <div>
-                <p class="text-xs font-semibold text-ink-soft uppercase mb-2">Activities</p>
-                <div class="flex flex-wrap gap-3">
+                <p class="ps-label">{{ t('onboarding.activitiesLabel') }}</p>
+                <div class="flex flex-wrap gap-2.5">
                   <CBD
                     v-for="tag in activityTags"
                     :key="tag.value"
@@ -93,39 +94,38 @@
               </div>
             </div>
 
-            <div v-else-if="pageNum === 4" class="px-8 py-6">
-              <div class="font-bold text-3xl mb-4 text-center text-brand">Your goals</div>
+            <div v-else-if="pageNum === 4">
+              <h2 class="ps-display text-2xl">{{ t('onboarding.goalTitle') }}</h2>
+              <p class="mt-2 mb-5 text-sm leading-relaxed text-ink-soft">{{ t('onboarding.goalBody') }}</p>
 
               <div class="mb-5">
-                <label for="learning_goal" class="ps-label">
-                  What do you want to learn?
-                </label>
+                <label for="learning_goal" class="ps-label">{{ t('onboarding.goalLabel') }}</label>
                 <textarea
                   v-model="form.learning_goal"
                   id="learning_goal"
                   rows="3"
-                  placeholder="e.g. I want to learn basic computer skills to apply for jobs online"
-                  :class="['w-full rounded-lg border hover:border-brand px-3 py-2 focus:ring-2 focus:ring-brand focus:outline-none text-sm resize-none', errors.learning_goal ? 'border-coral-deep' : 'border-line/20']"
+                  :placeholder="t('onboarding.goalPlaceholder')"
+                  class="ps-input resize-none py-2.5"
                 />
-                <p v-if="errors.learning_goal" class="text-coral-deep text-xs mt-1">{{ errors.learning_goal }}</p>
               </div>
 
               <div v-if="selectedInterests.length">
                 <p class="ps-label">
-                  What do you already know? <span class="text-ink-soft font-normal">(optional)</span>
+                  {{ t('onboarding.knowledgeLabel') }} <span class="font-normal normal-case tracking-normal">{{ t('onboarding.optional') }}</span>
                 </p>
                 <div class="space-y-3">
                   <div v-for="track in interestedTracks" :key="track.value">
-                    <p class="text-xs text-ink-soft mb-1">{{ track.label }}</p>
+                    <p class="mb-1.5 text-xs font-semibold text-ink-soft">{{ track.label }}</p>
                     <div class="flex flex-wrap gap-2">
                       <button
                         v-for="level in skillLevels"
                         :key="level.value"
                         type="button"
                         @click="setKnowledgeLevel(track.value, level.value)"
-                        :class="['text-xs rounded-full border px-3 py-1', form.starting_knowledge[track.value] === level.value ? 'bg-brand text-white border-brand' : 'border-line/20 text-ink-soft hover:border-brand']"
+                        class="ps-btn !min-h-9 !px-3.5 !text-xs"
+                        :class="form.starting_knowledge[track.value] === level.value ? 'ps-btn-lime' : 'ps-btn-ghost'"
                       >
-                        {{ level.label }}
+                        {{ t(`onboarding.level_${level.value}`) }}
                       </button>
                     </div>
                   </div>
@@ -133,62 +133,61 @@
               </div>
             </div>
 
-            <div v-else-if="pageNum === 5" class="px-8 py-6">
-              <div class="font-bold text-3xl mb-4 text-center text-brand">You're all set!</div>
-              <p class="text-ink-soft text-center text-sm mb-4">
-                Welcome aboard! Start exploring events and make the most of your experience.
+            <div v-else-if="pageNum === 5" class="text-center">
+              <span class="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-full border-2 border-line bg-lime text-3xl" aria-hidden="true">🎉</span>
+              <h2 class="ps-display text-2xl">{{ t('onboarding.doneTitle') }}</h2>
+              <!-- Reflect back what they just told us, rather than generic
+                   "make the most of your experience" filler. -->
+              <p class="mt-3 text-sm leading-relaxed text-ink-soft">
+                {{ firstTrackLabel ? t('onboarding.doneBodyTrack', { track: firstTrackLabel }) : t('onboarding.doneBody') }}
               </p>
-              <div v-if="generalError" class="bg-coral/10 border border-coral/30 text-coral-deep px-4 py-3 rounded text-sm text-center">
+              <p v-if="generalError" class="mt-4 rounded-2xl border-2 border-coral/40 bg-coral/10 px-4 py-3 text-sm font-semibold text-coral-deep">
                 {{ generalError }}
-              </div>
+              </p>
             </div>
           </div>
         </transition>
 
-        <div v-if="pageNum === 1" class="flex justify-center px-5 mt-2">
-          <button
-            @click="nextPage"
-            class="bg-brand hover:bg-brand-deep text-white font-bold py-2 px-6 rounded mb-5"
-          >
-            Start
-          </button>
-        </div>
-
-        <div v-else-if="pageNum === maxPage" class="flex justify-center px-5 mt-2">
-          <button
-            @click="nextPage"
-            :disabled="loading"
-            class="bg-brand hover:bg-brand-deep text-white font-bold py-2 px-6 rounded mb-5 disabled:bg-brand disabled:cursor-not-allowed">
-            {{ loading ? 'Submitting...' : 'Finish' }}
-          </button>
-        </div>
-
-        <div v-else class="flex justify-between items-center px-5 mt-2">
-          <button
-            @click="previousPage"
-            class="bg-brand hover:bg-brand-deep text-white font-bold py-1 px-3 rounded mb-5 disabled:bg-brand-tint disabled:cursor-default"
-            :disabled="pageNum===2"
-          >
-            Back
-          </button>
-
-          <div class="flex gap-2 mb-5 relative z-10">
-            <button
-              v-for="page in (maxPage - pagesNotInSlider)"
-              :key="page"
-              @click="navigateToPage(page + 1)"
-              class="w-2.5 h-2.5 rounded-full transition-all duration-300 cursor-pointer"
-              :class="pageNum === page + 1 ? 'bg-brand w-8' : 'bg-brand hover:bg-brand'"
-              :aria-label="`Go to page ${page + 1}`"
-            />
+        <div class="px-6 pb-6 sm:px-8">
+          <div v-if="pageNum === 1">
+            <button @click="nextPage" class="ps-btn ps-btn-primary w-full">{{ t('onboarding.start') }}</button>
           </div>
 
+          <div v-else-if="pageNum === maxPage">
+            <button @click="nextPage" :disabled="loading" class="ps-btn ps-btn-lime w-full">
+              {{ loading ? t('onboarding.submitting') : t('onboarding.finish') }}
+            </button>
+          </div>
+
+          <div v-else class="flex items-center justify-between gap-3">
+            <button
+              @click="previousPage"
+              class="ps-btn ps-btn-ghost !px-4"
+              :disabled="pageNum === 2"
+            >{{ t('onboarding.back') }}</button>
+
+            <div class="flex gap-2" aria-hidden="true">
+              <button
+                v-for="page in (maxPage - pagesNotInSlider)"
+                :key="page"
+                @click="navigateToPage(page + 1)"
+                class="h-2.5 rounded-full border-2 border-line transition-all duration-300"
+                :class="pageNum === page + 1 ? 'w-8 bg-lime' : 'w-2.5 bg-white'"
+                :aria-label="`Go to page ${page + 1}`"
+              />
+            </div>
+
+            <button @click="nextPage" class="ps-btn ps-btn-primary !px-4">{{ t('onboarding.next') }}</button>
+          </div>
+
+          <!-- The goal step used to hard-block anyone who couldn't put a
+               learning goal into words — which is exactly the person this
+               platform exists for. It's a prompt now, not a gate. -->
           <button
-            @click="nextPage"
-            class="bg-brand hover:bg-brand-deep text-white font-bold py-1 px-3 rounded mb-5"
-          >
-            Next
-          </button>
+            v-if="pageNum === 4"
+            @click="pageNum = maxPage"
+            class="mt-3 w-full text-center text-xs font-semibold text-ink-soft underline-offset-4 hover:underline"
+          >{{ t('onboarding.skip') }}</button>
         </div>
       </div>
     </div>
@@ -198,6 +197,7 @@
 
 <script setup>
 import { reactive, ref, computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { apiClient } from '@/utils/api';
 import { useAuth } from '@/composables/useAuth';
@@ -207,8 +207,13 @@ import CBD from '../Button/CBD.vue';
 const emit = defineEmits(['close']);
 
 const router = useRouter();
+const { t } = useI18n();
 
 const { loading: loadingUser, error: authError, displayName, loadOnce } = useAuth();
+
+// Greeting someone by name costs nothing and is the difference between a form
+// and a welcome.
+const firstName = computed(() => (displayName.value || '').trim().split(/\s+/)[0] || '');
 const loading = ref(false);
 const pageNum = ref(1);
 const maxPage = 5;
@@ -232,7 +237,6 @@ const form = reactive({
 const errors = reactive({
   phone: '',
   interests: '',
-  learning_goal: '',
 });
 
 const generalError = ref('');
@@ -244,6 +248,8 @@ const selectedActivityTags = ref([]);
 const interestedTracks = computed(() =>
   courseTracks.filter((track) => selectedInterests.value.includes(track.value))
 );
+
+const firstTrackLabel = computed(() => interestedTracks.value[0]?.label || '');
 
 function toggleSelection(list, value) {
   const index = list.indexOf(value);
@@ -267,9 +273,6 @@ async function nextPage(){
     return;
   }
   if (pageNum.value === 3 && !validatePage3()) {
-    return;
-  }
-  if (pageNum.value === 4 && !validatePage4()) {
     return;
   }
 
@@ -296,7 +299,6 @@ function navigateToPage(targetPage) {
 
   if (pageNum.value === 2 && !validatePage2()) return;
   if (pageNum.value === 3 && targetPage > 3 && !validatePage3()) return;
-  if (pageNum.value === 4 && targetPage > 4 && !validatePage4()) return;
 
   pageNum.value = targetPage;
 }
@@ -306,7 +308,8 @@ function validatePage2(){
 
   const digits = form.phone.replace(/[^\d]/g, '');
   if (!form.phone || digits.length < 8) {
-    errors.phone = 'Enter a valid phone number';
+    // Tells them what a good answer looks like instead of just rejecting.
+    errors.phone = t('onboarding.phoneError');
     return false;
   }
 
@@ -317,26 +320,17 @@ function validatePage3(){
   errors.interests = '';
 
   if (selectedInterests.value.length === 0 && selectedActivityTags.value.length === 0) {
-    errors.interests = 'Pick at least one course or activity';
+    errors.interests = t('onboarding.interestsError');
     return false;
   }
 
   return true;
 }
 
-function validatePage4(){
-  errors.learning_goal = '';
-
-  if (!form.learning_goal || !form.learning_goal.trim()) {
-    errors.learning_goal = 'Let us know what you want to learn';
-    return false;
-  }
-
-  return true;
-}
+// The learning goal is deliberately no longer validated — see the Skip button.
 
 async function submitDetails() {
-  if (!validatePage2() || !validatePage3() || !validatePage4()) {
+  if (!validatePage2() || !validatePage3()) {
     return false;
   }
 
@@ -359,11 +353,11 @@ async function submitDetails() {
     if (res.message === 'Profile updated successfully') {
       return true;
     } else {
-      generalError.value = 'Failed to update profile';
+      generalError.value = t('onboarding.saveFailed');
       return false;
     }
   } catch (e) {
-    generalError.value = e?.message || 'Failed to submit form';
+    generalError.value = e?.message || t('onboarding.saveFailed');
     return false;
   } finally {
     loading.value = false;

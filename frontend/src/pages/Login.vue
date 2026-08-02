@@ -27,7 +27,7 @@
 
             <WordReveal
               class="ps-display text-[clamp(2.75rem,10vw,6.5rem)] text-center first-section-text"
-              :words="'Passion To Serve'"
+              :words="'Passion to Serve'"
               :filter="false"
               :duration="0.6"
               :delay="0"
@@ -100,7 +100,7 @@
             Why this exists
           </p>
           <h2 class="ps-display max-w-5xl text-[clamp(1.75rem,4.6vw,3.5rem)] !text-white">
-            <span class="block reveal-line">Passion To Serve keeps you in the</span>
+            <span class="block reveal-line">Passion to Serve keeps you in the</span>
             <span class="block reveal-line">loop with everything our community</span>
             <span class="block reveal-line">runs — <span class="text-lime">no more missed activities,</span></span>
             <span class="block reveal-line">no more clutter.</span>
@@ -218,7 +218,7 @@
             The calendar that <br class="hidden sm:block">works for you
           </h1>
           <p class="mx-auto mb-5 max-w-3xl text-base leading-relaxed text-ink-soft sm:text-lg">
-            Passion To Serve brings all upcoming activities into one place.<br class="hidden sm:block">
+            Passion to Serve brings all upcoming activities into one place.<br class="hidden sm:block">
             Discover events, sign up with ease, and keep track of<br class="hidden sm:block">
             everything happening — all from a single platform.
           </p>
@@ -331,8 +331,8 @@
         <footer class="w-full bg-ink text-white/70">
             <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 md:py-12 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8">
                 <div>
-                    <h3 class="ps-eyebrow mb-4 !text-lime">About Passion To Serve</h3>
-                    <p class="text-sm">Passion To Serve is a volunteer-run nonprofit in Singapore. We run events with and for our community — the workers who help build and care for this city — through distribution of essential and pre-loved items, wellness sessions, and skill-enhancement programmes.</p>
+                    <h3 class="ps-eyebrow mb-4 !text-lime">About Passion to Serve</h3>
+                    <p class="text-sm">Passion to Serve is a volunteer-run nonprofit in Singapore. We run events with and for our community — the workers who help build and care for this city — through distribution of essential and pre-loved items, wellness sessions, and skill-enhancement programmes.</p>
                     <p class="text-sm mt-2">This platform brings event coordination, volunteer matching, and self-paced learning into one place.</p>
                 </div>
                 <div>
@@ -355,10 +355,10 @@
                 </div>
                 <div>
                     <h3 class="ps-eyebrow mb-4 !text-lime">Code to Give 2026</h3>
-                    <p class="text-sm">Built for the Morgan Stanley Code to Give hackathon, in partnership with Passion To Serve.</p>
+                    <p class="text-sm">Built for the Morgan Stanley Code to Give hackathon, in partnership with Passion to Serve.</p>
                 </div>
             </div>
-            <div class="mt-4 border-t border-white/15 py-4 text-center text-sm text-white/60">© 2026 Passion To Serve. All rights reserved.</div>
+            <div class="mt-4 border-t border-white/15 py-4 text-center text-sm text-white/60">© 2026 Passion to Serve. All rights reserved.</div>
         </footer>
     </div>
   </div>
@@ -368,29 +368,29 @@
   <Teleport to="body">
     <div v-if="showBeneficiaryModal" class="fixed inset-0 z-[200] flex items-center justify-center bg-ink/55 px-4 backdrop-blur-md" @click.self="closeBeneficiaryModal">
       <div class="ps-card w-full max-w-sm p-6">
-        <h2 class="ps-display mb-5 text-2xl">Member Login</h2>
+        <h2 class="ps-display mb-5 text-2xl">{{ t('auth.memberLogin') }}</h2>
 
         <div class="mb-5 flex gap-1 rounded-full border-2 border-line/10 bg-canvas p-1">
           <button
             @click="benefTab = 'signin'"
             :class="['ps-navpill flex-1 justify-center', benefTab === 'signin' ? 'ps-navpill-active' : '']"
-          >Sign In</button>
+          >{{ t('auth.signIn') }}</button>
           <button
             @click="benefTab = 'register'"
             :class="['ps-navpill flex-1 justify-center', benefTab === 'register' ? 'ps-navpill-active' : '']"
-          >Register</button>
+          >{{ t('auth.register') }}</button>
         </div>
 
         <!-- Sign In tab -->
         <div v-if="benefTab === 'signin'">
           <div class="mb-3">
-            <label class="ps-label">Email</label>
+            <label class="ps-label">{{ t('auth.email') }}</label>
             <input v-model="benefEmail" type="email" placeholder="you@example.com"
               class="ps-input"
               @keydown.enter="beneficiarySignIn" />
           </div>
           <div class="mb-1">
-            <label class="ps-label">Password</label>
+            <label class="ps-label">{{ t('auth.password') }}</label>
             <input v-model="benefPassword" type="password" placeholder="••••••••"
               class="ps-input"
               @keydown.enter="beneficiarySignIn" />
@@ -398,37 +398,41 @@
           <p v-if="benefError" class="mt-2 text-sm font-semibold text-coral-deep">{{ benefError }}</p>
           <p v-if="benefMessage" class="mt-2 text-sm font-semibold text-teal-deep">{{ benefMessage }}</p>
           <div class="flex gap-3 mt-4">
-            <button @click="closeBeneficiaryModal" class="ps-btn ps-btn-ghost flex-1">Cancel</button>
+            <button @click="closeBeneficiaryModal" class="ps-btn ps-btn-ghost flex-1">{{ t('auth.cancel') }}</button>
             <button @click="beneficiarySignIn" :disabled="benefLoading" class="ps-btn ps-btn-primary flex-1">
-              {{ benefLoading ? 'Signing in…' : 'Sign In' }}
+              {{ benefLoading ? t('auth.signingIn') : t('auth.signIn') }}
             </button>
           </div>
         </div>
 
         <!-- Register tab -->
         <div v-if="benefTab === 'register'">
+        <!-- Framing above the form: an unexplained three-field form asks
+             for trust it hasn't earned yet. Says what it costs and what
+             they get. -->
+        <p class="mb-4 text-xs leading-relaxed text-ink-soft">{{ t('auth.registerBlurb') }}</p>
           <div class="mb-3">
-            <label class="ps-label">Full Name</label>
+            <label class="ps-label">{{ t('auth.fullName') }}</label>
             <input v-model="benefName" type="text" placeholder="Jane Doe"
               class="ps-input" />
           </div>
           <div class="mb-3">
-            <label class="ps-label">Email</label>
+            <label class="ps-label">{{ t('auth.email') }}</label>
             <input v-model="benefEmail" type="email" placeholder="you@example.com"
               class="ps-input" />
           </div>
           <div class="mb-1">
-            <label class="ps-label">Password</label>
-            <input v-model="benefPassword" type="password" placeholder="At least 6 characters"
+            <label class="ps-label">{{ t('auth.password') }}</label>
+            <input v-model="benefPassword" type="password" :placeholder="t('auth.passwordHint')"
               class="ps-input"
               @keydown.enter="beneficiaryRegister" />
           </div>
           <p v-if="benefError" class="mt-2 text-sm font-semibold text-coral-deep">{{ benefError }}</p>
           <p v-if="benefMessage" class="mt-2 text-sm font-semibold text-teal-deep">{{ benefMessage }}</p>
           <div class="flex gap-3 mt-4">
-            <button @click="closeBeneficiaryModal" class="ps-btn ps-btn-ghost flex-1">Cancel</button>
+            <button @click="closeBeneficiaryModal" class="ps-btn ps-btn-ghost flex-1">{{ t('auth.cancel') }}</button>
             <button @click="beneficiaryRegister" :disabled="benefLoading" class="ps-btn ps-btn-primary flex-1">
-              {{ benefLoading ? 'Registering…' : 'Register' }}
+              {{ benefLoading ? t('auth.registering') : t('auth.register') }}
             </button>
           </div>
         </div>
@@ -440,29 +444,29 @@
   <Teleport to="body">
     <div v-if="showVolunteerModal" class="fixed inset-0 z-[200] flex items-center justify-center bg-ink/55 px-4 backdrop-blur-md" @click.self="closeVolunteerModal">
       <div class="ps-card w-full max-w-sm p-6">
-        <h2 class="ps-display mb-5 text-2xl">Volunteer Login</h2>
+        <h2 class="ps-display mb-5 text-2xl">{{ t('auth.volunteerLogin') }}</h2>
 
         <div class="mb-5 flex gap-1 rounded-full border-2 border-line/10 bg-canvas p-1">
           <button
             @click="volTab = 'signin'"
             :class="['ps-navpill flex-1 justify-center', volTab === 'signin' ? 'ps-navpill-active' : '']"
-          >Sign In</button>
+          >{{ t('auth.signIn') }}</button>
           <button
             @click="volTab = 'register'"
             :class="['ps-navpill flex-1 justify-center', volTab === 'register' ? 'ps-navpill-active' : '']"
-          >Register</button>
+          >{{ t('auth.register') }}</button>
         </div>
 
         <!-- Sign In tab -->
         <div v-if="volTab === 'signin'">
           <div class="mb-3">
-            <label class="ps-label">Email</label>
+            <label class="ps-label">{{ t('auth.email') }}</label>
             <input v-model="volEmail" type="email" placeholder="you@example.com"
               class="ps-input"
               @keydown.enter="volunteerSignIn" />
           </div>
           <div class="mb-1">
-            <label class="ps-label">Password</label>
+            <label class="ps-label">{{ t('auth.password') }}</label>
             <input v-model="volPassword" type="password" placeholder="••••••••"
               class="ps-input"
               @keydown.enter="volunteerSignIn" />
@@ -470,37 +474,41 @@
           <p v-if="volError" class="mt-2 text-sm font-semibold text-coral-deep">{{ volError }}</p>
           <p v-if="volMessage" class="mt-2 text-sm font-semibold text-teal-deep">{{ volMessage }}</p>
           <div class="flex gap-3 mt-4">
-            <button @click="closeVolunteerModal" class="ps-btn ps-btn-ghost flex-1">Cancel</button>
+            <button @click="closeVolunteerModal" class="ps-btn ps-btn-ghost flex-1">{{ t('auth.cancel') }}</button>
             <button @click="volunteerSignIn" :disabled="volLoading" class="ps-btn ps-btn-primary flex-1">
-              {{ volLoading ? 'Signing in…' : 'Sign In' }}
+              {{ volLoading ? t('auth.signingIn') : t('auth.signIn') }}
             </button>
           </div>
         </div>
 
         <!-- Register tab -->
         <div v-if="volTab === 'register'">
+        <!-- Framing above the form: an unexplained three-field form asks
+             for trust it hasn't earned yet. Says what it costs and what
+             they get. -->
+        <p class="mb-4 text-xs leading-relaxed text-ink-soft">{{ t('auth.registerBlurb') }}</p>
           <div class="mb-3">
-            <label class="ps-label">Full Name</label>
+            <label class="ps-label">{{ t('auth.fullName') }}</label>
             <input v-model="volName" type="text" placeholder="Jane Doe"
               class="ps-input" />
           </div>
           <div class="mb-3">
-            <label class="ps-label">Email</label>
+            <label class="ps-label">{{ t('auth.email') }}</label>
             <input v-model="volEmail" type="email" placeholder="you@example.com"
               class="ps-input" />
           </div>
           <div class="mb-1">
-            <label class="ps-label">Password</label>
-            <input v-model="volPassword" type="password" placeholder="At least 6 characters"
+            <label class="ps-label">{{ t('auth.password') }}</label>
+            <input v-model="volPassword" type="password" :placeholder="t('auth.passwordHint')"
               class="ps-input"
               @keydown.enter="volunteerRegister" />
           </div>
           <p v-if="volError" class="mt-2 text-sm font-semibold text-coral-deep">{{ volError }}</p>
           <p v-if="volMessage" class="mt-2 text-sm font-semibold text-teal-deep">{{ volMessage }}</p>
           <div class="flex gap-3 mt-4">
-            <button @click="closeVolunteerModal" class="ps-btn ps-btn-ghost flex-1">Cancel</button>
+            <button @click="closeVolunteerModal" class="ps-btn ps-btn-ghost flex-1">{{ t('auth.cancel') }}</button>
             <button @click="volunteerRegister" :disabled="volLoading" class="ps-btn ps-btn-primary flex-1">
-              {{ volLoading ? 'Registering…' : 'Register' }}
+              {{ volLoading ? t('auth.registering') : t('auth.register') }}
             </button>
           </div>
         </div>
@@ -512,30 +520,30 @@
   <Teleport to="body">
     <div v-if="showOperatorModal" class="fixed inset-0 z-[200] flex items-center justify-center bg-ink/55 px-4 backdrop-blur-md" @click.self="closeOperatorModal">
       <div class="ps-card w-full max-w-sm p-6">
-        <h2 class="ps-display mb-5 text-2xl">Staff Login</h2>
+        <h2 class="ps-display mb-5 text-2xl">{{ t('auth.staffLogin') }}</h2>
 
         <!-- Tabs -->
         <div class="mb-5 flex gap-1 rounded-full border-2 border-line/10 bg-canvas p-1">
           <button
             @click="operatorTab = 'signin'"
             :class="['ps-navpill flex-1 justify-center', operatorTab === 'signin' ? 'ps-navpill-active' : '']"
-          >Sign In</button>
+          >{{ t('auth.signIn') }}</button>
           <button
             @click="operatorTab = 'register'"
             :class="['ps-navpill flex-1 justify-center', operatorTab === 'register' ? 'ps-navpill-active' : '']"
-          >Register</button>
+          >{{ t('auth.register') }}</button>
         </div>
 
         <!-- Sign In tab -->
         <div v-if="operatorTab === 'signin'">
           <div class="mb-3">
-            <label class="ps-label">Email</label>
+            <label class="ps-label">{{ t('auth.email') }}</label>
             <input v-model="opEmail" type="email" placeholder="you@example.com"
               class="ps-input"
               @keydown.enter="operatorSignIn" />
           </div>
           <div class="mb-1">
-            <label class="ps-label">Password</label>
+            <label class="ps-label">{{ t('auth.password') }}</label>
             <input v-model="opPassword" type="password" placeholder="••••••••"
               class="ps-input"
               @keydown.enter="operatorSignIn" />
@@ -543,37 +551,41 @@
           <p v-if="opError" class="mt-2 text-sm font-semibold text-coral-deep">{{ opError }}</p>
           <p v-if="opMessage" class="mt-2 text-sm font-semibold text-teal-deep">{{ opMessage }}</p>
           <div class="flex gap-3 mt-4">
-            <button @click="closeOperatorModal" class="ps-btn ps-btn-ghost flex-1">Cancel</button>
+            <button @click="closeOperatorModal" class="ps-btn ps-btn-ghost flex-1">{{ t('auth.cancel') }}</button>
             <button @click="operatorSignIn" :disabled="opLoading" class="ps-btn ps-btn-primary flex-1">
-              {{ opLoading ? 'Signing in…' : 'Sign In' }}
+              {{ opLoading ? t('auth.signingIn') : t('auth.signIn') }}
             </button>
           </div>
         </div>
 
         <!-- Register tab -->
         <div v-if="operatorTab === 'register'">
+        <!-- Framing above the form: an unexplained three-field form asks
+             for trust it hasn't earned yet. Says what it costs and what
+             they get. -->
+        <p class="mb-4 text-xs leading-relaxed text-ink-soft">{{ t('auth.registerBlurb') }}</p>
           <div class="mb-3">
-            <label class="ps-label">Full Name</label>
+            <label class="ps-label">{{ t('auth.fullName') }}</label>
             <input v-model="opName" type="text" placeholder="Jane Doe"
               class="ps-input" />
           </div>
           <div class="mb-3">
-            <label class="ps-label">Email</label>
+            <label class="ps-label">{{ t('auth.email') }}</label>
             <input v-model="opEmail" type="email" placeholder="you@example.com"
               class="ps-input" />
           </div>
           <div class="mb-1">
-            <label class="ps-label">Password</label>
-            <input v-model="opPassword" type="password" placeholder="At least 6 characters"
+            <label class="ps-label">{{ t('auth.password') }}</label>
+            <input v-model="opPassword" type="password" :placeholder="t('auth.passwordHint')"
               class="ps-input"
               @keydown.enter="operatorRegister" />
           </div>
           <p v-if="opError" class="mt-2 text-sm font-semibold text-coral-deep">{{ opError }}</p>
           <p v-if="opMessage" class="mt-2 text-sm font-semibold text-teal-deep">{{ opMessage }}</p>
           <div class="flex gap-3 mt-4">
-            <button @click="closeOperatorModal" class="ps-btn ps-btn-ghost flex-1">Cancel</button>
+            <button @click="closeOperatorModal" class="ps-btn ps-btn-ghost flex-1">{{ t('auth.cancel') }}</button>
             <button @click="operatorRegister" :disabled="opLoading" class="ps-btn ps-btn-primary flex-1">
-              {{ opLoading ? 'Registering…' : 'Register' }}
+              {{ opLoading ? t('auth.registering') : t('auth.register') }}
             </button>
           </div>
         </div>
@@ -586,6 +598,7 @@
 import PublicNav from "@/components/Public/PublicNav.vue"
 import { ref, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import gsap from "gsap"
 import ScrollTrigger from "gsap/ScrollTrigger"
 import ScrollSmoother from "gsap/ScrollSmoother"
@@ -604,6 +617,7 @@ gsap.registerPlugin(ScrollTrigger, ScrollSmoother)
 
 const route = useRoute()
 const router = useRouter()
+const { t } = useI18n()
 const { refresh: refreshAuth } = useAuth()
 
 
@@ -640,7 +654,7 @@ const frame5 = ref(null)
 // a visitor sees here is what they find after signing in, and it is dated
 // relative to today so the calendar is never empty.
 const browseSteps = [
-  { title: 'Search', body: 'Filter by interest, date or location. Every session Passion To Serve runs, in one list.' },
+  { title: 'Search', body: 'Filter by interest, date or location. Every session Passion to Serve runs, in one list.' },
   { title: 'Save', body: 'Tap the heart on anything you like. Saved events wait for you in your calendar.' },
   { title: 'Show up', body: 'Register in two taps and get a reminder. Nothing to print, no thread to chase.' },
 ]
@@ -662,7 +676,7 @@ const previewEvent = {
   title: 'Basic Computer Skills Workshop',
   subheader: 'Using a computer from scratch',
   where: 'Penjuru Recreation Centre',
-  organizer: 'Passion To Serve',
+  organizer: 'Passion to Serve',
   interestTags: ['computer_literacy'],
   start: previewEventStart.toISOString(),
   end: offsetDate(1, '16:00').toISOString(),
@@ -772,7 +786,7 @@ async function beneficiarySignIn() {
   benefError.value = ''
   benefMessage.value = ''
   if (!benefEmail.value || !benefPassword.value) {
-    benefError.value = 'Email and password are required.'
+    benefError.value = t('auth.needBoth')
     return
   }
   benefLoading.value = true
@@ -789,7 +803,7 @@ async function beneficiarySignIn() {
     closeBeneficiaryModal()
     router.push(postLoginDestination('beneficiary', '/home'))
   } catch (e) {
-    benefError.value = e.message || 'Sign in failed. Check your credentials.'
+    benefError.value = e.message || t('auth.signInFailed')
   } finally {
     benefLoading.value = false
   }
@@ -799,7 +813,7 @@ async function beneficiaryRegister() {
   benefError.value = ''
   benefMessage.value = ''
   if (!benefName.value || !benefEmail.value || !benefPassword.value) {
-    benefError.value = 'All fields are required.'
+    benefError.value = t('auth.needAll')
     return
   }
   benefLoading.value = true
@@ -817,11 +831,11 @@ async function beneficiaryRegister() {
       closeBeneficiaryModal()
       router.push(postLoginDestination('beneficiary', '/home'))
     } else {
-      benefMessage.value = 'Account created! Check your email to confirm, then sign in.'
+      benefMessage.value = t('auth.checkEmail')
       benefTab.value = 'signin'
     }
   } catch (e) {
-    benefError.value = e.message || 'Registration failed. Please try again.'
+    benefError.value = e.message || t('auth.registerFailed')
   } finally {
     benefLoading.value = false
   }
@@ -851,7 +865,7 @@ async function volunteerSignIn() {
   volError.value = ''
   volMessage.value = ''
   if (!volEmail.value || !volPassword.value) {
-    volError.value = 'Email and password are required.'
+    volError.value = t('auth.needBoth')
     return
   }
   volLoading.value = true
@@ -868,7 +882,7 @@ async function volunteerSignIn() {
     closeVolunteerModal()
     router.push(postLoginDestination('volunteer', '/volunteer/opportunities'))
   } catch (e) {
-    volError.value = e.message || 'Sign in failed. Check your credentials.'
+    volError.value = e.message || t('auth.signInFailed')
   } finally {
     volLoading.value = false
   }
@@ -878,7 +892,7 @@ async function volunteerRegister() {
   volError.value = ''
   volMessage.value = ''
   if (!volName.value || !volEmail.value || !volPassword.value) {
-    volError.value = 'All fields are required.'
+    volError.value = t('auth.needAll')
     return
   }
   volLoading.value = true
@@ -896,11 +910,11 @@ async function volunteerRegister() {
       closeVolunteerModal()
       router.push(postLoginDestination('volunteer', '/volunteer/opportunities'))
     } else {
-      volMessage.value = 'Account created! Check your email to confirm, then sign in.'
+      volMessage.value = t('auth.checkEmail')
       volTab.value = 'signin'
     }
   } catch (e) {
-    volError.value = e.message || 'Registration failed. Please try again.'
+    volError.value = e.message || t('auth.registerFailed')
   } finally {
     volLoading.value = false
   }
@@ -948,7 +962,7 @@ async function operatorSignIn() {
   opError.value = ''
   opMessage.value = ''
   if (!opEmail.value || !opPassword.value) {
-    opError.value = 'Email and password are required.'
+    opError.value = t('auth.needBoth')
     return
   }
   opLoading.value = true
@@ -965,7 +979,7 @@ async function operatorSignIn() {
     closeOperatorModal()
     router.push(postLoginDestination('operator', '/operator'))
   } catch (e) {
-    opError.value = e.message || 'Sign in failed. Check your credentials.'
+    opError.value = e.message || t('auth.signInFailed')
   } finally {
     opLoading.value = false
   }
@@ -975,7 +989,7 @@ async function operatorRegister() {
   opError.value = ''
   opMessage.value = ''
   if (!opName.value || !opEmail.value || !opPassword.value) {
-    opError.value = 'All fields are required.'
+    opError.value = t('auth.needAll')
     return
   }
   opLoading.value = true
@@ -993,11 +1007,11 @@ async function operatorRegister() {
       closeOperatorModal()
       router.push(postLoginDestination('operator', '/operator'))
     } else {
-      opMessage.value = 'Account created! Check your email to confirm, then sign in.'
+      opMessage.value = t('auth.checkEmail')
       operatorTab.value = 'signin'
     }
   } catch (e) {
-    opError.value = e.message || 'Registration failed. Please try again.'
+    opError.value = e.message || t('auth.registerFailed')
   } finally {
     opLoading.value = false
   }
@@ -1032,13 +1046,13 @@ const scrollToTop = () => {
   }
 }
 
-const tabs = ['General', 'Member', 'Volunteer', 'Staff']
+const tabs = ['General', 'Member', 'Volunteer', 'Organiser']
 const activeTab = ref('General')
 
 const faqs = ref([
-        { type: 'General', question: "What is Passion To Serve?", answer: "Passion To Serve is a volunteer-run nonprofit in Singapore. We run events with and for our community — the workers who help build and care for this city — through distribution of essential and pre-loved items, wellness sessions such as yoga and zumba, and skill-enhancement programmes.", open: false },
+        { type: 'General', question: "What is Passion to Serve?", answer: "Passion to Serve is a volunteer-run nonprofit in Singapore. We run events with and for our community — the workers who help build and care for this city — through distribution of essential and pre-loved items, wellness sessions such as yoga and zumba, and skill-enhancement programmes.", open: false },
         { type: 'General', question: "What does this platform do?", answer: "It brings event coordination, volunteer matching and self-paced learning into one place, so organisers spend less time chasing information across WhatsApp, email and spreadsheets.", open: false },
-        { type: 'General', question: "Is it available in my language?", answer: "Yes. Use the language selector at the top of the page to switch between English, Tamil, Bengali, Mandarin, Bahasa Indonesia and Burmese. Course notes are generated in your chosen language too.", open: false },
+        { type: 'General', question: "Is it available in my language?", answer: "Use the language selector at the top of the page to switch between English, Tamil, Bengali, Mandarin, Bahasa Indonesia and Burmese. Signing up, your home page, your courses and your notes all follow that choice — including AI-generated course notes. Volunteer and organiser screens are English only.", open: false },
         { type: 'General', question: "Does it work on a phone?", answer: "Yes. The platform is designed mobile-first and can be added to your home screen like an app, with no download needed.", open: false },
         { type: 'Member', question: "How do I sign in?", answer: "Tap 'Member Login'. If it's your first time, use the Register tab to create an account with your email address and a password. After that, sign in with the same details.", open: false },
         { type: 'Member', question: "How do I join an event?", answer: "Browse events on the Home page or Events, open one you're interested in, and register. Registered events appear in My Events.", open: false },
@@ -1047,10 +1061,10 @@ const faqs = ref([
         { type: 'Volunteer', question: "How do I sign in as a volunteer?", answer: "Tap 'Volunteer Login'. Use the Register tab the first time to create an account with your email address and a password, then sign in with the same details.", open: false },
         { type: 'Volunteer', question: "How do I find opportunities?", answer: "Browse open volunteer roles and see how well each one matches your interests, skills, languages and availability.", open: false },
         { type: 'Volunteer', question: "Can I get a certificate for my hours?", answer: "Yes. Your service hours are tracked as you complete shifts, and you can print a certificate once you reach the threshold.", open: false },
-        { type: 'Staff', question: "How do I log in as staff?", answer: "Use the 'Staff login' button in the top corner and sign in with your email and password. Organiser accounts are created by your team.", open: false },
-        { type: 'Staff', question: "Can I post and manage events?", answer: "Yes. Create events, set volunteer and participant limits, and manage everything from the organiser dashboard.", open: false },
-        { type: 'Staff', question: "How do I track attendance?", answer: "Use the attendance tools in the organiser dashboard to mark participants present or absent on the day.", open: false },
-        { type: 'Staff', question: "Can I edit or cancel an event after posting?", answer: "Yes. Open the event and choose Edit or Cancel. You can post an announcement to let registered attendees know what changed.", open: false },
+        { type: 'Organiser', question: "How do I log in as staff?", answer: "Use the 'Organiser' option in the Log in menu and sign in with your email and password. Organiser accounts are created by your team.", open: false },
+        { type: 'Organiser', question: "Can I post and manage events?", answer: "Yes. Create events, set volunteer and participant limits, and manage everything from the organiser dashboard.", open: false },
+        { type: 'Organiser', question: "How do I track attendance?", answer: "Use the attendance tools in the organiser dashboard to mark participants present or absent on the day.", open: false },
+        { type: 'Organiser', question: "Can I edit or cancel an event after posting?", answer: "Yes. Open the event and choose Edit or Cancel. You can post an announcement to let registered attendees know what changed.", open: false },
     ])
 const toggleFAQ = (index, type) => {
   const faq = faqs.value.filter(f => f.type === type)[index]

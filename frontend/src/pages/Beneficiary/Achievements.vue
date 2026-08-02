@@ -47,14 +47,20 @@
                how far along they are, which is the person who most needs it. -->
           <div v-else class="ps-card p-5">
             <p class="text-sm text-ink-soft">{{ t('achievements.certificatesEmpty') }}</p>
-            <div v-if="inProgress.length" class="mt-4 space-y-3">
-              <div v-for="tr in inProgress" :key="tr.track">
-                <div class="flex items-center justify-between text-xs">
-                  <span class="font-bold text-ink">{{ tr.icon }} {{ tr.label }}</span>
-                  <span class="text-ink-soft">{{ t('achievements.trackProgress', { done: tr.done, total: tr.total }) }}</span>
+            <div v-if="inProgress.length" class="mt-4 flex flex-wrap gap-5">
+              <div v-for="tr in inProgress" :key="tr.track" class="flex items-center gap-3">
+                <div
+                  class="grid h-14 w-14 place-items-center rounded-full"
+                  :style="{ background: `conic-gradient(var(--color-lime) ${(tr.done / tr.total) * 360}deg, var(--color-canvas-deep) 0deg)` }"
+                  aria-hidden="true"
+                >
+                  <span class="grid h-11 w-11 place-items-center rounded-full border-2 border-line bg-white text-lg">
+                    {{ tr.icon }}
+                  </span>
                 </div>
-                <div class="mt-1 h-2 rounded-full border-2 border-line/15 bg-canvas-deep overflow-hidden">
-                  <div class="h-full bg-lime" :style="{ width: `${(tr.done / tr.total) * 100}%` }"></div>
+                <div>
+                  <p class="text-xs font-bold text-ink">{{ tr.label }}</p>
+                  <p class="text-xs text-ink-soft">{{ t('achievements.trackProgress', { done: tr.done, total: tr.total }) }}</p>
                 </div>
               </div>
             </div>
@@ -87,7 +93,7 @@
                   class="w-[92px] text-center"
                   :title="b.earned_at ? `${b.title} — ${t('achievements.earnedOn', { date: formatDate(b.earned_at) })}` : b.title"
                 >
-                  <div :class="['relative mx-auto w-fit ps-badge', b.earned_at ? '' : 'ps-badge-locked']">
+                  <div :class="['relative mx-auto w-fit ps-badge', b.earned_at ? '' : 'ps-badge-locked', isFresh(b) ? 'ps-pop-in' : '']">
                     <div
                       :class="[
                         'grid h-[68px] w-[68px] place-items-center rounded-full border-2 text-3xl transition',
@@ -231,6 +237,15 @@ onMounted(async () => {
     loading.value = false
   }
 })
+
+// Badges earned in the last day get the one-shot pop. Time-based rather than
+// localStorage-tracked: this page is a trophy cabinet people revisit, and a
+// "seen" flag would mean the animation fires exactly once, ever, most likely
+// on a tab they were not looking at.
+function isFresh(badge) {
+  if (!badge.earned_at) return false
+  return Date.now() - new Date(badge.earned_at).getTime() < 864e5
+}
 
 function openCertificate(cert) {
   active.value = cert

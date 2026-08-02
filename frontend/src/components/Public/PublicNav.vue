@@ -65,7 +65,7 @@ import Header from '@/components/Header/Header.vue'
 const DOORS = [
   { role: 'member',    label: 'Member',    hint: 'Join events and take courses' },
   { role: 'volunteer', label: 'Volunteer', hint: 'Give your time at an event' },
-  { role: 'staff',     label: 'Staff',     hint: 'Passion To Serve organisers' },
+  { role: 'staff',     label: 'Organiser', hint: 'Passion to Serve staff' },
 ]
 
 const open = ref(false)

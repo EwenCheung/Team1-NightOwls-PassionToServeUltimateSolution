@@ -270,10 +270,44 @@
     }
     /* A single slow rotation, opted into per-element — not ambient motion. */
     .ps-spin-slow { animation: ps-spin 48s linear infinite; }
+
+    /* A streak counter with a static flame reads as an icon; a flame that
+       breathes reads as something still burning. Deliberately slow and small
+       — it sits beside a number people are meant to read. */
+    .ps-flicker {
+        display: inline-block;
+        animation: ps-flicker 2.4s var(--ease-tactile) infinite;
+        transform-origin: 50% 80%;
+    }
+
+    /* One-shot pop for something newly won. Overshoots, then settles — the
+       gesture of a thing landing, not a thing fading in. */
+    .ps-pop-in { animation: ps-pop-in 520ms var(--ease-tactile) both; }
+
+    /* Grid entrance stagger. The item sets --i; the row assembles instead of
+       appearing all at once. Capped so a long list doesn't crawl in. */
+    .ps-stagger { animation: ps-rise 420ms var(--ease-tactile) both; }
 }
 
 @keyframes ps-spin {
     to { transform: rotate(360deg); }
+}
+
+@keyframes ps-flicker {
+    0%, 100% { transform: scale(1)    rotate(0deg); }
+    35%      { transform: scale(1.12) rotate(-3deg); }
+    70%      { transform: scale(0.97) rotate(2deg); }
+}
+
+@keyframes ps-pop-in {
+    0%   { transform: scale(0.5); opacity: 0; }
+    65%  { transform: scale(1.12); opacity: 1; }
+    100% { transform: scale(1); }
+}
+
+@keyframes ps-rise {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: none; }
 }
 
 /* Motion is decoration here; nothing above conveys information through

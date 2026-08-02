@@ -85,7 +85,7 @@
                 </span>
               </span>
             </button>
-            <p v-if="rankedVolunteers.length === 0" class="px-2.5 py-1.5 text-xs text-ink-soft">No volunteers signed up yet</p>
+            <p v-if="rankedVolunteers.length === 0" class="px-2.5 py-1.5 text-xs text-ink-soft">No volunteers on this event yet</p>
           </div>
 
           <p v-if="task.needs_help && unassigned && !interested.length && topPick"
