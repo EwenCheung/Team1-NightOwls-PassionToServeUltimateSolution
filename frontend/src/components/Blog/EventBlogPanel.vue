@@ -189,6 +189,7 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { apiClient } from '@/utils/api'
 import { useToast } from '@/composables/useToast'
 import StateBlock from '@/components/StateBlock.vue'
@@ -197,6 +198,7 @@ const props = defineProps({
   eventId: { type: [Number, String], default: null },
 })
 
+const router = useRouter()
 const { showSuccess, showError } = useToast()
 
 const photos = ref([])
@@ -299,6 +301,9 @@ async function generate() {
     blog.value = res?.blog ?? null
     syncDraft()
     showSuccess('Blog compiled and published.')
+    if (blog.value?.blog_id) {
+      await router.push(`/blog/${blog.value.blog_id}`)
+    }
   } catch (e) {
     error.value = e?.message || 'Compilation failed'
   } finally {

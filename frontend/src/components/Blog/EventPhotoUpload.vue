@@ -1,16 +1,17 @@
 <template>
   <div class="ps-card p-5">
-    <p class="ps-eyebrow">Share your photos</p>
+    <p class="ps-eyebrow">Share photos and your experience</p>
     <p class="mt-1 text-sm leading-6 text-ink-soft">
-      Add photos from this event. Uploads stay private while an organiser
-      reviews them. You can remove yours at any time.
+      Choose photos and tell us what the event meant to you. Your photos and
+      experience are submitted together and stay private while an organiser
+      reviews them. You can remove your photos at any time.
     </p>
     <p class="mt-1 text-xs font-semibold text-ink-soft">
       Up to 5 photos per event. Large photos are compressed to about 1 MB before upload.
     </p>
 
     <label class="ps-label mt-4" for="event-photo-reflection">
-      What did this moment mean to you? <span class="font-normal">(optional)</span>
+      Share your event experience <span class="font-normal">(optional)</span>
     </label>
     <textarea
       id="event-photo-reflection"
@@ -18,7 +19,7 @@
       maxlength="500"
       rows="3"
       class="ps-input resize-none"
-      placeholder="Share what happened or how the event felt. The AI may paraphrase this anonymously in the draft."
+      placeholder="What happened, how did you feel, and what did the event mean to you? The AI may paraphrase this anonymously in the story."
     ></textarea>
 
     <!-- One clear confirmation in the form satisfies the uploader's sharing
@@ -63,13 +64,16 @@
       </button>
 
       <button
-        v-if="selectedFiles.length"
         type="button"
         class="ps-btn ps-btn-primary w-full sm:w-auto"
-        :disabled="uploading"
+        :disabled="uploading || selectedFiles.length === 0"
         @click="submitPhotos"
       >
-        {{ uploading ? `Uploading ${done} of ${total}…` : `Submit ${selectedFiles.length} photo${selectedFiles.length === 1 ? '' : 's'}` }}
+        {{ uploading
+          ? `Uploading ${done} of ${total}…`
+          : selectedFiles.length
+            ? `Submit ${selectedFiles.length} photo${selectedFiles.length === 1 ? '' : 's'} & experience`
+            : 'Submit photos & experience' }}
       </button>
     </div>
 
@@ -229,7 +233,7 @@ async function submitPhotos() {
   if (failed.length === 0) {
     reflection.value = ''
     attested.value = false
-    showSuccess(`${done.value} photo${done.value === 1 ? '' : 's'} added. Thank you!`)
+    showSuccess(`Your ${done.value} photo${done.value === 1 ? '' : 's'} and experience were submitted. Thank you!`)
   } else if (done.value > 0) {
     error.value = `${done.value} uploaded, ${failed.length} failed. ${failed[0].message}`
   } else {

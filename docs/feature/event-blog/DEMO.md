@@ -21,7 +21,7 @@ fallback.
 Sign in as a registered participant or assigned volunteer. Open one of your
 events and upload one or more photos. Add an optional reflection and confirm
 that everyone visible agreed to public use and AI analysis, then select
-**Submit photos**.
+**Submit photos & experience**.
 
 The MVP uses registration or assignment as the eligibility check; it does not
 wait for a separate attendance-completed field.
@@ -36,7 +36,8 @@ from the compilation without deleting the upload.
 
 Click **Compile to blog**. Confirm the message explaining that the result will
 be published. The backend analyzes up to eight approved photos with the event
-description, writes the recap and publishes it in one action.
+description, writes the recap and publishes it in one action. After success,
+the app opens the new public blog post automatically.
 
 If OpenAI is unavailable, the result uses only the event title, location,
 description and approved-photo count. The page says **Published with demo
@@ -44,7 +45,7 @@ fallback**, so the hardcoded MVP path is not misrepresented as image analysis.
 
 ### 4. Show the public blog
 
-Refresh `/blog`, open the new post and show that only approved photos appear.
+From the opened `/blog/:id` post, show that only approved photos appear.
 Return to the operator tab to edit the text or click **Unpublish**.
 
 ## Honest product claim

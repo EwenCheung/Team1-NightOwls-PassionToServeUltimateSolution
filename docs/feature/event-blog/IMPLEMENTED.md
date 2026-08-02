@@ -4,13 +4,14 @@
 
 - Registered participants and assigned volunteers can upload photos as soon as
   they join or are assigned to an event.
-- Choosing photos stages them in the form; an explicit **Submit photos** action
-  uploads them together with the reflection and permission confirmation.
+- Choosing photos stages them in the form; an explicit **Submit photos &
+  experience** action uploads them together with the reflection and permission
+  confirmation.
 - Uploaders may add a short first-person reflection and must attest that all
   visible people agreed to public use and AI analysis.
 - The operator reviews the photos and may exclude any photo.
 - **Compile to blog** asks for confirmation, analyzes approved photos and
-  publishes the generated recap immediately.
+  publishes the generated recap immediately, then opens its public blog page.
 - The operator can edit or unpublish the result.
 - Anyone can read published recaps at `/blog` without signing in.
 
