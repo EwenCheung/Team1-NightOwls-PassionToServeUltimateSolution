@@ -6,6 +6,7 @@ import { router as operatorRoute }    from "./routes/operator/operator.route.js"
 import { router as volunteerRoute }   from "./routes/volunteer/volunteer.route.js";
 import { router as formRoute }        from "./routes/forms.route.js";
 import { router as authRoute }        from "./routes/auth.route.js";
+import { router as publicEventsRoute } from "./routes/public/events.route.js";
 
 import { requireAuth } from "./helpers/requireAuth.js";
 import session from "express-session";
@@ -97,6 +98,7 @@ app.use((req, res, next) => {
   next();
 });
 app.use("/auth",       authRoute);
+app.use("/public/events", publicEventsRoute);
 app.use("/forms",      requireAuth(),            formRoute);
 app.use("/beneficiary", requireAuth("beneficiary"), beneficiaryRoute);
 app.use("/operator",   requireAuth("operator"),  operatorRoute);

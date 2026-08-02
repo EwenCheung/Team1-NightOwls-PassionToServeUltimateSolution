@@ -11,13 +11,13 @@
       </svg>
     </button>
     
-    <h3 class="text-lg font-semibold text-white mb-2">Attendance QR Code</h3>
+    <h3 class="text-lg font-semibold text-white mb-2">{{ title || 'Attendance QR Code' }}</h3>
     <p class="text-sm text-ink-soft mb-4">{{ name }}</p>
-    
+
     <canvas ref="canvasEl" class="rounded-lg bg-white p-2"></canvas>
-    
-    <div class="text-xs text-ink-soft mt-4">
-      App ID: <span class="font-medium text-white">{{ value || '—' }}</span>
+
+    <div class="text-xs text-ink-soft mt-4 break-all px-4 text-center">
+      {{ valueLabel }}: <span class="font-medium text-white">{{ value || '—' }}</span>
     </div>
     
     <button
@@ -39,7 +39,9 @@ import QRCode from 'qrcode'
 
 const props = defineProps({
 value: { type: String, default: '' },
-name: { type: String, default: '' }
+name: { type: String, default: '' },
+title: { type: String, default: '' },
+valueLabel: { type: String, default: 'App ID' }
 })
 const emit = defineEmits(['close','downloaded'])
 
