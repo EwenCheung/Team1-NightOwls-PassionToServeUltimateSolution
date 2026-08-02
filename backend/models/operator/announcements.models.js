@@ -1,6 +1,6 @@
 import { sql } from '../../helpers/db.js';
 import { HttpError } from "../../helpers/HttpError.js";
-import { normaliseAudience } from "../../helpers/announcementAudiences.js";
+import { AUDIENCES, normaliseAudience } from "../../helpers/announcementAudiences.js";
 
 export const postAnnouncement = async (
   operatorID,
@@ -136,18 +136,19 @@ export const getRecentAnnouncements = async (operatorID, numAnnouncements) => {
 
 export const getPhonesByAudience = async (audience, event_id) => {
   const phones = new Set();
+  const normalisedAudience = normaliseAudience(audience);
 
-  if (['all_beneficiaries', 'everyone'].includes(audience)) {
+  if ([AUDIENCES.ALL_BENEFICIARIES, AUDIENCES.EVERYONE].includes(normalisedAudience)) {
     const rows = await sql`SELECT phone FROM beneficiaries WHERE phone IS NOT NULL AND phone <> ''`;
     rows.forEach(r => phones.add(r.phone));
   }
 
-  if (['all_volunteers', 'everyone'].includes(audience)) {
+  if ([AUDIENCES.ALL_VOLUNTEERS, AUDIENCES.EVERYONE].includes(normalisedAudience)) {
     const rows = await sql`SELECT phone FROM volunteers WHERE phone IS NOT NULL AND phone <> ''`;
     rows.forEach(r => phones.add(r.phone));
   }
 
-  if (audience === 'event_participants' && event_id) {
+  if ([AUDIENCES.EVENT_PARTICIPANTS, AUDIENCES.EVENT_PEOPLE].includes(normalisedAudience) && event_id) {
     const rows = await sql`
       SELECT b.phone FROM beneficiaries b
       JOIN registrations r ON r.beneficiary_id = b.beneficiary_id
@@ -156,11 +157,14 @@ export const getPhonesByAudience = async (audience, event_id) => {
     rows.forEach(r => phones.add(r.phone));
   }
 
-  if (audience === 'event_volunteers' && event_id) {
+  if ([AUDIENCES.EVENT_VOLUNTEERS, AUDIENCES.EVENT_PEOPLE].includes(normalisedAudience) && event_id) {
     const rows = await sql`
       SELECT v.phone FROM volunteers v
       JOIN volunteer_assignments va ON va.volunteer_id = v.volunteer_id
-      WHERE va.event_id = ${event_id} AND v.phone IS NOT NULL AND v.phone <> ''
+      WHERE va.event_id = ${event_id}
+        AND va.status <> 'cancelled'
+        AND v.phone IS NOT NULL
+        AND v.phone <> ''
     `;
     rows.forEach(r => phones.add(r.phone));
   }

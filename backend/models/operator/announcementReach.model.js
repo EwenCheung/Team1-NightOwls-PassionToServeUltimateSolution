@@ -49,6 +49,24 @@ export const getReachForAudience = async (audience, eventId = null) => {
       return { audience: aud, beneficiaries: 0, volunteers: count, total: count };
     }
 
+    case AUDIENCES.EVENT_PEOPLE: {
+      if (!eventId) return { audience: aud, beneficiaries: 0, volunteers: 0, total: 0 };
+      const [{ count: beneficiaries }] = await sql`
+        SELECT COUNT(*)::int AS count FROM registrations WHERE event_id = ${eventId};
+      `;
+      const [{ count: volunteers }] = await sql`
+        SELECT COUNT(*)::int AS count
+        FROM volunteer_assignments
+        WHERE event_id = ${eventId} AND status <> 'cancelled';
+      `;
+      return {
+        audience: aud,
+        beneficiaries,
+        volunteers,
+        total: beneficiaries + volunteers,
+      };
+    }
+
     default:
       return { audience: aud, beneficiaries: 0, volunteers: 0, total: 0 };
   }

@@ -7,6 +7,7 @@ import { HttpError } from "../../helpers/HttpError.js";
 //   everyone         -> always
 //   all_volunteers   -> always
 //   event_volunteers -> only if they're assigned to a.event_id
+//   event_people     -> only if they're assigned to a.event_id
 //   all_beneficiaries / event_participants -> never (beneficiary-only)
 //
 // Cancelled assignments are excluded: someone who withdrew from an event
@@ -16,7 +17,7 @@ import { HttpError } from "../../helpers/HttpError.js";
 const visibleToVolunteer = (volunteerID) => sql`(
   a.audience IN ('everyone', 'all_volunteers')
   OR (
-    a.audience = 'event_volunteers'
+    a.audience IN ('event_volunteers', 'event_people')
     AND EXISTS (
       SELECT 1 FROM volunteer_assignments va
       WHERE va.event_id = a.event_id
@@ -92,7 +93,7 @@ export const getAssignedAnnouncements = async (page, numPerPage, volunteerID) =>
       ON va.event_id = a.event_id
      AND va.volunteer_id = ${volunteerID}
      AND va.status <> 'cancelled'
-    WHERE a.audience IN ('everyone', 'all_volunteers', 'event_volunteers');
+    WHERE a.audience IN ('everyone', 'all_volunteers', 'event_volunteers', 'event_people');
   `;
 
   const rows = await sql/*sql*/`
@@ -114,7 +115,7 @@ export const getAssignedAnnouncements = async (page, numPerPage, volunteerID) =>
     INNER JOIN operators c ON c.operator_id = a.operator_id
     LEFT JOIN events e ON e.event_id = a.event_id
     ${readJoin(volunteerID)}
-    WHERE a.audience IN ('everyone', 'all_volunteers', 'event_volunteers')
+    WHERE a.audience IN ('everyone', 'all_volunteers', 'event_volunteers', 'event_people')
     ORDER BY a.updated_at DESC
     LIMIT ${n}
     OFFSET ${offset};

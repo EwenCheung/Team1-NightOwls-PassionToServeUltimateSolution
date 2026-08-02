@@ -7,6 +7,7 @@ import { HttpError } from "../../helpers/HttpError.js";
 //   everyone           -> always
 //   all_beneficiaries  -> always
 //   event_participants -> only if they're registered for a.event_id
+//   event_people       -> only if they're registered for a.event_id
 //   event_attendees    -> only if they were marked PRESENT at a.event_id
 //   all_volunteers / event_volunteers -> never (volunteer-only)
 //
@@ -21,7 +22,7 @@ import { HttpError } from "../../helpers/HttpError.js";
 const visibleToBeneficiary = (beneficiaryID) => sql`(
   a.audience IN ('everyone', 'all_beneficiaries')
   OR (
-    a.audience = 'event_participants'
+    a.audience IN ('event_participants', 'event_people')
     AND EXISTS (
       SELECT 1 FROM registrations r
       WHERE r.event_id = a.event_id AND r.beneficiary_id = ${beneficiaryID}
@@ -103,7 +104,7 @@ export const getRegisteredAnnouncements = async (page, numPerPage, beneficiaryID
     -- event_attendees is gated on r.present rather than added to the IN list:
     -- the join already restricts this to events the beneficiary registered
     -- for, but a registered no-show must not see a certificate announcement.
-    WHERE (a.audience IN ('everyone', 'all_beneficiaries', 'event_participants')
+    WHERE (a.audience IN ('everyone', 'all_beneficiaries', 'event_participants', 'event_people')
         OR (a.audience = 'event_attendees' AND r.present = TRUE));
   `;
 
@@ -123,7 +124,7 @@ export const getRegisteredAnnouncements = async (page, numPerPage, beneficiaryID
     INNER JOIN operators c ON c.operator_id = a.operator_id
     LEFT JOIN events e ON e.event_id = a.event_id
     ${readJoin(beneficiaryID)}
-    WHERE (a.audience IN ('everyone', 'all_beneficiaries', 'event_participants')
+    WHERE (a.audience IN ('everyone', 'all_beneficiaries', 'event_participants', 'event_people')
         OR (a.audience = 'event_attendees' AND r.present = TRUE))
     ORDER BY a.updated_at DESC
     LIMIT ${n}
