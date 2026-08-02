@@ -11,6 +11,10 @@ export const AUDIENCES = {
   ALL_VOLUNTEERS: "all_volunteers",
   EVENT_PARTICIPANTS: "event_participants",
   EVENT_VOLUNTEERS: "event_volunteers",
+  // Narrower than EVENT_PARTICIPANTS: only people actually marked present.
+  // Used by the certificate notification, where telling a no-show their
+  // certificate is ready would be worse than sending nothing.
+  EVENT_ATTENDEES: "event_attendees",
 };
 
 export const VALID_AUDIENCES = Object.values(AUDIENCES);
@@ -19,6 +23,7 @@ export const VALID_AUDIENCES = Object.values(AUDIENCES);
 export const EVENT_SCOPED_AUDIENCES = [
   AUDIENCES.EVENT_PARTICIPANTS,
   AUDIENCES.EVENT_VOLUNTEERS,
+  AUDIENCES.EVENT_ATTENDEES,
 ];
 
 // Legacy values, including the capitalised ones the operator form used to

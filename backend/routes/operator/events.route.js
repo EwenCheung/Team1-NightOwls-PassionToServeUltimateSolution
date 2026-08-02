@@ -11,6 +11,10 @@ router.post("/suggest-form-questions", eventsController.suggestFormQuestions);
 router.patch("/:id", upload.single("file"), eventsController.updateEvent);
 router.patch("/:id/publish", eventsController.publishEvent);
 router.patch("/:id/unpublish", eventsController.unpublishEvent);
+// End Event: releases volunteer hours + participant certificates and stamps
+// events.completed_at. Idempotent — re-running tops up stragglers.
+router.get("/:id/completion-preview", eventsController.getCompletionPreview);
+router.post("/:id/complete", eventsController.completeEvent);
 router.delete("/:id", eventsController.deleteEvent);
 router.get("/byOperator", eventsController.getEventByOperatorID);
 router.get("/latest", eventsController.getLatestEvent);

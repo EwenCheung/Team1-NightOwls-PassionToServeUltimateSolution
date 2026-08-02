@@ -73,6 +73,30 @@
                     class="ps-btn ps-btn-ghost">
                     <span class="whitespace-nowrap">{{ publishing ? 'Unpublishing…' : 'Unpublish' }}</span>
                   </button>
+                  <!-- End Event sits with the other event-level actions rather
+                       than inside a tab: it is the moment the event is over,
+                       and it releases BOTH volunteer hours and participant
+                       certificates. Gated on the event having started, not
+                       ended — a multi-day event's organiser reasonably closes
+                       out early, and the confirmation carries that warning. -->
+                  <!-- Shown disabled rather than hidden before the event
+                       starts. Hiding it left the operator with no button and
+                       no reason, which reads as a missing feature rather than
+                       a not-yet action. -->
+                  <button
+                    @click="showEndEvent = true"
+                    :disabled="endingEvent || !hasEventStarted"
+                    :title="hasEventStarted ? undefined : `This event hasn't started yet — it begins ${formatStartWhen(store.selectedEvent?.start_ts)}`"
+                    :class="['ps-btn', store.selectedEvent?.completed_at ? 'ps-btn-ghost' : 'ps-btn-primary']">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span class="whitespace-nowrap">
+                      {{ store.selectedEvent?.completed_at
+                          ? `Ended ${formatShortDate(store.selectedEvent.completed_at)}`
+                          : 'End Event' }}
+                    </span>
+                  </button>
                   <button @click="openEditForm"
                     :disabled="hasEventStarted"
                     class="ps-btn ps-btn-ghost">
@@ -228,6 +252,15 @@
               @confirm="deleteEvent"
               @cancel="cancelDelete"
             />
+
+            <EndEventModal
+              v-if="showEndEvent && store.selectedEvent"
+              :event-id="store.selectedEvent.event_id"
+              :busy="endingEvent"
+              @close="showEndEvent = false"
+              @confirm="endEvent"
+            />
+
         </div>
     </div>
 </template>
@@ -246,6 +279,7 @@ import StateBlock from '@/components/StateBlock.vue'
   import ClubSelectEvent from '@/components/Button/ClubSelectEvent.vue'
   import ClubSummaryCard from '@/components/Card/ClubSummaryCard.vue'
   import ConfirmUnregisterModal from '@/components/Modal/ConfirmUnregisterModal.vue'
+  import EndEventModal from '@/components/Modal/EndEventModal.vue'
   import QrCodeModal from '@/components/Modal/QrCodeModal.vue'
   import LoadingScreen from '@/components/LoadingScreen.vue'
   import NewEventForm from '@/components/Modal/NewEventForm.vue'
@@ -276,6 +310,8 @@ import StateBlock from '@/components/StateBlock.vue'
   const showDeleteEventModal = ref(false)
   const showQrModal = ref(false)
   const publishing = ref(false)
+  const showEndEvent = ref(false)
+  const endingEvent = ref(false)
   const loadingEvents = ref(true)
   const beneficiaryToDelete = ref(null)
   const queuedMessage = ref('')
@@ -299,10 +335,15 @@ import StateBlock from '@/components/StateBlock.vue'
     return new Date(store.selectedEvent.start_ts).getTime() <= Date.now();
   });
 
-  const hasEventEnded = computed(() => {
-    if (!store.selectedEvent?.end_ts) return false;
-    return new Date(store.selectedEvent.end_ts).getTime() <= Date.now();
-  });
+  // "Ended" means the operator pressed End Event (completed_at), NOT that the
+  // scheduled end_ts passed. Marking attendance IS the post-event paperwork:
+  // an event finishing at 11pm gets reconciled the next morning, so freezing
+  // the roster on end_ts left everyone unmarked — and End Event only issues
+  // certificates to people marked present, so nobody could ever be certified.
+  // The roster stays editable right up until hours and certificates are
+  // actually released, which is also what makes this agree with the button
+  // label below (it reads "Ended <date>" off the same completed_at).
+  const hasEventEnded = computed(() => !!store.selectedEvent?.completed_at);
 
   const eventWithPresentCount = computed(() => {
     if (!store.selectedEvent) return {};
@@ -453,6 +494,59 @@ import StateBlock from '@/components/StateBlock.vue'
     } finally {
       publishing.value = false;
     }
+  }
+
+  // The one action that closes an event out. Safe to run more than once — the
+  // backend tops up anyone marked present since the last run and never
+  // double-issues, so no client-side guard beyond the busy flag is needed.
+  async function endEvent({ issueCertificates } = {}) {
+    const eventId = store.selectedEvent?.event_id;
+    if (!eventId || endingEvent.value) return;
+    endingEvent.value = true;
+    try {
+      // Explicit rather than omitted: the modal showed the operator a ticked or
+      // unticked box, and the release must do what the box said even if the
+      // server-side default would disagree.
+      const res = await apiClient.post(`/operator/events/${eventId}/complete`, {
+        issue_certificates: !!issueCertificates,
+      });
+
+      // Re-read rather than patching locally: the certificate column reads
+      // certificate_issued_at, which is joined onto the attendance query.
+      await store.getStudentsRegistered(eventId);
+      beneficiaries.value = store.registeredBeneficiaries;
+      if (store.selectedEvent) store.selectedEvent.completed_at = res.completed_at;
+
+      const parts = [];
+      if (res.certificates_issued) parts.push(`${res.certificates_issued} certificate${res.certificates_issued === 1 ? '' : 's'}`);
+      if (res.volunteers_issued) parts.push(`${res.hours_total}h to ${res.volunteers_issued} volunteer${res.volunteers_issued === 1 ? '' : 's'}`);
+      showSuccess(
+        parts.length
+          ? `Event ended — released ${parts.join(' and ')}.`
+          : issueCertificates
+            ? 'Event ended — everyone already had theirs.'
+            : 'Event ended. No certificates issued.'
+      );
+      showEndEvent.value = false;
+    } catch (e) {
+      console.error('Error ending event:', e);
+      showError(e.message || 'Failed to end event');
+    } finally {
+      endingEvent.value = false;
+    }
+  }
+
+  function formatShortDate(ts) {
+    return new Date(ts).toLocaleDateString('en-SG', { day: 'numeric', month: 'short' });
+  }
+
+  // Used only in the disabled End Event tooltip, so the operator can see how
+  // long they're waiting rather than just being told "not yet".
+  function formatStartWhen(ts) {
+    if (!ts) return 'later';
+    return new Date(ts).toLocaleString('en-SG', {
+      day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+    });
   }
 
   async function markAttendance(beneficiary) {

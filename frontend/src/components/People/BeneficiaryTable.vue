@@ -12,6 +12,7 @@
             <th >Telegram</th>
             <th >Email</th>
             <th class="!text-center">Present?</th>
+            <th class="!text-center">Certificate</th>
             <th class="!text-center">Response</th>
             <th class="!text-center"></th>
           </tr>
@@ -29,6 +30,16 @@
                 :disabled="hasEventEnded"
                 :class="['h-5 w-5 rounded-md', hasEventEnded ? 'cursor-not-allowed opacity-50' : 'accent-[var(--color-brand)] cursor-pointer']"
               />
+            </td>
+            <!-- Three states, not two. Collapsing "present but not issued" into
+                 the same dash as "didn't attend" would hide the operator's
+                 actual work queue — the people still owed a certificate. -->
+            <td class="text-center align-middle whitespace-nowrap">
+              <span v-if="b.certificate_issued_at" class="text-xs font-bold text-brand-deep">
+                ✓ {{ formatDate(b.certificate_issued_at) }}
+              </span>
+              <span v-else-if="b.present" class="text-xs font-semibold text-ink-soft">Not issued</span>
+              <span v-else class="text-xs text-ink-soft/60">—</span>
             </td>
             <td class="text-center">
               <RouterLink :to="{ name: 'operatorresponse', params: { eventId }, query: { studentId: b.id } }"
@@ -62,4 +73,11 @@ defineProps({
   eventId: { type: [Number, String], default: null }
 })
 defineEmits(['mark-attendance', 'unregister'])
+
+// certificate_issued_at rides along on each beneficiary from
+// GET /operator/attendance/event — joined server-side rather than fetched
+// separately, so there's no second request and no per-row loading state.
+function formatDate(ts) {
+  return new Date(ts).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })
+}
 </script>

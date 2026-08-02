@@ -357,6 +357,16 @@
       </div>
       </div>
     </template>
+
+    <!-- Fires once, on the lesson that completes a whole track. The certificate
+         itself is shown rather than announced — "you earned a certificate" with
+         nothing to look at is just a claim. -->
+    <TrackCompleteModal
+      v-if="trackCertificate"
+      :certificate="trackCertificate"
+      :recipient-name="displayName || ''"
+      @close="trackCertificate = null"
+    />
   </section>
 </template>
 
@@ -372,15 +382,21 @@ import { apiClient } from '@/utils/api'
 import { trackName } from '@/data/trackMeta'
 import { SUPPORTED_LANGUAGES } from '@/data/languages'
 import { useAiTeacherChat } from '@/composables/useAiTeacherChat'
+import TrackCompleteModal from '@/components/Certificate/TrackCompleteModal.vue'
+import { useAuth } from '@/composables/useAuth'
 
 const route = useRoute()
 const { t, locale } = useI18n()
+// Only used to put the learner's name on their certificate.
+const { displayName } = useAuth()
 
 const loading = ref(true)
 const loadError = ref('')
 const course = ref(null)
 
 const completing = ref(false)
+// Set only when the lesson just completed was the last one in its track.
+const trackCertificate = ref(null)
 const completeError = ref('')
 
 const emptyNotes = () => ({ overview: '', sections: [], keyTerms: [], summary: '', practiceTip: '' })
@@ -714,8 +730,20 @@ async function markComplete() {
   completing.value = true
   completeError.value = ''
   try {
-    await apiClient.post(`/beneficiary/courses/${route.params.id}/complete`)
+    const res = await apiClient.post(`/beneficiary/courses/${route.params.id}/complete`)
     course.value = { ...course.value, status: 'completed' }
+
+    // The quiz is only fetched on load when status is already 'completed', so
+    // without this it stays locked until a manual reload — despite the hint
+    // text promising completing the course unlocks it.
+    await fetchQuiz()
+
+    // Non-null only on the lesson that completes a whole track, and null when
+    // re-completing an already-certified one. That's what makes this fire
+    // exactly once rather than every time the button is pressed.
+    if (res?.certificate) {
+      trackCertificate.value = res.certificate
+    }
   } catch (e) {
     completeError.value = t('courseDetail.failedComplete')
   } finally {

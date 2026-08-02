@@ -1,6 +1,8 @@
 import { sql } from '../../helpers/db.js';
 import { HttpError } from "../../helpers/HttpError.js";
 import { uploadAndGetUrl } from "../../helpers/uploadFile.js";
+import { assertOwnsEventReturning } from "../../helpers/assertOwnsEvent.js";
+import { issueEventCertificates } from "./beneficiaryCertificates.model.js";
 import { parse } from "json2csv";
 import fs from "fs";
 
@@ -475,4 +477,230 @@ export const exportParticipant = async (operatorID, event_id) => {
   fs.writeFileSync(filePath, csv);
 
   return filePath;
+};
+
+// ── Event completion ──────────────────────────────────────────────────────
+//
+// The one action that closes an event out: volunteer hours and participant
+// certificates go out together, and the event is stamped as completed. Before
+// this, the only completion action was a button inside the Volunteers tab that
+// issued hours and never touched the event row, so beneficiaries got nothing
+// and an organiser had no single "this is done" moment.
+
+// Volunteers whose hours haven't been set fall back to the event's own
+// duration. This is load-bearing, not a nicety: hourInputs in VolunteerTable
+// seeds only from ALREADY-ISSUED certificates, so it is 0 for everyone unpaid,
+// and the insert below skips hours <= 0. Without a default, a one-click
+// "End Event" with untouched inputs would silently issue nobody anything.
+const durationHours = (event) => {
+  const ms = new Date(event.end_ts) - new Date(event.start_ts);
+  if (!Number.isFinite(ms) || ms <= 0) return 1;
+  return Math.max(0.5, Math.round((ms / 3600000) * 2) / 2); // nearest half hour
+};
+
+// Not every event should hand out a Certificate of Participation. Receiving
+// donated goods is not an achievement, and a certificate for it could read as
+// demeaning; the NGO's own event documentation says wellness sessions get an
+// acknowledgement and no certificate at all. Skill enhancement is the case
+// where a certificate is genuinely proof of something.
+//
+// This is only the DEFAULT — the operator ticks or unticks it when ending the
+// event, which is the moment they have the context to decide. Category is a
+// useful hint rather than a rule: roughly half the events in the database have
+// no category set, so gating on it alone would silently skip most of them.
+//
+// Unknown defaults to OFF deliberately: a missing certificate is one more
+// click, an inappropriate one cannot be unsent.
+export const certificatesDefaultFor = (category) => category === "skill_enhancement";
+
+// Shared by the preview and the real thing, so the confirmation can never
+// promise something different from what the button does.
+const gatherCompletionTargets = async (event, db = sql) => {
+  const eventID = event.event_id;
+
+  const volunteers = await db`
+        SELECT va.volunteer_id, v.name,
+               (c.certificate_id IS NOT NULL) AS already_has_hours
+        FROM volunteer_assignments va
+        JOIN volunteers v ON v.volunteer_id = va.volunteer_id
+        LEFT JOIN certificates c
+               ON c.volunteer_id = va.volunteer_id AND c.event_id = va.event_id
+        WHERE va.event_id = ${eventID} AND va.status <> 'cancelled'`;
+
+  const participants = await db`
+        SELECT r.beneficiary_id, b.name, r.present,
+               (bc.certificate_id IS NOT NULL) AS already_has_certificate
+        FROM registrations r
+        JOIN beneficiaries b ON b.beneficiary_id = r.beneficiary_id
+        LEFT JOIN beneficiary_certificates bc
+               ON bc.beneficiary_id = r.beneficiary_id
+              AND bc.event_id = r.event_id
+              AND bc.kind = 'event'
+        WHERE r.event_id = ${eventID}`;
+
+  return { volunteers, participants };
+};
+
+// What the End Event confirmation shows. A separate endpoint rather than
+// counting client-side, because the most important line — how many registered
+// people will get NOTHING because they were never marked present — is the
+// operator's last chance to notice they forgot to take attendance, and it must
+// not be computed from possibly-stale browser state.
+export const getCompletionPreview = async (operatorID, eventID) => {
+  const event = await assertOwnsEventReturning(eventID, operatorID);
+  const { volunteers, participants } = await gatherCompletionTargets(event);
+
+  const hoursEach = durationHours(event);
+  const volunteersToIssue = volunteers.filter((v) => !v.already_has_hours);
+  const present = participants.filter((p) => p.present);
+
+  return {
+    event_id: event.event_id,
+    title: event.title,
+    start_ts: event.start_ts,
+    end_ts: event.end_ts,
+    completed_at: event.completed_at,
+    has_ended: new Date(event.end_ts) <= new Date(),
+    volunteers: {
+      to_issue: volunteersToIssue.length,
+      hours_each: hoursEach,
+      hours_total: Math.round(volunteersToIssue.length * hoursEach * 2) / 2,
+      already_have: volunteers.length - volunteersToIssue.length,
+    },
+    participants: {
+      to_issue: present.filter((p) => !p.already_has_certificate).length,
+      already_have: present.filter((p) => p.already_has_certificate).length,
+      // The line that matters most in the confirmation.
+      not_present: participants.length - present.length,
+      registered_total: participants.length,
+      // What the certificate checkbox should start as, and why — the modal
+      // explains the reason rather than silently pre-ticking.
+      category: event.category ?? null,
+      certificates_default: certificatesDefaultFor(event.category),
+    },
+  };
+};
+
+/**
+ * Ends an event: issues volunteer hours, issues participant certificates,
+ * marks assignments completed and stamps events.completed_at — all in one
+ * transaction, so a partial failure leaves nothing behind and the operator can
+ * simply press it again.
+ *
+ * Safe to run more than once. That is a feature, not a tolerance: the real
+ * case is "I marked two more people present afterwards", and re-running tops
+ * them up without touching anyone already issued.
+ *
+ * @param volunteers optional [{ volunteer_id, hours }] from the Volunteers tab;
+ *                   anyone omitted falls back to the event duration.
+ * @param issueCertificates whether participants get a Certificate of
+ *                   Participation. Omitted falls back to the category default,
+ *                   so the rule holds for any caller rather than living only in
+ *                   the confirmation dialog.
+ */
+export const completeEvent = async (
+  operatorID,
+  eventID,
+  { volunteers: overrides = null, issueCertificates = undefined } = {}
+) => {
+  const event = await assertOwnsEventReturning(eventID, operatorID);
+
+  // Gate on start, not end: a multi-day workshop's organiser reasonably closes
+  // out before the formal end time, and gating on end_ts would make seeded
+  // demo events impossible to complete. The confirmation carries the warning.
+  if (new Date(event.start_ts) > new Date()) {
+    throw new HttpError(400, "This event hasn't started yet");
+  }
+
+  const result = await sql.begin(async (tx) => {
+    const { volunteers } = await gatherCompletionTargets(event, tx);
+    const fallbackHours = durationHours(event);
+    const overrideBy = new Map((overrides ?? []).map((v) => [Number(v.volunteer_id), Number(v.hours)]));
+
+    let volunteersIssued = 0;
+    let hoursTotal = 0;
+    for (const v of volunteers) {
+      const hours = overrideBy.has(v.volunteer_id) ? overrideBy.get(v.volunteer_id) : fallbackHours;
+      if (!hours || hours <= 0) continue;
+
+      // WHERE NOT EXISTS rather than ON CONFLICT: `certificates` has no unique
+      // constraint, and adding one now would fail against duplicates already in
+      // the live database — while deduping them would change volunteers' hour
+      // totals and could revoke badges computed from those sums. This guard
+      // fixes the long-standing double-issue bug with no migration at all.
+      const inserted = await tx`
+            INSERT INTO certificates (volunteer_id, event_id, hours, issued_at)
+            SELECT ${v.volunteer_id}, ${eventID}, ${hours}, NOW()
+            WHERE NOT EXISTS (
+                SELECT 1 FROM certificates
+                WHERE volunteer_id = ${v.volunteer_id} AND event_id = ${eventID})
+            RETURNING certificate_id`;
+
+      if (inserted.length) {
+        volunteersIssued += 1;
+        hoursTotal += hours;
+      }
+    }
+
+    // Cancelled assignments stay cancelled — the previous implementation
+    // flipped those to completed too.
+    await tx`
+          UPDATE volunteer_assignments
+          SET status = 'completed', updated_at = NOW()
+          WHERE event_id = ${eventID} AND status <> 'cancelled'`;
+
+    // Volunteer hours always release — the NGO recognises volunteers for every
+    // event type. Participant certificates are the conditional half.
+    const wantCertificates =
+      issueCertificates === undefined ? certificatesDefaultFor(event.category) : !!issueCertificates;
+
+    const certificates = wantCertificates
+      ? await issueEventCertificates(eventID, { operatorID, db: tx })
+      : [];
+
+    // COALESCE so re-running keeps the ORIGINAL completion timestamp — the
+    // event was ended once; topping up stragglers isn't a second ending.
+    const [updatedEvent] = await tx`
+          UPDATE events
+          SET completed_at = COALESCE(completed_at, NOW()),
+              completed_by = COALESCE(completed_by, ${operatorID}),
+              updated_at   = NOW()
+          WHERE event_id = ${eventID}
+          RETURNING completed_at`;
+
+    return {
+      volunteers_issued: volunteersIssued,
+      hours_total: Math.round(hoursTotal * 2) / 2,
+      certificates_issued: certificates.length,
+      completed_at: updatedEvent?.completed_at ?? null,
+    };
+  });
+
+  // Outside the transaction, and only when something actually went out, so a
+  // second press is a silent no-op rather than a second broadcast.
+  if (result.certificates_issued > 0) {
+    try {
+      await createCertificateAnnouncement(operatorID, event);
+    } catch (e) {
+      console.error("[events] certificate announcement failed", { eventID, message: e.message });
+    }
+  }
+
+  return result;
+};
+
+// Beneficiaries have no other reason to open the Achievements page, so this is
+// how they find out. Audience is event_attendees, NOT event_participants — the
+// latter matches registration, so it would tell people who never showed up
+// that their certificate is ready.
+const createCertificateAnnouncement = async (operatorID, event) => {
+  await sql`
+        INSERT INTO announcements (operator_id, event_id, title, description, type, audience)
+        VALUES (
+            ${operatorID},
+            ${event.event_id},
+            ${"Your certificate for " + event.title},
+            ${"Thank you for joining " + event.title + ". Your Certificate of Participation is ready — open Achievements to view and print it."},
+            'update',
+            'event_attendees')`;
 };

@@ -7,7 +7,12 @@ import { HttpError } from "../../helpers/HttpError.js";
 //   everyone           -> always
 //   all_beneficiaries  -> always
 //   event_participants -> only if they're registered for a.event_id
+//   event_attendees    -> only if they were marked PRESENT at a.event_id
 //   all_volunteers / event_volunteers -> never (volunteer-only)
+//
+// event_attendees is deliberately narrower than event_participants. The
+// certificate notification uses it, and a registered no-show being told their
+// Certificate of Participation is ready would be worse than sending nothing.
 //
 // Previously this was three UNION'd subqueries, one of which joined
 // `follows`. The follow feature has been removed from the product, so that
@@ -20,6 +25,14 @@ const visibleToBeneficiary = (beneficiaryID) => sql`(
     AND EXISTS (
       SELECT 1 FROM registrations r
       WHERE r.event_id = a.event_id AND r.beneficiary_id = ${beneficiaryID}
+    )
+  )
+  OR (
+    a.audience = 'event_attendees'
+    AND EXISTS (
+      SELECT 1 FROM registrations r
+      WHERE r.event_id = a.event_id AND r.beneficiary_id = ${beneficiaryID}
+        AND r.present = TRUE
     )
   )
 )`;
@@ -87,7 +100,11 @@ export const getRegisteredAnnouncements = async (page, numPerPage, beneficiaryID
     FROM announcements a
     INNER JOIN registrations r
       ON r.event_id = a.event_id AND r.beneficiary_id = ${beneficiaryID}
-    WHERE a.audience IN ('everyone', 'all_beneficiaries', 'event_participants');
+    -- event_attendees is gated on r.present rather than added to the IN list:
+    -- the join already restricts this to events the beneficiary registered
+    -- for, but a registered no-show must not see a certificate announcement.
+    WHERE (a.audience IN ('everyone', 'all_beneficiaries', 'event_participants')
+        OR (a.audience = 'event_attendees' AND r.present = TRUE));
   `;
 
   const rows = await sql/*sql*/`
@@ -106,7 +123,8 @@ export const getRegisteredAnnouncements = async (page, numPerPage, beneficiaryID
     INNER JOIN operators c ON c.operator_id = a.operator_id
     LEFT JOIN events e ON e.event_id = a.event_id
     ${readJoin(beneficiaryID)}
-    WHERE a.audience IN ('everyone', 'all_beneficiaries', 'event_participants')
+    WHERE (a.audience IN ('everyone', 'all_beneficiaries', 'event_participants')
+        OR (a.audience = 'event_attendees' AND r.present = TRUE))
     ORDER BY a.updated_at DESC
     LIMIT ${n}
     OFFSET ${offset};

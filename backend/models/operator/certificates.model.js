@@ -1,20 +1,6 @@
 import { sql } from '../../helpers/db.js';
 import { HttpError } from "../../helpers/HttpError.js";
-
-async function assertOwnsEvent(eventID, operatorID) {
-  const event = await sql`
-        SELECT operator_id FROM events
-        WHERE event_id = ${eventID}
-    `;
-
-  if (!event[0]) {
-    throw new HttpError(404, "No such event");
-  }
-
-  if (event[0].operator_id !== operatorID) {
-    throw new HttpError(403, "Not your event");
-  }
-}
+import { assertOwnsEvent } from "../../helpers/assertOwnsEvent.js";
 
 export const issueHours = async (operatorID, eventID, volunteerID, hours) => {
   await assertOwnsEvent(eventID, operatorID);
@@ -40,20 +26,15 @@ export const listForEvent = async (eventID, operatorID) => {
   return response;
 };
 
+// The Volunteers tab's "Complete Event" button still calls this, but it now
+// delegates to the single event-completion implementation so the two can't
+// diverge — and so pressing it also releases participant certificates and
+// stamps the event, exactly as the event-level "End Event" button does.
+//
+// The old inline version is gone deliberately: it inserted hours with no
+// guard (so a double-click doubled everyone's hours) and flipped cancelled
+// assignments to completed. Both are fixed by the shared implementation.
 export const completeEvent = async (operatorID, eventID, volunteers) => {
-  await assertOwnsEvent(eventID, operatorID);
-
-  for (const { volunteer_id, hours } of volunteers) {
-    if (!hours || hours <= 0) continue;
-    await sql`
-      INSERT INTO certificates (volunteer_id, event_id, hours, issued_at)
-      VALUES (${volunteer_id}, ${eventID}, ${hours}, NOW())
-    `;
-  }
-
-  await sql`
-    UPDATE volunteer_assignments
-    SET status = 'completed', updated_at = NOW()
-    WHERE event_id = ${eventID}
-  `;
+  const { completeEvent: completeEventImpl } = await import("./events.model.js");
+  return completeEventImpl(operatorID, eventID, { volunteers });
 };

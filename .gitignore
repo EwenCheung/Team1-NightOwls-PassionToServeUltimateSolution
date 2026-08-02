@@ -36,3 +36,9 @@ output/
 
 # Claude Code local worktrees / session state
 .claude/
+
+# Stray artefacts that land in the repo root: Playwright screenshots taken
+# during a test pass, and firebase CLI debug output. Root-level only —
+# a blanket *.png would silently swallow legitimate new image assets.
+/*.png
+/firebase-debug.log

@@ -113,6 +113,25 @@
         transform: translate(-3px, -5px) rotate(-0.4deg);
         box-shadow: var(--shadow-pop-lg);
     }
+    /* Badge medallions. Deliberately NOT ps-hover-lift: that translates and
+       rotates, which reads as a rectangular card peeling off the page. A disc
+       has no corners to lift, so it scales instead — the gesture of something
+       popping forward to be looked at.
+       Applied to the wrapper rather than the disc so the lesson-number chip
+       grows with it, and so the disc's offset shadow scales along for free. */
+    .ps-badge {
+        @apply will-change-transform;
+        transition: transform 220ms var(--ease-tactile);
+    }
+    .ps-badge:hover {
+        transform: scale(1.09);
+    }
+    /* Locked slots still answer the cursor, so the wall doesn't feel half
+       dead — but smaller, because there's nothing earned to celebrate yet. */
+    .ps-badge-locked:hover {
+        transform: scale(1.04);
+    }
+
     /* 3D tilt for hero/feature cards. Parent sets perspective, child tilts. */
     .ps-tilt {
         perspective: 1000px;
@@ -267,6 +286,8 @@
         scroll-behavior: auto !important;
     }
     .ps-hover-lift:hover,
+    .ps-badge:hover,
+    .ps-badge-locked:hover,
     .ps-tilt:hover > *,
     .ps-btn:hover:not(:disabled),
     .ps-btn:active:not(:disabled),
@@ -363,5 +384,24 @@
     }
     body {
         @apply bg-background text-foreground;
+    }
+}
+
+/* ── Certificate printing ──────────────────────────────────────────────────
+   CertificateSheet teleports itself to <body> while printing and tags itself
+   .ps-print-target. Hiding every other direct child of body is what stops the
+   rest of the page printing behind it — and, more importantly, what stops the
+   trailing blank pages you get from the "fixed overlay and hope" approach when
+   the page underneath is taller than one sheet.
+
+   Scoped styles can't express this: a scoped block can only reach its own
+   component's nodes, never body's other children. */
+@media print {
+    html.ps-printing body > *:not(.ps-print-target) {
+        display: none !important;
+    }
+    html.ps-printing,
+    html.ps-printing body {
+        background: white !important;
     }
 }

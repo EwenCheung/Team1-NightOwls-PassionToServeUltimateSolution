@@ -72,6 +72,43 @@ export const publishEvent = async (req, res) => {
   }
 };
 
+// What the "End Event" confirmation shows before anything is written.
+export const getCompletionPreview = async (req, res) => {
+  try {
+    const operatorID = req.session?.user?.operator_id;
+    const preview = await eventsModel.getCompletionPreview(operatorID, req.params.id);
+    return res.status(200).json(preview);
+  } catch (e) {
+    if (e.status) return res.status(e.status).json({ error: e.message });
+    return res.status(500).json({ error: e.message });
+  }
+};
+
+// The End Event button. Releases volunteer hours and participant certificates
+// together and stamps the event. Safe to call more than once — re-running tops
+// up anyone marked present since the last run.
+export const completeEvent = async (req, res) => {
+  try {
+    const operatorID = req.session?.user?.operator_id;
+    // Optional per-volunteer hour overrides from the Volunteers tab. Omitted
+    // volunteers fall back to the event's duration, server-side.
+    const volunteers = Array.isArray(req.body?.volunteers) ? req.body.volunteers : null;
+    // Left undefined when the caller doesn't say, so the model falls back to
+    // the category default rather than this endpoint inventing a policy.
+    const issueCertificates =
+      typeof req.body?.issue_certificates === "boolean" ? req.body.issue_certificates : undefined;
+
+    const result = await eventsModel.completeEvent(operatorID, req.params.id, {
+      volunteers,
+      issueCertificates,
+    });
+    return res.status(200).json(result);
+  } catch (e) {
+    if (e.status) return res.status(e.status).json({ error: e.message });
+    return res.status(500).json({ error: e.message });
+  }
+};
+
 export const unpublishEvent = async (req, res) => {
   try {
     const operatorID = req.session?.user?.operator_id;

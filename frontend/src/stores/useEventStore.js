@@ -95,7 +95,12 @@ export const useEventStore = defineStore('event', () => {
         email: s.email,
         registered_at: s.registered_at,
         present: s.present,
-        attendance_updated: s.attendance_updated
+        attendance_updated: s.attendance_updated,
+        // This map is a whitelist — anything the backend adds and this omits is
+        // silently dropped with no error anywhere. These two come from the
+        // LEFT JOIN in getRegistrationsByEvent and drive the Certificate column.
+        certificate_id: s.certificate_id,
+        certificate_issued_at: s.certificate_issued_at
       }));
 
       return registeredBeneficiaries.value;

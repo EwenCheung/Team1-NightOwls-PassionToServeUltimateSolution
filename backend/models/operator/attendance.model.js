@@ -26,10 +26,21 @@ export const getRegistrationsByEvent = async (eventID, operatorID) => {
             r.attendance_updated,
             s.name,
             s.email,
-            s.telegram
+            s.telegram,
+            -- Participation certificate, if one has been issued. Joined here
+            -- rather than fetched separately so the members table can show a
+            -- per-person "issued on" date with no extra round trip. The
+            -- uq_bc_event partial unique index guarantees at most one match,
+            -- so this cannot fan the result out into duplicate rows.
+            bc.certificate_id,
+            bc.issued_at AS certificate_issued_at
         FROM registrations r
         JOIN beneficiaries s ON s.beneficiary_id = r.beneficiary_id
-        WHERE event_id = ${eventID}
+        LEFT JOIN beneficiary_certificates bc
+               ON bc.beneficiary_id = r.beneficiary_id
+              AND bc.event_id       = r.event_id
+              AND bc.kind           = 'event'
+        WHERE r.event_id = ${eventID}
         `;
   return response;
 };
