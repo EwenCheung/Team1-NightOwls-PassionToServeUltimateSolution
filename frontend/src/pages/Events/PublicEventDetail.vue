@@ -27,17 +27,47 @@
           <p class="whitespace-pre-line text-sm leading-relaxed text-ink-soft">{{ event.description }}</p>
         </div>
 
+        <!-- Two ways to take part, chosen here rather than on the browse list:
+             this is the first point where someone has actually read what the
+             event is. The volunteer option only renders when the event takes
+             volunteers at all — an option that always refuses is worse than
+             no option. -->
         <div class="ps-card p-5">
           <p v-if="signupError" class="mb-3 text-sm font-semibold text-coral-deep">{{ signupError }}</p>
+
           <p v-if="alreadyRegistered" class="text-sm font-semibold text-teal-deep">
             You're signed up for this event — see it in
             <RouterLink to="/eventcalendar" class="underline">My Calendar</RouterLink>.
           </p>
+          <p v-else-if="volunteered" class="text-sm font-semibold text-teal-deep">
+            You're volunteering for this event — see it in
+            <RouterLink to="/volunteer/shifts" class="underline">My Shifts</RouterLink>.
+          </p>
+
           <template v-else>
-            <button @click="handleSignUp" :disabled="signingUp" class="ps-btn ps-btn-primary w-full sm:w-auto">
-              {{ signingUp ? 'Checking…' : 'Sign up for this event' }}
-            </button>
-            <p v-if="!user" class="mt-2 text-xs text-ink-soft">You'll need to log in or create a free account first.</p>
+            <p class="ps-eyebrow mb-3">How would you like to take part?</p>
+            <div class="flex flex-col gap-2 sm:flex-row">
+              <button
+                @click="handleSignUp"
+                :disabled="signingUp || participantFull"
+                class="ps-btn ps-btn-primary flex-1"
+              >
+                {{ participantFull ? 'Participant places full' : (signingUp ? 'Checking…' : 'Join as participant') }}
+              </button>
+
+              <button
+                v-if="takesVolunteers"
+                @click="handleVolunteer"
+                :disabled="signingUp || volunteerFull"
+                class="ps-btn ps-btn-teal flex-1"
+              >
+                {{ volunteerFull ? 'Volunteer places full' : (signingUp ? 'Checking…' : 'Help out as volunteer') }}
+              </button>
+            </div>
+
+            <p v-if="!user" class="mt-2 text-xs text-ink-soft">
+              You'll need to log in or create a free account first — we'll bring you straight back here.
+            </p>
           </template>
         </div>
       </template>
@@ -59,7 +89,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Header from '@/components/Header/Header.vue'
 import StateBlock from '@/components/StateBlock.vue'
@@ -78,6 +108,20 @@ const signingUp = ref(false)
 const signupError = ref('')
 const showRegFormModal = ref(false)
 const alreadyRegistered = ref(false)
+const volunteered = ref(false)
+
+// An event that was never set up to take volunteers has no volunteer route in,
+// so the button isn't rendered at all. "Full" is a different state: the event
+// does want volunteers, there just aren't places left — worth showing, because
+// it tells you the option exists and why you can't take it.
+const takesVolunteers = computed(() => (event.value?.max_volunteers ?? 0) > 0)
+const volunteerFull = computed(() =>
+  takesVolunteers.value && (event.value?.num_volunteers ?? 0) >= event.value.max_volunteers
+)
+// max_signups of 0/null means "no cap", not "no places".
+const participantFull = computed(() =>
+  !!event.value?.max_signups && (event.value?.num_signups ?? 0) >= event.value.max_signups
+)
 
 onMounted(async () => {
   try {
@@ -89,6 +133,21 @@ onMounted(async () => {
       : (e.message || 'Failed to load this event.')
   } finally {
     loading.value = false
+  }
+
+  // Landing here straight after a login round trip means the intent was
+  // already stated before being interrupted — resume it rather than making
+  // someone press the same button a second time. Volunteering completes
+  // outright; joining as a participant still needs its form, so that reopens
+  // the form rather than submitting anything on their behalf.
+  const resume = route.query.as
+  if (resume === 'volunteer' || resume === 'member') {
+    await loadOnce().catch(() => {})
+    if (resume === 'volunteer' && user.value?.role === 'volunteer') {
+      await submitVolunteerSignup()
+    } else if (resume === 'member' && user.value?.role === 'beneficiary' && event.value) {
+      showRegFormModal.value = true
+    }
   }
 })
 
@@ -107,7 +166,11 @@ async function handleSignUp() {
   }
 
   if (!user.value) {
-    router.push({ name: 'login', query: { redirect: route.fullPath } })
+    // as=member does two jobs: it tells the login page which of the two doors
+    // to open on arrival, and it survives the round trip so coming back here
+    // reopens the registration form instead of dropping the person on an
+    // event page with no memory of what they just clicked.
+    router.push({ name: 'login', query: { redirect: `${route.path}?as=member`, as: 'member' } })
     return
   }
   if (user.value.role !== 'beneficiary') {
@@ -115,6 +178,46 @@ async function handleSignUp() {
     return
   }
   showRegFormModal.value = true
+}
+
+// Mirrors handleSignUp, but volunteering has no registration form — the
+// assignment is created directly, so the only gate is being a signed-in
+// volunteer.
+async function handleVolunteer() {
+  signupError.value = ''
+  signingUp.value = true
+  try {
+    await loadOnce().catch(() => {})
+  } finally {
+    signingUp.value = false
+  }
+
+  if (!user.value) {
+    // as=volunteer tells the login page which door to open, and survives the
+    // round trip so this page can finish the sign-up on the way back.
+    router.push({ name: 'login', query: { redirect: `${route.path}?as=volunteer`, as: 'volunteer' } })
+    return
+  }
+  if (user.value.role !== 'volunteer') {
+    signupError.value = `You're signed in as a ${user.value.role}. Volunteering needs a volunteer account.`
+    return
+  }
+  await submitVolunteerSignup()
+}
+
+async function submitVolunteerSignup() {
+  signingUp.value = true
+  try {
+    await apiClient.post(`/volunteer/opportunities/${route.params.id}/signup`)
+    volunteered.value = true
+  } catch (e) {
+    // Already signed up is the same end state the person asked for, so it
+    // reads as success rather than as an error they have to interpret.
+    if (e.status === 409) volunteered.value = true
+    else signupError.value = e.message || 'Could not sign you up as a volunteer.'
+  } finally {
+    signingUp.value = false
+  }
 }
 
 function handleRegistrationSubmitted() {

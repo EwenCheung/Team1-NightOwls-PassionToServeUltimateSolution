@@ -81,11 +81,8 @@
                  funnel lands here too. Deliberately secondary (text links, not
                  buttons) so the login CTAs above stay the primary action. -->
             <div class="mt-5 flex flex-wrap justify-center gap-x-6 gap-y-1 text-sm font-semibold opacity-0 animate-fadeIn delay-2100" style="pointer-events: auto;">
-              <RouterLink to="/beneficiary/browse" class="text-teal-deep underline-offset-4 hover:underline">
-                Browse programmes
-              </RouterLink>
-              <RouterLink to="/volunteer/browse" class="text-teal-deep underline-offset-4 hover:underline">
-                Browse volunteer opportunities
+              <RouterLink to="/browse" class="text-teal-deep underline-offset-4 hover:underline">
+                Browse events without an account
               </RouterLink>
             </div>
 
@@ -826,6 +823,12 @@ let smoother = null
 let snapTriggers = []
 
 onMounted(async () => {
+  // Arriving from "Help out as volunteer" on a public event page. The visitor
+  // already said which way in they wanted, so open that door rather than
+  // showing two buttons and making them repeat themselves.
+  if (route.query.as === 'volunteer') showVolunteerModal.value = true
+  else if (route.query.as === 'member') showBeneficiaryModal.value = true
+
   const sections = document.querySelectorAll('section, main')
   const observer = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
