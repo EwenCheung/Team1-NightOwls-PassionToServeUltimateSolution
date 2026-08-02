@@ -1,5 +1,10 @@
 import { sql } from "../../helpers/db.js";
-import { uploadAndGetUrl } from "../../helpers/uploadFile.js";
+import {
+  getEventPhotoUrl,
+  removeEventPhoto,
+  resolveEventPhotoUrl,
+  uploadEventPhoto as uploadEventPhotoObject,
+} from "../../helpers/uploadFile.js";
 
 class HttpError extends Error {
   constructor(status, message) {
@@ -19,7 +24,8 @@ const ATTENDANCE = {
     lookup: (userID, eventID) => sql`
       SELECT photo_consent
       FROM registrations
-      WHERE beneficiary_id = ${userID} AND event_id = ${eventID};
+      WHERE beneficiary_id = ${userID}
+        AND event_id = ${eventID};
     `,
     notSignedUp: "You can only add photos to an event you took part in.",
   },
@@ -28,8 +34,7 @@ const ATTENDANCE = {
       SELECT photo_consent
       FROM volunteer_assignments
       WHERE volunteer_id = ${userID}
-        AND event_id = ${eventID}
-        AND status <> 'cancelled';
+        AND event_id = ${eventID};
     `,
     notSignedUp: "You can only add photos to an event you were assigned to.",
   },
@@ -72,33 +77,47 @@ export const uploadEventPhoto = async ({
   const config = ATTENDANCE[role];
   if (!config) throw new HttpError(400, "Unknown uploader role");
   if (!file) throw new HttpError(400, "No photo was uploaded");
+  const cleanCaption = typeof caption === "string" ? caption.trim() : "";
+  if (cleanCaption.length > 500) {
+    throw new HttpError(400, "Photo reflection must be 500 characters or fewer");
+  }
 
   const [event] = await sql`
-    SELECT event_id, start_ts FROM events WHERE event_id = ${eventID};
+    SELECT event_id, end_ts FROM events WHERE event_id = ${eventID};
   `;
   if (!event) throw new HttpError(404, "Event not found");
+  if (new Date(event.end_ts) >= new Date()) {
+    throw new HttpError(409, "Photos can only be added after the event has ended.");
+  }
 
-  // Only people who were actually there can add photos. Without this,
-  // anyone with an account could attach an image to any event, and the
-  // operator's picker becomes a moderation queue for strangers.
+  // MVP rule: a registration or volunteer assignment is enough. Attendance
+  // does not need to be separately marked before someone can share photos.
+  // This still prevents unrelated accounts from adding photos to the event.
   const [attendance] = await config.lookup(userID, eventID);
   if (!attendance) throw new HttpError(403, config.notSignedUp);
 
-  const url = await uploadAndGetUrl(file);
-
-  const [row] = await sql`
-    INSERT INTO event_photos
-      (event_id, url, caption, uploader_role, uploader_id,
-       consent_ok, subject_consent_attested)
-    VALUES
-      (${eventID}, ${url}, ${caption || null}, ${role}, ${userID},
-       ${attendance.photo_consent === true}, ${attested === true})
-    RETURNING photo_id, url, caption, consent_ok,
-              subject_consent_attested, created_at;
-  `;
+  const photoReference = await uploadEventPhotoObject(file, eventID);
+  let row;
+  try {
+    [row] = await sql`
+      INSERT INTO event_photos
+        (event_id, url, caption, uploader_role, uploader_id,
+         consent_ok, subject_consent_attested)
+      VALUES
+        (${eventID}, ${photoReference}, ${cleanCaption || null}, ${role}, ${userID},
+         ${attendance.photo_consent === true}, ${attested === true})
+      RETURNING photo_id, url, caption, consent_ok,
+                subject_consent_attested, created_at;
+    `;
+  } catch (error) {
+    // Do not leave an untracked object behind when the metadata insert fails.
+    await removeEventPhoto(photoReference).catch(() => {});
+    throw error;
+  }
 
   return {
     ...row,
+    url: await getEventPhotoUrl(photoReference),
     usable: row.consent_ok && row.subject_consent_attested,
   };
 };
@@ -111,7 +130,7 @@ export const uploadEventPhoto = async ({
  * browse the whole event's uploads. That view belongs to the operator.
  */
 export const getMyEventPhotos = async (role, userID, eventID) => {
-  return sql`
+  const rows = await sql`
     SELECT photo_id, url, caption, consent_ok,
            subject_consent_attested, excluded_by_operator, created_at,
            (consent_ok AND subject_consent_attested AND NOT excluded_by_operator) AS usable
@@ -121,10 +140,26 @@ export const getMyEventPhotos = async (role, userID, eventID) => {
       AND uploader_id = ${userID}
     ORDER BY created_at DESC;
   `;
+  return Promise.all(
+    rows.map(async (row) => ({ ...row, url: await resolveEventPhotoUrl(row) }))
+  );
 };
 
 /** Uploaders can withdraw a photo they added. Ownership is enforced here. */
 export const deleteMyPhoto = async (role, userID, photoID) => {
+  const [owned] = await sql`
+    SELECT photo_id, url
+    FROM event_photos
+    WHERE photo_id = ${photoID}
+      AND uploader_role = ${role}
+      AND uploader_id = ${userID};
+  `;
+  if (!owned) throw new HttpError(404, "Photo not found");
+
+  // Delete the private object first. Privacy wins over retaining a metadata
+  // row if the subsequent database operation encounters a transient error.
+  await removeEventPhoto(owned.url);
+
   const [row] = await sql`
     DELETE FROM event_photos
     WHERE photo_id = ${photoID}
@@ -132,7 +167,6 @@ export const deleteMyPhoto = async (role, userID, photoID) => {
       AND uploader_id = ${userID}
     RETURNING photo_id;
   `;
-  if (!row) throw new HttpError(404, "Photo not found");
   return row;
 };
 

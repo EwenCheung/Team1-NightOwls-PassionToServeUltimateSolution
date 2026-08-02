@@ -1,7 +1,7 @@
 import { Router } from "express";
 // photoUpload, not the shared `upload`: that one only accepts .ics and .png,
 // and photos off a phone are almost always JPEG.
-import { photoUpload } from "../../helpers/upload.js";
+import { hasAllowedPhotoSignature, photoUpload } from "../../helpers/upload.js";
 import * as photosController from "../../controllers/shared/eventPhotos.controller.js";
 
 // Mounted into BOTH the beneficiary and volunteer trees. Each is already
@@ -16,7 +16,12 @@ export const router = Router();
 // message.
 const acceptPhoto = (req, res, next) =>
   photoUpload.single("file")(req, res, (err) => {
-    if (!err) return next();
+    if (!err) {
+      if (!req.file || hasAllowedPhotoSignature(req.file.buffer)) return next();
+      return res.status(400).json({
+        error: "That file is not a valid JPG, PNG, WEBP or GIF image.",
+      });
+    }
     const tooBig = err.code === "LIMIT_FILE_SIZE";
     return res.status(400).json({
       error: tooBig

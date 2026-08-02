@@ -21,15 +21,11 @@ const MAX_PHOTOS = 8;
 //
 //   PRECONDITION: every URL in `photos` has consent_ok = true.
 //
-// Throws a clear error (never crashes the process) if no OPENAI_API_KEY is
-// configured or the provider call fails. Callers surface that to the
-// operator and leave any existing draft untouched.
+// For this MVP, an unavailable AI provider falls back to a clearly marked,
+// event-detail-based demo recap. That keeps the workflow demonstrable without
+// pretending the fallback analysed the images.
 export async function generateBlogFromPhotos(event, photos = []) {
   const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) {
-    throw new Error("AI blog generation is not configured (missing OPENAI_API_KEY).");
-  }
-
   const usable = photos.filter((p) => p?.url).slice(0, MAX_PHOTOS);
   if (usable.length === 0) {
     throw new Error(
@@ -46,7 +42,7 @@ export async function generateBlogFromPhotos(event, photos = []) {
     : "a recent date";
 
   const captions = usable
-    .map((p, i) => (p.caption ? `Photo ${i + 1}: ${p.caption}` : null))
+    .map((p, i) => (p.caption ? `Reflection ${i + 1}: ${p.caption}` : null))
     .filter(Boolean)
     .join("\n");
 
@@ -64,7 +60,7 @@ Date: ${when}
 Location: ${event?.location || "Singapore"}
 ${tags ? `Activity type: ${tags}` : ""}
 ${event?.description ? `Event description: ${event.description}` : ""}
-${captions ? `\nCaptions supplied by the people who uploaded the photos:\n${captions}` : ""}
+${captions ? `\nOptional first-person reflections supplied with the photos:\n${captions}` : ""}
 
 You are also given ${usable.length} photo${usable.length === 1 ? "" : "s"} from the event. Write about what is actually visible in them.
 
@@ -72,6 +68,7 @@ HARD RULES — these matter more than style:
 - NEVER name, describe or single out an identifiable individual. No "a young man in a blue shirt", no ages, no physical descriptions.
 - NEVER guess or mention anyone's nationality, ethnicity, religion, employer, or immigration status.
 - NEVER invent numbers, quotes, names or outcomes. If a photo does not show it, do not write it. No "over 50 people attended" unless that is in the event details.
+- A reflection is evidence of what its writer felt; it is not evidence that everyone felt the same way. Paraphrase it anonymously and never turn it into a direct quote.
 - Do NOT use the word "beneficiary", "underprivileged", "less fortunate", or "helping the needy". Write about participants and guests as people who came along, not as recipients of charity.
 - Write in plain, everyday English. Short sentences. No corporate or fundraising jargon.
 
@@ -101,44 +98,70 @@ Use 2 or 3 sections in "body".`;
     })),
   ];
 
-  const res = await fetch(OPENAI_API_URL, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model: MODEL,
-      messages: [
-        {
-          role: "system",
-          content:
-            "You return only valid JSON, no other text, no markdown fences. You never identify individuals in photographs and never state facts you cannot see.",
-        },
-        { role: "user", content },
-      ],
-      response_format: { type: "json_object" },
-      max_tokens: 1200,
-    }),
-  });
+  if (!apiKey) return buildDemoBlog(event, usable.length);
 
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(`AI provider error (${res.status}): ${text.slice(0, 200)}`);
-  }
-
-  const data = await res.json();
-  const raw = data?.choices?.[0]?.message?.content?.trim();
-  if (!raw) throw new Error("AI provider returned an empty response.");
-
-  let parsed;
   try {
-    parsed = JSON.parse(raw);
-  } catch {
-    throw new Error("AI provider returned malformed JSON.");
-  }
+    const res = await fetch(OPENAI_API_URL, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        messages: [
+          {
+            role: "system",
+            content:
+              "You return only valid JSON, no other text, no markdown fences. You never identify individuals in photographs and never state facts you cannot see.",
+          },
+          { role: "user", content },
+        ],
+        response_format: { type: "json_object" },
+        max_tokens: 1200,
+      }),
+    });
 
-  return normaliseDraft(parsed, event, usable.length);
+    if (!res.ok) throw new Error(`AI provider returned ${res.status}`);
+    const data = await res.json();
+    const raw = data?.choices?.[0]?.message?.content?.trim();
+    if (!raw) throw new Error("AI provider returned an empty response");
+
+    return {
+      ...normaliseDraft(JSON.parse(raw), event, usable.length),
+      generationMode: "ai",
+    };
+  } catch {
+    return buildDemoBlog(event, usable.length);
+  }
+}
+
+export function buildDemoBlog(event = {}, photoCount = 0) {
+  const eventTitle = event.title || "Community event";
+  const location = event.location || "the community";
+  const activity = event.description
+    ? String(event.description).trim().slice(0, 300)
+    : "People came together to take part, connect and create shared memories.";
+
+  return {
+    title: `${eventTitle}: moments worth sharing`.slice(0, 120),
+    intro: `${eventTitle} brought participants and volunteers together at ${location}.`,
+    body: [
+      {
+        heading: "A day together",
+        paragraphs: [activity],
+      },
+      {
+        heading: "Memories from the event",
+        paragraphs: [
+          `${photoCount} ${photoCount === 1 ? "photo was" : "photos were"} shared by people connected to the event, helping preserve moments from the day.`,
+        ],
+      },
+    ],
+    closing: "We look forward to welcoming participants and volunteers to another event soon.",
+    photoCount,
+    generationMode: "demo",
+  };
 }
 
 // Coerces whatever the model returned into the exact shape the database

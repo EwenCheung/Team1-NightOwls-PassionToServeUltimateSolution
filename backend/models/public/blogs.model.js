@@ -1,4 +1,5 @@
 import { sql } from "../../helpers/db.js";
+import { resolveEventPhotoUrl } from "../../helpers/uploadFile.js";
 
 // ── The public boundary ──────────────────────────────────────────────────
 //
@@ -34,8 +35,9 @@ export const listPublished = async (page = 1, numPerPage = 9) => {
     FROM event_blogs b
     JOIN events e ON e.event_id = b.event_id
     LEFT JOIN event_photos hero
-      ON hero.photo_id = b.hero_photo_id
+     ON hero.photo_id = b.hero_photo_id
      AND hero.consent_ok = TRUE
+     AND hero.subject_consent_attested = TRUE
      AND hero.excluded_by_operator = FALSE
     WHERE ${PUBLISHED}
     ORDER BY b.published_at DESC
@@ -46,8 +48,13 @@ export const listPublished = async (page = 1, numPerPage = 9) => {
     SELECT COUNT(*)::int AS count FROM event_blogs b WHERE ${PUBLISHED};
   `;
 
+  const data = await Promise.all(rows.map(async (row) => ({
+    ...row,
+    hero_url: await resolveEventPhotoUrl({ url: row.hero_url }, 120),
+  })));
+
   return {
-    data: rows,
+    data,
     page: Math.max(Number(page) || 1, 1),
     numPerPage: limit,
     total: count,
@@ -69,7 +76,7 @@ export const getPublishedById = async (blogID) => {
   const [blog] = await sql`
     SELECT
       b.blog_id, b.title, b.intro, b.body, b.closing, b.published_at,
-      b.ai_generated, b.edited_by_operator,
+      b.ai_generated, b.ai_model, b.edited_by_operator,
       e.event_id, e.title AS event_title, e.start_ts, e.location,
       o.name AS organiser_name
     FROM event_blogs b
@@ -80,7 +87,7 @@ export const getPublishedById = async (blogID) => {
   if (!blog) return null;
 
   const photos = await sql`
-    SELECT photo_id, url, caption
+    SELECT photo_id, url
     FROM event_photos
     WHERE event_id = ${blog.event_id}
       AND consent_ok = TRUE
@@ -89,5 +96,12 @@ export const getPublishedById = async (blogID) => {
     ORDER BY created_at ASC, photo_id ASC;
   `;
 
-  return { ...blog, photos };
+  const resolvedPhotos = await Promise.all(
+    photos.map(async (photo) => ({
+      ...photo,
+      url: await resolveEventPhotoUrl(photo, 120),
+    }))
+  );
+
+  return { ...blog, photos: resolvedPhotos };
 };

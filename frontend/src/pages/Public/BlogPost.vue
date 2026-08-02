@@ -78,6 +78,9 @@
             This recap was drafted with AI from photos taken at the event and
             reviewed by our team before publishing.
           </template>
+          <template v-else-if="post.ai_model === 'demo-fallback'">
+            This MVP recap was created from the event details using a demo template.
+          </template>
           <template v-else>Written by our team.</template>
         </p>
       </article>
@@ -111,13 +114,33 @@ const notFound = ref(false)
 const heroUrl = computed(() => post.value?.photos?.[0]?.url || '')
 const galleryPhotos = computed(() => (post.value?.photos ?? []).slice(1))
 
+function normaliseBody(body) {
+  let parsed = body
+  if (typeof parsed === 'string') {
+    try {
+      parsed = JSON.parse(parsed)
+    } catch {
+      parsed = []
+    }
+  }
+  return (Array.isArray(parsed) ? parsed : []).map((section) => ({
+    heading: section?.heading ?? '',
+    paragraphs: Array.isArray(section?.paragraphs)
+      ? section.paragraphs
+      : section?.content
+        ? [String(section.content)]
+        : [],
+  }))
+}
+
 async function load() {
   loading.value = true
   error.value = ''
   notFound.value = false
   try {
     const res = await apiClient.get(`/public/blogs/${route.params.id}`)
-    post.value = res?.blog ?? null
+    const blog = res?.blog ?? null
+    post.value = blog ? { ...blog, body: normaliseBody(blog.body) } : null
     if (!post.value) notFound.value = true
   } catch (e) {
     if (/404|not found/i.test(e?.message || '')) notFound.value = true

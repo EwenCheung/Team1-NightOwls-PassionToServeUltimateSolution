@@ -1,5 +1,6 @@
 import { sql } from "../../helpers/db.js";
 import { generateBlogFromPhotos, MODEL } from "../../helpers/aiBlog.js";
+import { resolveEventPhotoUrl } from "../../helpers/uploadFile.js";
 
 class HttpError extends Error {
   constructor(status, message) {
@@ -26,10 +27,18 @@ class HttpError extends Error {
 // themselves cannot answer for the people in their group shot, which is why
 // the attestation exists as its own column rather than being folded in.
 const USABLE_PHOTO = sql`(
-  consent_ok = TRUE
-  AND subject_consent_attested = TRUE
-  AND excluded_by_operator = FALSE
+  p.consent_ok = TRUE
+  AND p.subject_consent_attested = TRUE
+  AND p.excluded_by_operator = FALSE
 )`;
+
+const resolvePhotoRows = (rows, expiresIn = 300) =>
+  Promise.all(
+    rows.map(async (row) => ({
+      ...row,
+      url: await resolveEventPhotoUrl(row, expiresIn),
+    }))
+  );
 
 /**
  * All photos for an event, including ones that may NOT be published.
@@ -37,73 +46,73 @@ const USABLE_PHOTO = sql`(
  * them locked with a reason, rather than silently presenting a shorter
  * list the operator can't explain.
  */
-export const getPhotosForOperator = async (eventID) => {
-  return sql`
+export const getPhotosForOperator = async (operatorID, eventID) => {
+  const rows = await sql`
     SELECT
-      photo_id, event_id, url, caption, uploader_role,
-      consent_ok, subject_consent_attested, excluded_by_operator, created_at,
+      p.photo_id, p.event_id, p.url, p.caption, p.uploader_role,
+      p.consent_ok, p.subject_consent_attested, p.excluded_by_operator, p.created_at,
       ${USABLE_PHOTO} AS usable
-    FROM event_photos
-    WHERE event_id = ${eventID}
-    ORDER BY created_at ASC, photo_id ASC;
+    FROM event_photos p
+    JOIN events e ON e.event_id = p.event_id
+    WHERE p.event_id = ${eventID} AND e.operator_id = ${operatorID}
+    ORDER BY p.created_at ASC, p.photo_id ASC;
   `;
+  return resolvePhotoRows(rows);
 };
 
 /** Only the photos that may be published. Used for the AI payload. */
-export const getUsablePhotos = async (eventID, photoIDs = null) => {
+export const getUsablePhotos = async (operatorID, eventID, photoIDs = null) => {
+  let rows;
   if (Array.isArray(photoIDs) && photoIDs.length > 0) {
-    return sql`
-      SELECT photo_id, url, caption
-      FROM event_photos
-      WHERE event_id = ${eventID}
-        AND photo_id = ANY(${photoIDs})
+    rows = await sql`
+      SELECT p.photo_id, p.url, p.caption
+      FROM event_photos p
+      JOIN events e ON e.event_id = p.event_id
+      WHERE p.event_id = ${eventID}
+        AND e.operator_id = ${operatorID}
+        AND p.photo_id = ANY(${photoIDs})
         AND ${USABLE_PHOTO}
-      ORDER BY created_at ASC, photo_id ASC;
+      ORDER BY p.created_at ASC, p.photo_id ASC;
+    `;
+  } else {
+    rows = await sql`
+      SELECT p.photo_id, p.url, p.caption
+      FROM event_photos p
+      JOIN events e ON e.event_id = p.event_id
+      WHERE p.event_id = ${eventID}
+        AND e.operator_id = ${operatorID}
+        AND ${USABLE_PHOTO}
+      ORDER BY p.created_at ASC, p.photo_id ASC;
     `;
   }
-  return sql`
-    SELECT photo_id, url, caption
-    FROM event_photos
-    WHERE event_id = ${eventID} AND ${USABLE_PHOTO}
-    ORDER BY created_at ASC, photo_id ASC;
-  `;
+  return resolvePhotoRows(rows, 600);
 };
 
-export const getBlogByEvent = async (eventID) => {
+export const getBlogByEvent = async (operatorID, eventID) => {
   const [row] = await sql`
     SELECT b.*, e.title AS event_title, e.start_ts, e.location
     FROM event_blogs b
     JOIN events e ON e.event_id = b.event_id
-    WHERE b.event_id = ${eventID};
+    WHERE b.event_id = ${eventID} AND e.operator_id = ${operatorID};
   `;
   return row ?? null;
 };
 
 /**
- * Generates a draft recap and saves it, overwriting any existing DRAFT for
- * this event.
- *
- * Regenerating a PUBLISHED post is refused. Silently replacing live public
- * text with a fresh generation is the kind of surprise that erodes trust in
- * the tool; unpublishing first is one extra click and makes the
- * consequence explicit.
+ * Compiles the event photos into a recap and publishes it immediately.
+ * The operator confirms this action in the UI before this method is called.
  */
 export const generateBlog = async (operatorID, eventID, photoIDs = null) => {
   const [event] = await sql`
-    SELECT event_id, title, description, location, start_ts, interest_tags
-    FROM events WHERE event_id = ${eventID};
+    SELECT event_id, title, description, location, start_ts, end_ts, interest_tags
+    FROM events WHERE event_id = ${eventID} AND operator_id = ${operatorID};
   `;
   if (!event) throw new HttpError(404, "Event not found");
-
-  const existing = await getBlogByEvent(eventID);
-  if (existing?.status === "published") {
-    throw new HttpError(
-      409,
-      "This event's blog is already published. Unpublish it first if you want to regenerate."
-    );
+  if (new Date(event.end_ts) >= new Date()) {
+    throw new HttpError(409, "The blog can only be compiled after the event has ended.");
   }
 
-  const photos = await getUsablePhotos(eventID, photoIDs);
+  const photos = await getUsablePhotos(operatorID, eventID, photoIDs);
   if (photos.length === 0) {
     throw new HttpError(
       422,
@@ -111,18 +120,18 @@ export const generateBlog = async (operatorID, eventID, photoIDs = null) => {
     );
   }
 
-  // Throws on provider failure. Nothing below runs, so an existing draft
-  // survives a failed regeneration untouched.
   const draft = await generateBlogFromPhotos(event, photos);
+  const usedAI = draft.generationMode === "ai";
 
   const [row] = await sql`
     INSERT INTO event_blogs
       (event_id, operator_id, title, intro, body, closing, hero_photo_id,
-       status, ai_generated, ai_model, edited_by_operator)
+       status, ai_generated, ai_model, edited_by_operator, published_at)
     VALUES
       (${eventID}, ${operatorID}, ${draft.title}, ${draft.intro},
        ${JSON.stringify(draft.body)}::jsonb, ${draft.closing},
-       ${photos[0]?.photo_id ?? null}, 'draft', TRUE, ${MODEL}, FALSE)
+       ${photos[0]?.photo_id ?? null}, 'published', ${usedAI},
+       ${usedAI ? MODEL : "demo-fallback"}, FALSE, NOW())
     ON CONFLICT (event_id) DO UPDATE SET
       operator_id        = EXCLUDED.operator_id,
       title              = EXCLUDED.title,
@@ -130,7 +139,9 @@ export const generateBlog = async (operatorID, eventID, photoIDs = null) => {
       body               = EXCLUDED.body,
       closing            = EXCLUDED.closing,
       hero_photo_id      = EXCLUDED.hero_photo_id,
-      ai_generated       = TRUE,
+      status             = 'published',
+      published_at       = NOW(),
+      ai_generated       = EXCLUDED.ai_generated,
       ai_model           = EXCLUDED.ai_model,
       edited_by_operator = FALSE,
       updated_at         = NOW()
@@ -145,6 +156,20 @@ export const generateBlog = async (operatorID, eventID, photoIDs = null) => {
 const EDITABLE_COLUMNS = ["title", "intro", "body", "closing", "hero_photo_id"];
 
 export const updateBlog = async (operatorID, blogID, fields = {}) => {
+  if (fields.hero_photo_id != null) {
+    const [hero] = await sql`
+      SELECT p.photo_id
+      FROM event_photos p
+      JOIN event_blogs b ON b.event_id = p.event_id
+      JOIN events e ON e.event_id = b.event_id
+      WHERE b.blog_id = ${blogID}
+        AND p.photo_id = ${fields.hero_photo_id}
+        AND e.operator_id = ${operatorID}
+        AND ${USABLE_PHOTO};
+    `;
+    if (!hero) throw new HttpError(400, "Hero photo is not publishable for this event");
+  }
+
   const setClauses = [];
   const values = [];
 
@@ -161,10 +186,18 @@ export const updateBlog = async (operatorID, blogID, fields = {}) => {
   // Any operator edit clears the "purely AI-generated" claim, so the UI can
   // stop presenting the text as untouched machine output.
   values.push(blogID);
+  const blogParam = values.length;
+  values.push(operatorID);
+  const operatorParam = values.length;
   const text = `
     UPDATE event_blogs
     SET ${setClauses.join(", ")}, edited_by_operator = TRUE, updated_at = NOW()
-    WHERE blog_id = $${values.length}
+    WHERE blog_id = $${blogParam}
+      AND EXISTS (
+        SELECT 1 FROM events e
+        WHERE e.event_id = event_blogs.event_id
+          AND e.operator_id = $${operatorParam}
+      )
     RETURNING *;
   `;
 
@@ -173,13 +206,18 @@ export const updateBlog = async (operatorID, blogID, fields = {}) => {
   return row;
 };
 
-export const setPublished = async (blogID, publish) => {
+export const setPublished = async (operatorID, blogID, publish) => {
   const [row] = await sql`
     UPDATE event_blogs
     SET status       = ${publish ? "published" : "draft"},
         published_at = ${publish ? sql`NOW()` : null},
         updated_at   = NOW()
     WHERE blog_id = ${blogID}
+      AND EXISTS (
+        SELECT 1 FROM events e
+        WHERE e.event_id = event_blogs.event_id
+          AND e.operator_id = ${operatorID}
+      )
     RETURNING *;
   `;
   if (!row) throw new HttpError(404, "Blog not found");
@@ -187,11 +225,16 @@ export const setPublished = async (blogID, publish) => {
 };
 
 /** Operator drops or restores a photo without destroying the upload. */
-export const setPhotoExcluded = async (photoID, excluded) => {
+export const setPhotoExcluded = async (operatorID, photoID, excluded) => {
   const [row] = await sql`
     UPDATE event_photos
     SET excluded_by_operator = ${excluded}
     WHERE photo_id = ${photoID}
+      AND EXISTS (
+        SELECT 1 FROM events e
+        WHERE e.event_id = event_photos.event_id
+          AND e.operator_id = ${operatorID}
+      )
     RETURNING photo_id, excluded_by_operator;
   `;
   if (!row) throw new HttpError(404, "Photo not found");

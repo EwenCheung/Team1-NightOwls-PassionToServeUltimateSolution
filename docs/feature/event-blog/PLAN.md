@@ -8,10 +8,10 @@ LinkedIn and giving.sg. That write-up is unpaid admin work done by the same
 small team the platform is meant to unburden, and because it's effort, it
 often doesn't happen at all.
 
-This feature turns event photos into a drafted recap post. The operator
-presses "Generate blog" on a past event, the AI writes a warm, readable
-recap from the photos and the event's own details, the operator edits it,
-and publishes it to a public page anyone can read without an account.
+This feature turns event photos into a public recap post. After an event,
+the operator presses **Compile to blog** and confirms once. The AI writes a
+warm recap from approved photos and event details, and the result appears on
+the public blog page immediately. The operator can edit or unpublish it.
 
 ### Which pain point does it trace back to?
 
@@ -50,11 +50,10 @@ part most likely to be asked about.
 
 ## Plan
 
-Built demo-first. Deliberately hardcoded pieces are listed in SPEC.md under
-"Explicitly out"; the short version is that the participant upload form and
-the Drive sync are skipped, photos are seeded, but **the AI generation is
-real**. Canning the AI output would leave nothing to demo and would gut two
-of the five judging criteria.
+Built demo-first, then hardened for real participant uploads. Beneficiaries
+and volunteers registered or assigned to a completed event can upload
+to a private Supabase Storage bucket. Google Drive sync remains out; seeded
+photos exist only to keep the demo repeatable. **The AI generation is real.**
 
 ### Phase 1 — Data and consent
 - `event_photos` table: one row per uploaded photo, carrying who uploaded
@@ -70,16 +69,16 @@ of the five judging criteria.
 - `helpers/aiBlog.js`, following the existing `aiNotes.js` / `aiQuiz.js`
   shape: gpt-4o-mini with image inputs, given only consented photo URLs
   plus the event's title, date, location and activity type.
-- Returns a structured draft (title, intro, body sections, closing call to
+- Returns structured content (title, intro, body sections, closing call to
   action) so the operator edits fields rather than one blob of text.
-- Fails loudly and safely: never publishes, never invents attendance
-  numbers or named individuals.
+- If the provider is unavailable, returns a labelled hardcoded MVP recap
+  based only on event details and approved-photo count.
 
-### Phase 3 — Operator review
-- On a past event: a photo picker showing consent state, a "Generate blog"
-  action, the resulting draft in an editable form clearly labelled as
-  AI-generated, and a separate explicit publish step.
-- Nothing reaches the public page without that publish click.
+### Phase 3 — Operator confirmation
+- On a past event: a photo picker showing consent state and a **Compile to
+  blog** action.
+- A confirmation explains that compiling publishes immediately. The result
+  remains editable and can be unpublished.
 
 ### Phase 4 — Public page
 - An unauthenticated `/public` route tree on the backend and `meta.public`
@@ -98,9 +97,9 @@ of the five judging criteria.
 - **Does the recap name anyone?** Current assumption: no names, no
   attendance counts, no descriptions of identifiable individuals. Safer,
   and avoids the AI inventing details it can't know from a photo.
-- **Who owns the upload form when it's built for real?** Out of scope here,
-  but it lands on the volunteer surface (Yan Yee) or as a post-event form
-  reusing the existing `forms` tables.
+- **Who owns the upload flow long term?** It currently appears in Beneficiary
+  Home/Calendars and Volunteer My Shifts. Product ownership and moderation
+  responsibility still need a named operator before production rollout.
 - **Multi-language.** The rest of the beneficiary surface is translated into
   six languages. The blog is English-only for now, since its audience is
   the public rather than beneficiaries. Worth revisiting if it becomes a

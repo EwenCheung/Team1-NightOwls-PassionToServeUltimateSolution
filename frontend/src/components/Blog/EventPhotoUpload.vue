@@ -2,9 +2,21 @@
   <div class="ps-card p-5">
     <p class="ps-eyebrow">Share your photos</p>
     <p class="mt-1 text-sm leading-6 text-ink-soft">
-      Add photos from this event. We may use them in a public story about the
-      day. You can remove yours at any time.
+      Add photos from this event. Uploads stay private while an organiser
+      reviews them. You can remove yours at any time.
     </p>
+
+    <label class="ps-label mt-4" for="event-photo-reflection">
+      What did this moment mean to you? <span class="font-normal">(optional)</span>
+    </label>
+    <textarea
+      id="event-photo-reflection"
+      v-model="reflection"
+      maxlength="500"
+      rows="3"
+      class="ps-input resize-none"
+      placeholder="Share what happened or how the event felt. The AI may paraphrase this anonymously in the draft."
+    ></textarea>
 
     <!-- The attestation.
          Uploader consent and subject consent are different questions, and no
@@ -20,7 +32,8 @@
         class="mt-0.5 h-5 w-5 shrink-0 rounded border-line/30"
       />
       <span class="text-sm leading-6">
-        Everyone in these photos is happy to appear publicly.
+        Everyone visible agreed that these photos may appear publicly and be
+        analysed by AI to draft the event story.
         <span class="block text-xs text-ink-soft">
           Please check with them first. If you're not sure, upload it anyway and
           leave this unticked — we just won't publish it.
@@ -101,6 +114,7 @@ const { showSuccess, showError } = useToast()
 
 const fileInput = ref(null)
 const attested = ref(false)
+const reflection = ref('')
 const photos = ref([])
 const uploading = ref(false)
 const done = ref(0)
@@ -139,6 +153,7 @@ async function onFilesPicked(event) {
       const form = new FormData()
       form.append('file', file)
       form.append('attested', String(attested.value))
+      form.append('caption', reflection.value.trim())
       await apiClient.post(`${base()}/photos`, form)
       done.value += 1
     } catch (e) {
@@ -151,6 +166,8 @@ async function onFilesPicked(event) {
   await load()
 
   if (failed.length === 0) {
+    reflection.value = ''
+    attested.value = false
     showSuccess(`${done.value} photo${done.value === 1 ? '' : 's'} added. Thank you!`)
   } else if (done.value > 0) {
     error.value = `${done.value} uploaded, ${failed.length} failed. ${failed[0]}`

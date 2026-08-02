@@ -10,7 +10,8 @@
   of consented and declined uploads.
 - Real AI generation: gpt-4o-mini reading the consented photos plus the
   event's own details, returning a structured draft.
-- Operator flow: pick photos, generate, edit, publish.
+- Operator flow: review photos, confirm Compile to blog, publish immediately,
+  then optionally edit or unpublish.
 - Public, unauthenticated blog index and post pages.
 
 - **Post-event photo upload** for both beneficiaries and volunteers, with a
@@ -42,7 +43,7 @@ design objections.
 | --- | --- | --- |
 | `photo_id` | identity PK | |
 | `event_id` | FK → `events` | cascade delete |
-| `url` | text, not null | Supabase Storage public URL |
+| `url` | text, not null | legacy/demo HTTP URL or a prefixed private Storage object reference |
 | `caption` | text | optional, uploader-supplied |
 | `uploader_role` | text, not null | `'beneficiary' \| 'volunteer' \| 'operator'` |
 | `uploader_id` | int | no FK: points at one of three tables, same reasoning as `announcement_reads.recipient_id` |
@@ -107,14 +108,14 @@ keeps the AI from returning a wall of text.
 
 Default false, not true. Consent has to be given, not withheld.
 
-### RLS
+### Storage
 
-`event_blogs` and `event_photos` are read through the backend service role,
-so RLS is not the enforcement boundary here. The public route selects
-`status = 'published'` explicitly and never joins to photos where
-`consent_ok = false`. Noting this because `CLAUDE.md` prefers RLS for
-role-scoped access, and this is a deliberate exception: the public reader
-has no Supabase identity at all.
+Participant uploads use a separate private Supabase bucket. The database
+stores a prefixed private object reference in the existing `url` column, not
+a permanent public URL. Legacy seeded HTTP URLs keep working. Operator, AI
+and public responses receive short-lived signed URLs only after ownership,
+publication and consent filters have run. Removing an upload also removes
+the underlying Storage object.
 
 ## API / interface
 
@@ -123,7 +124,7 @@ has no Supabase identity at all.
 | method | path | notes |
 | --- | --- | --- |
 | `GET` | `/operator/events/:id/photos` | all photos, including non-consented, flagged |
-| `POST` | `/operator/events/:id/blog/generate` | body `{ photoIds?: number[] }`. Generates and saves a draft. Regenerating overwrites the draft, never a published post |
+| `POST` | `/operator/events/:id/blog/generate` | body `{ photoIds?: number[] }`. After the event ends, compiles approved photos and immediately creates or replaces the published post |
 | `GET` | `/operator/events/:id/blog` | current draft or published post |
 | `PATCH` | `/operator/blogs/:blogId` | edit title/intro/body/closing/hero. Sets `edited_by_operator = true` |
 | `PATCH` | `/operator/blogs/:blogId/publish` | draft → published, stamps `published_at` |
@@ -161,8 +162,8 @@ error message since iPhones shoot it by default.
 | `GET` | `/public/blogs?page=&numPerPage=` | published only, newest first |
 | `GET` | `/public/blogs/:slugOrId` | one published post |
 
-Returns only: blog fields, event title/date/location, and the URLs of
-photos that are both `consent_ok = true` and not excluded. No uploader
+Returns only: blog fields, event title/date/location, and short-lived URLs of
+photos that have uploader consent, subject attestation and no operator exclusion. No uploader
 identities, no attendee lists, no registration data. A draft returns 404,
 not 403, so its existence isn't disclosed.
 
@@ -170,22 +171,19 @@ not 403, so its existence isn't disclosed.
 
 ### Operator — event page, new "Blog" tab
 
-- **Empty (no photos):** "No photos uploaded for this event yet." Generate
+- **Empty (no photos):** "No photos uploaded for this event yet." Compile
   is disabled with the reason shown, not just greyed.
 - **Photo picker:** grid of thumbnails. Photos without consent render
   dimmed, locked, with a "No photo consent" chip and cannot be selected.
   This is visible rather than hidden, so the operator understands why the
   set is smaller than what was uploaded.
-- **Generating:** button shows a spinner and disables. Expect several
+- **Compiling:** button shows a spinner and disables. Expect several
   seconds; vision calls are slower than text.
-- **Draft:** an "AI-generated draft — review before publishing" banner at
-  the top, per the `CLAUDE.md` convention. Title, intro, each body section
-  and the closing are editable inputs. Two actions: Save, and Publish.
-- **Published:** banner switches to "Published", shows the public link and
-  an Unpublish action.
-- **Error:** if generation fails (no API key, provider down), an inline
-  message explaining what failed and that nothing was saved. The existing
-  draft, if any, is left untouched.
+- **Confirmation:** compiling says clearly that the generated result will be
+  public and requires one operator confirmation.
+- **Published:** shows the public link, editable fields, Save and Unpublish.
+- **AI unavailable:** a deterministic MVP template is published from event
+  details and approved-photo count, with a visible demo-fallback label.
 
 ### Public — `/blog` and `/blog/:id`
 
@@ -239,17 +237,14 @@ The model is instructed to:
 
 ### Fallback
 
-- No `OPENAI_API_KEY`: the endpoint returns a clear configuration error.
-  Nothing is saved, and the operator sees why rather than a generic 500.
-- Provider error or malformed JSON: same. An existing draft is never
-  clobbered by a failed regeneration.
+- No `OPENAI_API_KEY`, provider error or malformed JSON: use a deterministic
+  event-detail-based MVP fallback. It does not claim to have analysed image
+  contents and is labelled as a demo fallback.
 - The public page is entirely independent of the AI service. If OpenAI is
   down mid-demo, published posts still render.
 
 ### Human confirmation
 
-Generation writes a **draft only**. A post becomes publicly readable solely
-via an explicit publish click by an operator. There is no path by which
-generated text reaches the public page unreviewed, which is the
-`CLAUDE.md` rule that AI-generated content never auto-executes anything
-irreversible.
+The **Compile to blog** click opens a confirmation explaining that the result
+will be public. Confirming performs generation and publication together.
+The operator can edit or unpublish the post immediately afterward.
