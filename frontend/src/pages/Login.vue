@@ -2,25 +2,11 @@
 <div id="smooth-wrapper">
 <div id="smooth-content">
   <div class="min-h-screen flex flex-col">
-    <!-- Staff sign-in lives up here, away from the two public doors below.
-         Operators are NGO staff who sign in from the office; members and
-         volunteers are the public. Putting all three side by side asked every
-         visitor to work out which of three they were. -->
-    <Header class="relative" :show-profile="false" :show-nav="false">
-      <template #actions>
-        <button
-          @click="showOperatorModal = true"
-          class="ps-btn ps-btn-ghost !min-h-10 !px-3.5 !text-xs"
-          title="For Passion To Serve staff"
-        >
-          <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path fill-rule="evenodd" d="M10 1a4.5 4.5 0 00-4.5 4.5V9H5a2 2 0 00-2 2v6a2 2 0 002 2h10a2 2 0 002-2v-6a2 2 0 00-2-2h-.5V5.5A4.5 4.5 0 0010 1zm3 8V5.5a3 3 0 10-6 0V9h6z" clip-rule="evenodd" />
-          </svg>
-          <span class="hidden sm:inline">Staff login</span>
-          <span class="sm:hidden">Staff</span>
-        </button>
-      </template>
-    </Header>
+    <!-- Same chrome as the other two public tabs, so Home / Events / Blog
+         read as one site rather than three. The hero below still carries
+         the two big public doors; the nav's Log in menu is the way in from
+         wherever else someone landed. -->
+    <PublicNav class="relative" />
 
       <!-- First Section -->
         <section id="section-1" class="ps-dots min-h-screen bg-canvas relative flex snap-section first-section overflow-hidden">
@@ -83,6 +69,9 @@
             <div class="mt-5 flex flex-wrap justify-center gap-x-6 gap-y-1 text-sm font-semibold opacity-0 animate-fadeIn delay-2100" style="pointer-events: auto;">
               <RouterLink to="/browse" class="text-teal-deep underline-offset-4 hover:underline">
                 Browse events without an account
+              </RouterLink>
+              <RouterLink to="/blog" class="text-teal-deep underline-offset-4 hover:underline">
+                Read what our events are like
               </RouterLink>
             </div>
 
@@ -594,8 +583,8 @@
 </template>
 
 <script setup>
-import Header from "../components/Header/Header.vue"
-import { ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import PublicNav from "@/components/Public/PublicNav.vue"
+import { ref, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import gsap from "gsap"
 import ScrollTrigger from "gsap/ScrollTrigger"
@@ -616,6 +605,7 @@ gsap.registerPlugin(ScrollTrigger, ScrollSmoother)
 const route = useRoute()
 const router = useRouter()
 const { refresh: refreshAuth } = useAuth()
+
 
 // A QR code or a shared link can land someone on a role-gated page (e.g. the
 // public event detail page's "Sign up" button) before they've logged in —
@@ -925,6 +915,24 @@ const opName     = ref('')
 const opError    = ref('')
 const opMessage  = ref('')
 const opLoading  = ref(false)
+
+// The nav's Log in menu is on every public tab, but the three sign-in forms
+// only exist on this page. Each menu item links to /?login=<door>; this opens
+// the matching one on arrival. Declared after the three modal refs because
+// the immediate run reads them. The query is cleared once the modal is up, so
+// closing it and reloading doesn't reopen the same form.
+const LOGIN_DOORS = {
+  member:    showBeneficiaryModal,
+  volunteer: showVolunteerModal,
+  staff:     showOperatorModal,
+}
+
+watch(() => route.query.login, (door) => {
+  const modal = LOGIN_DOORS[door]
+  if (!modal) return
+  modal.value = true
+  router.replace({ path: '/', query: { ...route.query, login: undefined } })
+}, { immediate: true })
 
 function closeOperatorModal() {
   showOperatorModal.value = false
