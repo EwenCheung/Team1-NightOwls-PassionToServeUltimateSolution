@@ -36,7 +36,7 @@
   <Calendar
     :key="allEvents.length"
     :events="allEvents"
-    :canAddExport="false"
+    :canAddExport="true"
     @view-event="openEventDetails"
     @day-events="openDayEvents"
     @next-month="nextMonth"

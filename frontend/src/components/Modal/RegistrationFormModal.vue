@@ -146,7 +146,7 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['close', 'submitted', 'unregistered'])
+const emit = defineEmits(['close', 'submitted', 'unregistered', 'already-registered'])
 
 const loading = ref(false)
 const submitting = ref(false)
@@ -238,6 +238,14 @@ async function handleRegister() {
     emit('submitted')
     emit('close')
   } catch (e) {
+    // A caller that already knows this beneficiary might be registered
+    // (e.g. the public event page, which has no cheap way to check status
+    // up front) can treat this as a soft-success rather than an error.
+    if (e?.status === 409) {
+      emit('already-registered')
+      emit('close')
+      return
+    }
     console.error('Failed to register:', e)
     errorMsg.value = e?.message || 'Failed to complete registration'
   } finally {

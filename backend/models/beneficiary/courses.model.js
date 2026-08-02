@@ -108,6 +108,30 @@ export const markComplete = async (beneficiaryId, courseId) => {
   return { ok: true, courseId: Number(courseId) };
 };
 
+// How this course should be taught, for the AI teacher.
+//
+// The profile normally lives on the TRACK — how you teach is a property of the
+// subject, not of the individual video — so a course added tomorrow inherits
+// its track's coaching without anyone re-entering it. A value on the course row
+// is an override for the rare lesson that needs something different, which is
+// why COALESCE puts the course first.
+//
+// LEFT JOIN, not INNER: a course whose track has no row yet should still get an
+// answer, just an uncoached one. Returns null rather than throwing for a missing
+// course too — a chat with a stale id should still be answered from the
+// transcript. The teacher is not the place to enforce that a course exists.
+export const getTeachingProfile = async (courseId) => {
+  const rows = await sql`
+    SELECT c.course_id, c.title, c.track,
+           COALESCE(c.teaching_persona, t.teaching_persona) AS teaching_persona,
+           COALESCE(c.teaching_notes,   t.teaching_notes)   AS teaching_notes
+    FROM courses c
+    LEFT JOIN course_tracks t ON t.track = c.track
+    WHERE c.course_id = ${courseId};
+  `;
+  return rows[0] ?? null;
+};
+
 // Timestamped transcript segments for the AI teacher chat's proactive
 // windowing (explain the bit just watched, not the whole video). Same
 // source as AI notes generation (helpers/youtubeTranscript.js) — one

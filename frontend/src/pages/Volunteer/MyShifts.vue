@@ -20,7 +20,21 @@
         No upcoming shifts. <RouterLink to="/volunteer/opportunities" class="text-brand hover:underline">Browse opportunities →</RouterLink>
       </div>
 
-      <div v-else class="space-y-4">
+      <template v-else>
+        <!-- Volunteers are the one role without a calendar page, so this is
+             how a shift reaches the calendar app they actually check. -->
+        <div class="mb-4 flex justify-end">
+          <button
+            @click="exportShifts"
+            :disabled="exporting"
+            class="ps-btn ps-btn-ghost !min-h-9 !text-xs"
+            title="Download your shifts as a calendar file (.ics)"
+          >
+            {{ exporting ? 'Exporting…' : 'Add to calendar (.ics)' }}
+          </button>
+        </div>
+
+      <div class="space-y-4">
         <div
           v-for="shift in shifts"
           :key="shift.assignment_id"
@@ -46,7 +60,7 @@
             </div>
             <p class="ps-eyebrow mt-1.5 text-teal-deep">{{ shift.operator_name }}</p>
             <p class="text-xs text-ink-soft mt-1">
-              {{ formatTime(shift.start_ts) }} – {{ formatTime(shift.end_ts) }}
+              {{ formatShiftTimeRange(shift.start_ts, shift.end_ts) }}
               <span v-if="shift.location"> · {{ shift.location }}</span>
             </p>
 
@@ -58,8 +72,11 @@
               <span class="text-base font-bold text-ink-soft">›</span>
             </div>
 
-            <p v-if="shift.help_tasks?.length" class="mt-2 inline-flex w-fit items-center gap-1.5 rounded-full border-2 border-line bg-coral px-2.5 py-0.5 text-xs font-bold text-ink">
-              {{ shift.help_tasks.length }} task{{ shift.help_tasks.length === 1 ? '' : 's' }} need help
+            <p v-if="helpCount(shift)" class="mt-2 inline-flex w-fit items-center gap-1.5 rounded-full border-2 border-line bg-coral px-2.5 py-0.5 text-xs font-bold text-ink">
+              {{ helpCount(shift) }} task{{ helpCount(shift) === 1 ? ' needs' : 's need' }} help
+            </p>
+            <p v-else-if="shift.open_tasks?.length" class="mt-2 text-xs font-semibold text-ink-soft">
+              {{ shift.open_tasks.length }} task{{ shift.open_tasks.length === 1 ? '' : 's' }} still unassigned
             </p>
 
             <!-- Photo upload appears only once the shift is over. Kept
@@ -83,6 +100,7 @@
           </div>
         </div>
       </div>
+      </template>
     </main>
 
     <ShiftDetailModal
@@ -90,7 +108,8 @@
       :shift="activeShift"
       :busy-task-id="busyTaskId"
       @close="activeShift = null"
-      @claim="claimTask"
+      @express-interest="expressInterest"
+      @withdraw-interest="withdrawInterest"
       @set-status="setTaskStatus"
     />
   </div>
@@ -105,6 +124,7 @@ import LoadingScreen from '@/components/LoadingScreen.vue'
 import ShiftDetailModal from '@/components/Modal/ShiftDetailModal.vue'
 import EventPhotoUpload from '@/components/Blog/EventPhotoUpload.vue'
 import { apiClient } from '@/utils/api'
+import { downloadIcs } from '@/utils/downloadIcs'
 import { useToast } from '@/composables/useToast'
 
 const shifts = ref([])
@@ -118,6 +138,7 @@ const openUploadFor = ref(null)
 
 const hasEnded = (shift) => !!shift?.end_ts && new Date(shift.end_ts) < new Date()
 const busyTaskId = ref(null)
+const exporting = ref(false)
 
 const { showSuccess, showError, showInfo } = useToast()
 
@@ -131,6 +152,27 @@ onMounted(async () => {
   }
 })
 
+// needs_help no longer gates who may offer for a task, so it's only a
+// priority signal now — worth its own louder line, with the plain unassigned
+// count as the quieter fallback.
+function helpCount(shift) {
+  return (shift.open_tasks ?? []).filter(t => t.needs_help).length
+}
+
+async function exportShifts() {
+  if (exporting.value) return
+  exporting.value = true
+  try {
+    await downloadIcs('/volunteer/shifts/export', 'my_shifts.ics')
+    showSuccess('Shifts downloaded — open the file to add them to your calendar')
+  } catch (e) {
+    console.error('Failed to export shifts:', e)
+    showError(e.message || 'Could not export your shifts')
+  } finally {
+    exporting.value = false
+  }
+}
+
 function summaryLine(shift) {
   if (shift.roles?.length) return shift.roles.join(', ')
   const n = shift.tasks?.length ?? 0
@@ -138,37 +180,72 @@ function summaryLine(shift) {
   return `${n} task${n === 1 ? '' : 's'} · ${shift.tasks_done ?? 0} done`
 }
 
-async function claimTask(task) {
+// Registering interest doesn't assign anything — the operator decides — so
+// the card stays in the open column and only its own state flips. That's the
+// whole visible difference from the old self-claiming flow.
+async function expressInterest(task) {
   if (busyTaskId.value) return
+  const source = findOpen(activeShift.value, task.task_id)
+  if (!source || source.interested) return
+
+  source.interested = true                       // optimistic
+  source.interest_count = (source.interest_count ?? 0) + 1
   busyTaskId.value = task.task_id
-  const shift = activeShift.value
   try {
-    const claimed = await apiClient.patch(`/volunteer/tasks/${task.task_id}/claim`)
-    moveOutOfHelp(shift, task.task_id)
-    // Drop the board's `kind` tag before storing — it's a render-time label,
-    // not part of the task, and the board re-derives it anyway.
-    const { kind, ...clean } = task
-    shift.tasks.push({ ...clean, status: claimed.status ?? 'todo' })
-    showSuccess("Task claimed — it's yours now")
+    await apiClient.post(`/volunteer/tasks/${task.task_id}/interest`)
+    showSuccess("Interest sent — the organiser will confirm who takes it")
   } catch (e) {
-    // 409 means someone else got there first. The task genuinely isn't
-    // available any more, so drop it from the list rather than leaving a
-    // button that can only fail again.
+    source.interested = false
+    source.interest_count = Math.max(0, (source.interest_count ?? 1) - 1)
+    // 409 means the operator assigned it while the card was on screen. The
+    // task isn't open any more and no local edit can express that correctly
+    // (we don't know who got it), so re-read rather than guess.
     if (e.status === 409) {
-      moveOutOfHelp(shift, task.task_id)
-      showInfo('That task has already been taken')
+      showInfo('That task has just been assigned to someone')
+      await refreshShifts()
     } else {
-      console.error('Failed to claim task:', e)
-      showError(e.message || 'Could not claim that task')
+      console.error('Failed to register interest:', e)
+      showError(e.message || 'Could not register your interest')
     }
   } finally {
     busyTaskId.value = null
   }
 }
 
-function moveOutOfHelp(shift, taskId) {
-  const i = shift.help_tasks.findIndex(t => t.task_id === taskId)
-  if (i !== -1) shift.help_tasks.splice(i, 1)
+async function withdrawInterest(task) {
+  if (busyTaskId.value) return
+  const source = findOpen(activeShift.value, task.task_id)
+  if (!source || !source.interested) return
+
+  source.interested = false                      // optimistic
+  source.interest_count = Math.max(0, (source.interest_count ?? 1) - 1)
+  busyTaskId.value = task.task_id
+  try {
+    await apiClient.delete(`/volunteer/tasks/${task.task_id}/interest`)
+  } catch (e) {
+    console.error('Failed to withdraw interest:', e)
+    source.interested = true
+    source.interest_count = (source.interest_count ?? 0) + 1
+    showError('Could not withdraw your interest')
+  } finally {
+    busyTaskId.value = null
+  }
+}
+
+function findOpen(shift, taskId) {
+  return shift?.open_tasks?.find(t => t.task_id === taskId) ?? null
+}
+
+// Re-reads the whole list and re-points the open modal at the fresh copy, so
+// the board the volunteer is looking at doesn't keep rendering stale objects.
+async function refreshShifts() {
+  const openId = activeShift.value?.assignment_id
+  try {
+    shifts.value = await apiClient.get('/volunteer/shifts')
+    if (openId) activeShift.value = shifts.value.find(s => s.assignment_id === openId) ?? null
+  } catch (e) {
+    console.error('Failed to refresh shifts:', e)
+  }
 }
 
 async function setTaskStatus(task, status) {
@@ -203,6 +280,22 @@ function recountDone(shift) {
 function monthShort(ts) { return new Date(ts).toLocaleDateString('en-SG', { month: 'short' }) }
 function dayNum(ts)      { return new Date(ts).getDate() }
 function formatTime(ts)  { return new Date(ts).toLocaleTimeString('en-SG', { hour: '2-digit', minute: '2-digit' }) }
+
+function formatShiftTimeRange(startTs, endTs) {
+  const start = new Date(startTs)
+  const end = new Date(endTs)
+  const sameDay = start.toLocaleDateString('en-CA') === end.toLocaleDateString('en-CA')
+
+  if (sameDay) return `${formatTime(startTs)} – ${formatTime(endTs)}`
+
+  const dateTime = (date) => date.toLocaleString('en-SG', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+  return `${dateTime(start)} – ${dateTime(end)}`
+}
 function capitalize(s)   { return s ? s[0].toUpperCase() + s.slice(1) : '' }
 
 function statusClass(status) {

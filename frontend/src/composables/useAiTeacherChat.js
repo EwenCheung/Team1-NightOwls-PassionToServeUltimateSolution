@@ -23,6 +23,9 @@ export function useAiTeacherChat(language) {
 
   let lastCoveredTime = 0
   let lastProactiveAt = null // seconds of video playback at last proactive message
+  // Remembered from loadTranscript so every subsequent chat can tell the
+  // backend which course this is, without the caller having to pass it twice.
+  let currentCourseId = null
 
   function reset() {
     status.value = 'idle'
@@ -35,10 +38,12 @@ export function useAiTeacherChat(language) {
     lastFailedRequest.value = null
     lastCoveredTime = 0
     lastProactiveAt = null
+    currentCourseId = null
   }
 
   async function loadTranscript(courseId) {
     status.value = 'loading'
+    currentCourseId = courseId
     try {
       const { status: httpStatus, data } = await aiTeacherClient.getTranscript(courseId)
       if (httpStatus === 422) {
@@ -72,6 +77,7 @@ export function useAiTeacherChat(language) {
         history: requestHistory,
         trigger,
         language: language.value,
+        courseId: currentCourseId,
         ...extra,
       })
       const { status: httpStatus, data } = await aiTeacherClient.postChat(payload)

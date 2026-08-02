@@ -46,6 +46,8 @@ Small enough to be one sequence rather than phases.
 
 **Volunteers can claim `needs_help` tasks directly.** Read-only visibility was rejected as showing a need with no way to meet it. An express-interest/approve queue was rejected as adding a review surface for a team that is already short-staffed — the thing this platform is supposed to reduce. Claiming self-assigns immediately.
 
+> **Superseded — see `docs/feature/volunteer-task-interest/PLAN.md`.** Self-claiming was replaced by express-interest. Two reasons: the review surface it was rejected for turned out to already exist (the operator's assignment picker), and first-come-first-served made the AI match score decorative. `needs_help` no longer gates who may offer for a task. The rest of this document still holds.
+
 Worth flagging: `needs_help` currently drives an operator-side AI "top pick" suggestion (`TaskCard.vue` shows a suggested volunteer for unassigned needs-help tasks). Self-claiming now runs *alongside* that flow rather than replacing it — the operator can still assign whoever the AI suggested, and a claimed task simply stops appearing as unassigned. These are two paths to the same outcome and both stay.
 
 **Marking done moves the task straight to `Done`.** No confirmation queue, same reasoning. If it wasn't really finished the operator drags it back, which is cheaper than every volunteer completion waiting on a review step.

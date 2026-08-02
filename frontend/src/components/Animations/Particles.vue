@@ -29,6 +29,7 @@ let camera = null;
 let particles = null;
 let program = null;
 let animationFrameId = null;
+let resizeHandler = null;
 let lastTime = 0;
 let elapsed = 0;
 
@@ -122,8 +123,8 @@ const initParticles = () => {
     camera = new Camera(gl, { fov: 15 });
     camera.position.set(0, 0, props.cameraDistance);
 
-    const resize = () => {
-        if (!container) return;
+    resizeHandler = () => {
+        if (!container.isConnected || !renderer || !camera) return;
         const parentWidth = container.parentElement?.offsetWidth || container.offsetWidth || window.innerWidth;
         const parentHeight = container.parentElement?.offsetHeight || container.offsetHeight || window.innerHeight;
         const width = Math.max(parentWidth, 300);
@@ -137,8 +138,8 @@ const initParticles = () => {
         gl.canvas.style.top = '0';
         gl.canvas.style.left = '0';
     };
-    window.addEventListener('resize', resize, false);
-    resize();
+    window.addEventListener('resize', resizeHandler, false);
+    resizeHandler();
     if (props.moveParticlesOnHover) {
         container.addEventListener('mousemove', handleMouseMove);
     }
@@ -218,7 +219,7 @@ const initParticles = () => {
     };
     animationFrameId = requestAnimationFrame(update);
     return () => {
-        window.removeEventListener('resize', resize);
+        window.removeEventListener('resize', resizeHandler);
         if (props.moveParticlesOnHover) {
         container.removeEventListener('mousemove', handleMouseMove);
         }
@@ -233,6 +234,10 @@ const initParticles = () => {
 };
 
 const cleanup = () => {
+    if (resizeHandler) {
+        window.removeEventListener('resize', resizeHandler);
+        resizeHandler = null;
+    }
     if (animationFrameId) {
         cancelAnimationFrame(animationFrameId);
         animationFrameId = null;

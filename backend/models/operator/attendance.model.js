@@ -132,7 +132,7 @@ export const unregisterBeneficiary = async (beneficiaryID, eventID, operatorID) 
     if (error instanceof HttpError) {
       throw error;
     }
-    throw new HttpError(500, "Failed to unregister beneficiary");
+    throw new HttpError(500, "Failed to unregister member");
   }
 };
 

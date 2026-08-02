@@ -249,6 +249,22 @@ CREATE TABLE public.operator_calendar (
 );
 
 -- ── BENEFICIARY COURSE LIBRARY ────────────────────────────────────────────
+-- Teaching profile for the AI teacher, held per TRACK. Every course in a track
+-- shares it, so adding a lesson to an existing track needs no new coaching —
+-- which matters because nonprofit staff, not developers, will be adding them.
+-- `label` lives here so a new track gets a readable name without a frontend
+-- change. Courses may override (see courses.teaching_* below).
+CREATE TABLE public.course_tracks (
+    track            TEXT PRIMARY KEY,   -- matches courses.track
+    label            TEXT NOT NULL,
+    teaching_persona TEXT,               -- who the teacher should be
+    teaching_notes   TEXT,               -- how to teach this subject; what the learner may not know yet
+    updated_by       INTEGER,
+    updated_at       TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    CONSTRAINT course_tracks_updated_by_fkey
+        FOREIGN KEY (updated_by) REFERENCES public.operators (operator_id) ON DELETE SET NULL
+);
+
 CREATE TABLE public.courses (
     course_id        INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
     track            TEXT    NOT NULL,   -- computer_literacy | language_literacy | financial_literacy
@@ -256,9 +272,21 @@ CREATE TABLE public.courses (
     title            TEXT    NOT NULL,
     description      TEXT,
     youtube_video_id TEXT    NOT NULL,
+    -- OVERRIDES of the track's teaching profile (see course_tracks above).
+    -- NULL = inherit, which is the normal case: how you teach is a property of
+    -- the subject, so a course added later is coached correctly for free. Only
+    -- set these when one specific lesson needs something different.
+    teaching_persona TEXT,
+    teaching_notes   TEXT,
+    skills_taught    TEXT[],           -- what a learner can do after finishing
+    prerequisites    TEXT[],           -- what they should already be able to do
     created_at       TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
     CONSTRAINT courses_track_order_unique UNIQUE (track, order_in_track)
 );
+-- NOTE: skills_taught/prerequisites are captured but not yet consumed —
+-- unlocking still runs off order_in_track. They exist so the teaching-profile
+-- UI can collect the data now rather than asking the NGO to enter it twice
+-- when the dependency graph is built.
 
 -- Presence of a row = beneficiary completed that course. available/locked
 -- are derived at read-time from track order, not stored.
@@ -354,3 +382,51 @@ CREATE TABLE public.event_tasks (
 );
 CREATE INDEX idx_event_tasks_event_id ON public.event_tasks (event_id);
 CREATE INDEX idx_event_tasks_assigned_volunteer ON public.event_tasks (assigned_volunteer_id);
+
+-- Volunteers register interest in unassigned tasks; the operator decides who
+-- gets assigned. Presence of a row = "I'd like to do this", nothing more —
+-- it confers no permission over the task until the operator assigns it.
+CREATE TABLE public.task_interests (
+    task_id      INTEGER NOT NULL,
+    volunteer_id INTEGER NOT NULL,
+    created_at   TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    CONSTRAINT task_interests_pkey PRIMARY KEY (task_id, volunteer_id),
+    CONSTRAINT task_interests_task_fkey
+        FOREIGN KEY (task_id)      REFERENCES public.event_tasks (task_id)     ON DELETE CASCADE,
+    CONSTRAINT task_interests_volunteer_fkey
+        FOREIGN KEY (volunteer_id) REFERENCES public.volunteers (volunteer_id) ON DELETE CASCADE
+);
+CREATE INDEX idx_task_interests_task_id      ON public.task_interests (task_id);
+CREATE INDEX idx_task_interests_volunteer_id ON public.task_interests (volunteer_id);
+
+-- ============================================================
+-- AI configuration
+-- ============================================================
+
+-- Singleton row holding the organisation's AI "voice". Every AI call site
+-- reads this instead of hardcoding who Passion to Serve is and how it speaks.
+-- Holds the VOICE layer only — the prompts themselves stay in the backend
+-- under version control, and the output contracts are unreachable from here
+-- because editing one silently breaks parsing.
+--
+-- Global rather than per-operator: six of the eleven AI call sites are
+-- triggered by beneficiaries or volunteers and have no operator in scope, and
+-- the AI's voice belongs to the organisation rather than to one staff member.
+--
+-- Deliberately holds no language column — language is a per-user property
+-- (see helpers/languages.js and course_notes_translations), not an org one.
+CREATE TABLE public.ai_settings (
+    id                        INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    org_context               TEXT,     -- who the org is / who it serves; feeds every AI call
+    house_rules               TEXT,     -- "always mention if free"; composed BEFORE the output contract so it can't override it
+    tone                      TEXT NOT NULL DEFAULT 'warm',    -- warm | neutral | formal
+    beneficiary_reading_level TEXT NOT NULL DEFAULT 'simple',  -- simple | standard; only beneficiary-facing features consume it
+    updated_by                INTEGER,
+    updated_at                TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    CONSTRAINT ai_settings_tone_check
+        CHECK (tone IN ('warm', 'neutral', 'formal')),
+    CONSTRAINT ai_settings_reading_level_check
+        CHECK (beneficiary_reading_level IN ('simple', 'standard')),
+    CONSTRAINT ai_settings_updated_by_fkey
+        FOREIGN KEY (updated_by) REFERENCES public.operators (operator_id) ON DELETE SET NULL
+);

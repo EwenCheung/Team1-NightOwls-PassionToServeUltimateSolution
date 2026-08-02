@@ -2,7 +2,7 @@
   <div>
     <StateBlock v-if="beneficiaries.length === 0"
       title="No sign-ups yet"
-      description="Beneficiaries who register for this event will appear here, with their form responses and attendance." />
+      description="Members who register for this event will appear here, with their form responses and attendance." />
 
     <div v-else class="overflow-x-auto lg:overflow-x-hidden relative">
       <table class="ps-table min-w-full">

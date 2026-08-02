@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { composePrompt, DEFAULT_MODEL } from "../../helpers/aiSettings.js";
 import * as announcementsModel from "../../models/operator/announcements.models.js";
 import { AUDIENCES, VALID_AUDIENCES, EVENT_SCOPED_AUDIENCES } from "../../helpers/announcementAudiences.js";
 
@@ -17,18 +18,23 @@ export const rewriteDescription = async (req, res) => {
     return res.status(503).json({ error: "AI rewrite isn't configured (no OPENAI_API_KEY)" });
   }
 
-  const prompt = `You are helping a nonprofit event organiser (Passion to Serve, running events for migrant workers in Singapore) rewrite a rough in-app announcement into a clear, warm, inviting one.
+  // Organisation description and reading-level guidance now come from
+  // ai_settings via composePrompt rather than being hardcoded here; what's
+  // left is the part specific to rewriting an announcement.
+  const task = `You are helping a nonprofit event organiser rewrite a rough in-app announcement into a clear, inviting one.
 ${title ? `\nCurrent title: "${title}"` : ""}${eventTitle ? `\nRelated event: "${eventTitle}"` : ""}
 Rough announcement written by the organiser:
 "${body}"
 
-Many readers are migrant worker beneficiaries in Singapore — some are not fluent English speakers, so write in simple, warm language. Avoid idioms and jargon. Keep every concrete fact from the original (dates, times, what changed, what to do) — don't invent new facts.
+Keep every concrete fact from the original (dates, times, what changed, what to do) — don't invent new facts.`;
 
-Write it as 1-3 short sentences or short paragraphs, whichever suits the length and content of the original. Plain text only, no markdown, no bullets, no quotes around the output, no labels.`;
+  const CONTRACT = `Write it as 1-3 short sentences or short paragraphs, whichever suits the length and content of the original. Plain text only, no markdown, no bullets, no quotes around the output, no labels.`;
+
+  const prompt = await composePrompt("announcement_rewrite", { task, contract: CONTRACT });
 
   try {
     const completion = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+      model: DEFAULT_MODEL,
       messages: [{ role: "user", content: prompt }],
       temperature: 0.7,
     });
@@ -57,24 +63,28 @@ export const autofillDetails = async (req, res) => {
     ? VALID_AUDIENCES
     : VALID_AUDIENCES.filter((a) => !EVENT_SCOPED_AUDIENCES.includes(a));
 
-  const prompt = `A nonprofit event organiser (Passion to Serve, running events for migrant workers in Singapore) wrote this in-app announcement:
+  const task = `A nonprofit event organiser wrote this in-app announcement:
 
 "${body}"
 
-Based on it, suggest values for the announcement's other fields. Respond with ONLY raw JSON, no markdown, in this exact shape:
+Based on it, suggest values for the announcement's other fields.
+
+Audience meanings: all_beneficiaries = every community member; all_volunteers = every volunteer; everyone = both.${eventSelected ? " event_participants = community members registered for the attached event; event_volunteers = volunteers assigned to the attached event." : ""}
+Type meanings: update = a general update; cancelled = the event/activity is being called off; rescheduled = date/time changed; new_event = announcing a newly published event.
+Only suggest a type if the wording clearly implies it — an ordinary update should map to "update", not be left null just because it's not exciting.`;
+
+  const CONTRACT = `Respond with ONLY raw JSON, no markdown, in this exact shape:
 {
   "title": "<short title, max ~30 characters, no quotes>",
   "audience": "<one of: ${audienceChoices.join(", ")} — or null if genuinely unclear>",
   "type": "<one of: update, cancelled, rescheduled, new_event — or null if genuinely unclear>"
-}
+}`;
 
-Audience meanings: all_beneficiaries = every beneficiary; all_volunteers = every volunteer; everyone = both.${eventSelected ? " event_participants = beneficiaries registered for the attached event; event_volunteers = volunteers assigned to the attached event." : ""}
-Type meanings: update = a general update; cancelled = the event/activity is being called off; rescheduled = date/time changed; new_event = announcing a newly published event.
-Only suggest a type if the wording clearly implies it — an ordinary update should map to "update", not be left null just because it's not exciting.`;
+  const prompt = await composePrompt("announcement_autofill", { task, contract: CONTRACT });
 
   try {
     const completion = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+      model: DEFAULT_MODEL,
       messages: [{ role: "user", content: prompt }],
       temperature: 0.3,
     });

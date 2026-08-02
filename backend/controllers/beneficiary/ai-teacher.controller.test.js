@@ -27,18 +27,24 @@ afterEach(() => {
   global.fetch = originalFetch;
 });
 
-test("postChat forwards the request body as JSON and passes through status + body", async () => {
+// This asserts on individual fields rather than deep-equalling the whole body,
+// because the proxy now ALSO attaches the organisation's voice and the
+// course's teaching profile. Pinning the exact body would mean this test had
+// to be rewritten every time the teacher learns something new about its
+// context, which is not what it is here to protect — it is here to protect
+// the caller's own fields surviving the trip.
+test("postChat forwards the caller's fields as JSON and passes through status + body", async () => {
   global.fetch = mock.fn(async (url, init) => {
     assert.equal(url, "http://localhost:8000/chat");
     assert.equal(init.method, "POST");
     assert.equal(init.headers["Content-Type"], "application/json");
-    assert.deepEqual(JSON.parse(init.body), {
-      trigger: "question",
-      message: "hi",
-      transcript: [],
-      history: [],
-      language: "en",
-    });
+
+    const sent = JSON.parse(init.body);
+    assert.equal(sent.trigger, "question");
+    assert.equal(sent.message, "hi");
+    assert.deepEqual(sent.transcript, []);
+    assert.deepEqual(sent.history, []);
+    assert.equal(sent.language, "en");
     return { status: 200, json: async () => ({ reply: "hello!" }) };
   });
 
@@ -51,6 +57,47 @@ test("postChat forwards the request body as JSON and passes through status + bod
 
   assert.equal(res.statusCode, 200);
   assert.deepEqual(res.body, { reply: "hello!" });
+});
+
+// courseId is how the frontend tells the proxy which course this is. It is not
+// part of the Python service's schema, and FastAPI would reject an unexpected
+// field, so stripping it is load-bearing rather than tidiness.
+test("postChat strips courseId before forwarding, since Python doesn't accept it", async () => {
+  global.fetch = mock.fn(async (_url, init) => {
+    const sent = JSON.parse(init.body);
+    assert.equal("courseId" in sent, false);
+    assert.equal(sent.trigger, "question");
+    return { status: 200, json: async () => ({ reply: "ok" }) };
+  });
+
+  const req = {
+    method: "POST",
+    body: { trigger: "question", message: "hi", transcript: [], history: [], language: "en", courseId: 34 },
+  };
+  const res = makeRes();
+  await aiTeacherController.postChat(req, res);
+
+  assert.equal(res.statusCode, 200);
+});
+
+// The learner is mid-video with a question. A settings or course lookup that
+// fails should cost them tailoring, never the answer itself.
+test("postChat still answers when enrichment can't be attached", async () => {
+  global.fetch = mock.fn(async (_url, init) => {
+    const sent = JSON.parse(init.body);
+    assert.equal(sent.message, "why?");
+    return { status: 200, json: async () => ({ reply: "because" }) };
+  });
+
+  const req = {
+    method: "POST",
+    body: { trigger: "question", message: "why?", transcript: [], history: [], language: "en", courseId: 999999 },
+  };
+  const res = makeRes();
+  await aiTeacherController.postChat(req, res);
+
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.body, { reply: "because" });
 });
 
 test("postChat passes through a non-2xx status and error body from the Python service", async () => {

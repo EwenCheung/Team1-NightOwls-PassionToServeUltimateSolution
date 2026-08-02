@@ -2,7 +2,25 @@
 <div id="smooth-wrapper">
 <div id="smooth-content">
   <div class="min-h-screen flex flex-col">
-    <Header class="relative" :show-profile="false" :show-nav="false" />
+    <!-- Staff sign-in lives up here, away from the two public doors below.
+         Operators are NGO staff who sign in from the office; members and
+         volunteers are the public. Putting all three side by side asked every
+         visitor to work out which of three they were. -->
+    <Header class="relative" :show-profile="false" :show-nav="false">
+      <template #actions>
+        <button
+          @click="showOperatorModal = true"
+          class="ps-btn ps-btn-ghost !min-h-10 !px-3.5 !text-xs"
+          title="For Passion To Serve staff"
+        >
+          <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d="M10 1a4.5 4.5 0 00-4.5 4.5V9H5a2 2 0 00-2 2v6a2 2 0 002 2h10a2 2 0 002-2v-6a2 2 0 00-2-2h-.5V5.5A4.5 4.5 0 0010 1zm3 8V5.5a3 3 0 10-6 0V9h6z" clip-rule="evenodd" />
+          </svg>
+          <span class="hidden sm:inline">Staff login</span>
+          <span class="sm:hidden">Staff</span>
+        </button>
+      </template>
+    </Header>
 
       <!-- First Section -->
         <section id="section-1" class="ps-dots min-h-screen bg-canvas relative flex snap-section first-section overflow-hidden">
@@ -18,7 +36,7 @@
           <div class="flex flex-1 flex-col justify-center items-center relative z-10 px-4 sm:px-6 lg:px-8" style="pointer-events: none;">
             <span class="ps-eyebrow mb-6 rounded-full border-2 border-line bg-white px-4 py-2 text-teal-deep" style="pointer-events: auto;">
               <span class="h-1.5 w-1.5 rounded-full bg-teal-deep" aria-hidden="true"></span>
-              Singapore · For migrant workers
+              Singapore · With our community
             </span>
 
             <WordReveal
@@ -44,21 +62,31 @@
               />
             </div>
 
-            <!-- Three doors, one per role. Each is tinted differently so the
-                 choice reads at a glance rather than as three identical CTAs. -->
-            <div class="flex flex-col sm:flex-row gap-3 sm:gap-4 mt-9 opacity-0 translate-y-8 animate-fadeIn delay-2100 justify-center items-center first-section-buttons w-full max-w-md sm:max-w-none px-4 sm:px-0" style="pointer-events: auto;">
-              <button @click="showBeneficiaryModal = true" class="ps-btn ps-btn-lime w-full sm:w-auto sm:min-w-44">
-                Beneficiary Login
+            <!-- Two doors, both public. Each is tinted differently so the
+                 choice reads at a glance rather than as identical CTAs. Staff
+                 sign-in is deliberately not here — see the header above. -->
+            <div class="flex flex-col sm:flex-row gap-3 sm:gap-4 mt-9 animate-fadeIn-up delay-2100 justify-center items-center first-section-buttons w-full max-w-md sm:max-w-none px-4 sm:px-0" style="pointer-events: auto;">
+              <button @click="showBeneficiaryModal = true" class="ps-btn ps-btn-lime w-full sm:w-auto sm:min-w-48">
+                Member Login
               </button>
-              <button @click="showVolunteerModal = true" class="ps-btn ps-btn-teal w-full sm:w-auto sm:min-w-44">
+              <button @click="showVolunteerModal = true" class="ps-btn ps-btn-teal w-full sm:w-auto sm:min-w-48">
                 Volunteer Login
               </button>
-              <button @click="showOperatorModal = true" class="ps-btn ps-btn-ghost w-full sm:w-auto sm:min-w-44">
-                Operator Login
-              </button>
+            </div>
+            <p class="mt-4 text-xs font-medium text-ink-soft opacity-0 animate-fadeIn delay-2100" style="pointer-events: auto;">
+              Join an event or learn a new skill · Give your time as a volunteer
+            </p>
+
+            <!-- Browse without an account first — the QR-code / Facebook-post
+                 funnel lands here too. Deliberately secondary (text links, not
+                 buttons) so the login CTAs above stay the primary action. -->
+            <div class="mt-5 flex flex-wrap justify-center gap-x-6 gap-y-1 text-sm font-semibold opacity-0 animate-fadeIn delay-2100" style="pointer-events: auto;">
+              <RouterLink to="/browse" class="text-teal-deep underline-offset-4 hover:underline">
+                Browse events without an account
+              </RouterLink>
             </div>
 
-            <div class="flex flex-col items-center mt-14 sm:mt-16 opacity-0 translate-y-8 animate-fadeIn delay-2500 first-section-text" style="pointer-events: auto;">
+            <div class="flex flex-col items-center mt-14 sm:mt-16 animate-fadeIn-up delay-2500 first-section-text" style="pointer-events: auto;">
               <span class="ps-eyebrow mb-2">Scroll to find out more</span>
               <div class="animate-bounce text-2xl text-teal-deep" aria-hidden="true">↓</div>
             </div>
@@ -84,8 +112,8 @@
           </p>
           <h2 class="ps-display max-w-5xl text-[clamp(1.75rem,4.6vw,3.5rem)] !text-white">
             <span class="block reveal-line">Passion To Serve keeps you in the</span>
-            <span class="block reveal-line">loop with all beneficiary and operator</span>
-            <span class="block reveal-line">events — <span class="text-lime">no more missed activities,</span></span>
+            <span class="block reveal-line">loop with everything our community</span>
+            <span class="block reveal-line">runs — <span class="text-lime">no more missed activities,</span></span>
             <span class="block reveal-line">no more clutter.</span>
             <span class="block reveal-line">Discover, track, and enjoy the events</span>
             <span class="block reveal-line">that matter most to you.</span>
@@ -190,13 +218,13 @@
             <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 md:py-12 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8">
                 <div>
                     <h3 class="ps-eyebrow mb-4 !text-lime">About Passion To Serve</h3>
-                    <p class="text-sm">Passion To Serve is a volunteer-run nonprofit supporting migrant workers in Singapore through distribution of essential and pre-loved items, wellness sessions, and skill-enhancement programmes.</p>
+                    <p class="text-sm">Passion To Serve is a volunteer-run nonprofit in Singapore. We run events with and for our community — the workers who help build and care for this city — through distribution of essential and pre-loved items, wellness sessions, and skill-enhancement programmes.</p>
                     <p class="text-sm mt-2">This platform brings event coordination, volunteer matching, and self-paced learning into one place.</p>
                 </div>
                 <div>
                     <h3 class="ps-eyebrow mb-4 !text-lime">Who It's For</h3>
                     <ul class="text-sm space-y-1.5">
-                        <li><span class="text-white">Migrant workers</span> — join events and learn new skills at your own pace</li>
+                        <li><span class="text-white">Members</span> — join events and learn new skills at your own pace</li>
                         <li><span class="text-white">Volunteers</span> — find roles that match your skills and availability</li>
                         <li><span class="text-white">Organisers</span> — plan events and track everything in one place</li>
                     </ul>
@@ -222,11 +250,11 @@
   </div>
   </div>
 
-  <!-- Beneficiary Login Modal -->
+  <!-- Member Login Modal -->
   <Teleport to="body">
     <div v-if="showBeneficiaryModal" class="fixed inset-0 z-[200] flex items-center justify-center bg-ink/55 px-4 backdrop-blur-md" @click.self="closeBeneficiaryModal">
       <div class="ps-card w-full max-w-sm p-6">
-        <h2 class="ps-display mb-5 text-2xl">Beneficiary Login</h2>
+        <h2 class="ps-display mb-5 text-2xl">Member Login</h2>
 
         <div class="mb-5 flex gap-1 rounded-full border-2 border-line/10 bg-canvas p-1">
           <button
@@ -370,7 +398,7 @@
   <Teleport to="body">
     <div v-if="showOperatorModal" class="fixed inset-0 z-[200] flex items-center justify-center bg-ink/55 px-4 backdrop-blur-md" @click.self="closeOperatorModal">
       <div class="ps-card w-full max-w-sm p-6">
-        <h2 class="ps-display mb-5 text-2xl">Operator Login</h2>
+        <h2 class="ps-display mb-5 text-2xl">Staff Login</h2>
 
         <!-- Tabs -->
         <div class="mb-5 flex gap-1 rounded-full border-2 border-line/10 bg-canvas p-1">
@@ -443,7 +471,7 @@
 <script setup>
 import Header from "../components/Header/Header.vue"
 import { ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import gsap from "gsap"
 import ScrollTrigger from "gsap/ScrollTrigger"
 import ScrollSmoother from "gsap/ScrollSmoother"
@@ -463,8 +491,32 @@ import { apiClient } from '@/utils/api'
 
 gsap.registerPlugin(ScrollTrigger, ScrollSmoother)
 
+const route = useRoute()
 const router = useRouter()
 const { refresh: refreshAuth } = useAuth()
+
+// A QR code or a shared link can land someone on a role-gated page (e.g. the
+// public event detail page's "Sign up" button) before they've logged in —
+// the router guard sends them here with ?redirect=<path>. Once they log in,
+// send them back there instead of the generic per-role landing page, but
+// only if that path actually belongs to the role they just signed in as
+// (a beneficiary's redirect target shouldn't be honoured after an operator
+// login, e.g. from a different tab/flow).
+function postLoginDestination(role, fallback) {
+  const redirect = route.query.redirect
+  if (typeof redirect === 'string' && redirect.startsWith('/')) {
+    const rolePrefixes = {
+      beneficiary: ['/events/', '/home', '/eventcalendar', '/courses', '/profile', '/announcement', '/notes', '/personalcalendar'],
+      volunteer: ['/events/', '/volunteer/'],
+      operator: ['/events/', '/operator'],
+    }
+    const allowed = rolePrefixes[role] || []
+    if (allowed.some((p) => redirect.startsWith(p))) {
+      return redirect
+    }
+  }
+  return fallback
+}
 
 const frame2 = ref(null)
 const frame3 = ref(null)
@@ -513,7 +565,7 @@ async function beneficiarySignIn() {
     await apiClient.post('/auth/verify', { supabaseToken: token, role: 'beneficiary' })
     await refreshAuth()
     closeBeneficiaryModal()
-    router.push('/home')
+    router.push(postLoginDestination('beneficiary', '/home'))
   } catch (e) {
     benefError.value = e.message || 'Sign in failed. Check your credentials.'
   } finally {
@@ -541,7 +593,7 @@ async function beneficiaryRegister() {
       await apiClient.post('/auth/verify', { supabaseToken: token, role: 'beneficiary' })
       await refreshAuth()
       closeBeneficiaryModal()
-      router.push('/home')
+      router.push(postLoginDestination('beneficiary', '/home'))
     } else {
       benefMessage.value = 'Account created! Check your email to confirm, then sign in.'
       benefTab.value = 'signin'
@@ -592,7 +644,7 @@ async function volunteerSignIn() {
     await apiClient.post('/auth/verify', { supabaseToken: token, role: 'volunteer' })
     await refreshAuth()
     closeVolunteerModal()
-    router.push('/volunteer/opportunities')
+    router.push(postLoginDestination('volunteer', '/volunteer/opportunities'))
   } catch (e) {
     volError.value = e.message || 'Sign in failed. Check your credentials.'
   } finally {
@@ -620,7 +672,7 @@ async function volunteerRegister() {
       await apiClient.post('/auth/verify', { supabaseToken: token, role: 'volunteer' })
       await refreshAuth()
       closeVolunteerModal()
-      router.push('/volunteer/opportunities')
+      router.push(postLoginDestination('volunteer', '/volunteer/opportunities'))
     } else {
       volMessage.value = 'Account created! Check your email to confirm, then sign in.'
       volTab.value = 'signin'
@@ -671,7 +723,7 @@ async function operatorSignIn() {
     await apiClient.post('/auth/verify', { supabaseToken: token, role: 'operator' })
     await refreshAuth()
     closeOperatorModal()
-    router.push('/operator')
+    router.push(postLoginDestination('operator', '/operator'))
   } catch (e) {
     opError.value = e.message || 'Sign in failed. Check your credentials.'
   } finally {
@@ -699,7 +751,7 @@ async function operatorRegister() {
       await apiClient.post('/auth/verify', { supabaseToken: token, role: 'operator' })
       await refreshAuth()
       closeOperatorModal()
-      router.push('/operator')
+      router.push(postLoginDestination('operator', '/operator'))
     } else {
       opMessage.value = 'Account created! Check your email to confirm, then sign in.'
       operatorTab.value = 'signin'
@@ -740,25 +792,25 @@ const scrollToTop = () => {
   }
 }
 
-const tabs = ['General', 'Beneficiary', 'Volunteer', 'Operator']
+const tabs = ['General', 'Member', 'Volunteer', 'Staff']
 const activeTab = ref('General')
 
 const faqs = ref([
-        { type: 'General', question: "What is Passion To Serve?", answer: "Passion To Serve is a volunteer-run nonprofit in Singapore supporting migrant workers through distribution of essential and pre-loved items, wellness sessions such as yoga and zumba, and skill-enhancement programmes.", open: false },
+        { type: 'General', question: "What is Passion To Serve?", answer: "Passion To Serve is a volunteer-run nonprofit in Singapore. We run events with and for our community — the workers who help build and care for this city — through distribution of essential and pre-loved items, wellness sessions such as yoga and zumba, and skill-enhancement programmes.", open: false },
         { type: 'General', question: "What does this platform do?", answer: "It brings event coordination, volunteer matching and self-paced learning into one place, so organisers spend less time chasing information across WhatsApp, email and spreadsheets.", open: false },
         { type: 'General', question: "Is it available in my language?", answer: "Yes. Use the language selector at the top of the page to switch between English, Tamil, Bengali, Mandarin, Bahasa Indonesia and Burmese. Course notes are generated in your chosen language too.", open: false },
         { type: 'General', question: "Does it work on a phone?", answer: "Yes. The platform is designed mobile-first and can be added to your home screen like an app, with no download needed.", open: false },
-        { type: 'Beneficiary', question: "How do I sign in?", answer: "Tap 'Beneficiary Login'. If it's your first time, use the Register tab to create an account with your email address and a password. After that, sign in with the same details.", open: false },
-        { type: 'Beneficiary', question: "How do I join an event?", answer: "Browse events on the Home page or Calendar, open one you're interested in, and register. Registered events appear in My Calendar.", open: false },
-        { type: 'Beneficiary', question: "What are courses?", answer: "Short video lessons grouped into tracks such as computer literacy, English, financial literacy, digital safety and cooking. Finish one course to unlock the next in that track.", open: false },
-        { type: 'Beneficiary', question: "What are AI notes?", answer: "For each course you can generate detailed written notes from the video, with an overview, explained sections, key terms and a practice tip. They're saved so you can read them again anytime without rewatching.", open: false },
+        { type: 'Member', question: "How do I sign in?", answer: "Tap 'Member Login'. If it's your first time, use the Register tab to create an account with your email address and a password. After that, sign in with the same details.", open: false },
+        { type: 'Member', question: "How do I join an event?", answer: "Browse events on the Home page or Calendar, open one you're interested in, and register. Registered events appear in My Calendar.", open: false },
+        { type: 'Member', question: "What are courses?", answer: "Short video lessons grouped into tracks such as computer literacy, English, financial literacy, digital safety and cooking. Finish one course to unlock the next in that track.", open: false },
+        { type: 'Member', question: "What are AI notes?", answer: "For each course you can generate detailed written notes from the video, with an overview, explained sections, key terms and a practice tip. They're saved so you can read them again anytime without rewatching.", open: false },
         { type: 'Volunteer', question: "How do I sign in as a volunteer?", answer: "Tap 'Volunteer Login'. Use the Register tab the first time to create an account with your email address and a password, then sign in with the same details.", open: false },
         { type: 'Volunteer', question: "How do I find opportunities?", answer: "Browse open volunteer roles and see how well each one matches your interests, skills, languages and availability.", open: false },
         { type: 'Volunteer', question: "Can I get a certificate for my hours?", answer: "Yes. Your service hours are tracked as you complete shifts, and you can print a certificate once you reach the threshold.", open: false },
-        { type: 'Operator', question: "How do I log in as an operator?", answer: "Click 'Operator Login' and sign in with your email and password. Organiser accounts are created by your team.", open: false },
-        { type: 'Operator', question: "Can I post and manage events?", answer: "Yes. Create events, set volunteer and participant limits, and manage everything from the operator dashboard.", open: false },
-        { type: 'Operator', question: "How do I track attendance?", answer: "Use the attendance tools in the operator dashboard to mark participants present or absent on the day.", open: false },
-        { type: 'Operator', question: "Can I edit or cancel an event after posting?", answer: "Yes. Open the event and choose Edit or Cancel. You can post an announcement to let registered attendees know what changed.", open: false },
+        { type: 'Staff', question: "How do I log in as staff?", answer: "Use the 'Staff login' button in the top corner and sign in with your email and password. Organiser accounts are created by your team.", open: false },
+        { type: 'Staff', question: "Can I post and manage events?", answer: "Yes. Create events, set volunteer and participant limits, and manage everything from the organiser dashboard.", open: false },
+        { type: 'Staff', question: "How do I track attendance?", answer: "Use the attendance tools in the organiser dashboard to mark participants present or absent on the day.", open: false },
+        { type: 'Staff', question: "Can I edit or cancel an event after posting?", answer: "Yes. Open the event and choose Edit or Cancel. You can post an announcement to let registered attendees know what changed.", open: false },
     ])
 const toggleFAQ = (index, type) => {
   const faq = faqs.value.filter(f => f.type === type)[index]
@@ -771,6 +823,12 @@ let smoother = null
 let snapTriggers = []
 
 onMounted(async () => {
+  // Arriving from "Help out as volunteer" on a public event page. The visitor
+  // already said which way in they wanted, so open that door rather than
+  // showing two buttons and making them repeat themselves.
+  if (route.query.as === 'volunteer') showVolunteerModal.value = true
+  else if (route.query.as === 'member') showBeneficiaryModal.value = true
+
   const sections = document.querySelectorAll('section, main')
   const observer = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
@@ -958,6 +1016,11 @@ section, main { opacity: 0; transition: opacity 0.8s ease; }
 }
 @keyframes fadeIn { to {opacity:1; transform:translateY(0);} }
 .animate-fadeIn { animation: fadeIn 0.8s forwards; }
+.animate-fadeIn-up {
+  opacity: 0;
+  transform: translateY(2rem);
+  animation: fadeIn 0.8s forwards;
+}
 .delay-400 { animation-delay: 0.4s; }
 .delay-2100 { animation-delay: 2.9s; }
 .delay-2500 { animation-delay: 3.3s; }

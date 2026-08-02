@@ -147,7 +147,7 @@
                     </div>
 
                     <div class="border border-line/30 rounded-lg p-4 w-full max-w-md mx-auto group hover:border-brand focus-within:border-brand focus-within:outline-none focus-within:ring-1 focus-within:ring-brand transition-shadow duration-200">
-                        <label class="block font-semibold mb-1">Interest Tags <span class="text-xs font-normal text-ink-soft">(optional — sorts this event higher for beneficiaries with matching interests)</span></label>
+                        <label class="block font-semibold mb-1">Interest Tags <span class="text-xs font-normal text-ink-soft">(optional — sorts this event higher for members with matching interests)</span></label>
                         <div class="flex flex-wrap gap-2">
                             <button
                                 v-for="opt in INTEREST_TAG_OPTIONS"
@@ -188,6 +188,11 @@
                     <div class="border border-line/30 rounded-lg p-4 w-full max-w-md mx-auto group hover:border-brand focus-within:border-brand focus-within:outline-none focus-within:ring-1 focus-within:ring-brand transition-shadow duration-200">
                         <label class="block font-semibold mb-1">Volunteers Needed <span class="text-xs font-normal text-ink-soft">(optional, 0 = not looking for volunteers)</span></label>
                         <input v-model.number="form.max_volunteers" type="number" min="0" class="input border border-line/30 rounded px-2 py-1 w-full" />
+                    </div>
+
+                    <div v-if="form.max_volunteers > 0" class="border border-line/30 rounded-lg p-4 w-full max-w-md mx-auto group hover:border-brand focus-within:border-brand focus-within:outline-none focus-within:ring-1 focus-within:ring-brand transition-shadow duration-200">
+                        <label class="block font-semibold mb-1">Volunteer Hours <span class="text-xs font-normal text-ink-soft">(hours each volunteer earns for attending)</span></label>
+                        <input v-model.number="form.volunteer_hours" type="number" min="0" step="0.5" class="input border border-line/30 rounded px-2 py-1 w-full" />
                     </div>
 
                     <div v-if="form.max_volunteers > 0" class="border border-line/30 rounded-lg p-4 w-full max-w-md mx-auto space-y-3">
@@ -245,7 +250,7 @@
                             class="h-2.5 w-2.5 rounded-full transition-colors duration-700 ease-in-out"
                             :class="previewIsPublished ? 'bg-lime-deep' : 'bg-sun'"
                         ></span>
-                        {{ previewIsPublished ? 'Published' : 'Recruiting — not visible to beneficiaries yet' }}
+                        {{ previewIsPublished ? 'Published' : 'Recruiting — not visible to members yet' }}
                     </span>
                     <div class="relative mb-4">
                         <div class="h-56 w-full bg-canvas-deep flex items-center justify-center text-ink-soft rounded-lg overflow-hidden">
@@ -408,6 +413,7 @@ const form = reactive({
     max_num: null,
     numSignups: 0,
     max_volunteers: 0,
+    volunteer_hours: 0,
     skills_needed: [],
     languages_needed: [],
     interest_tags: []
@@ -540,6 +546,7 @@ watch(
         posterPreview: newData.poster || null,
         max_num: newData.max_signups || 0,
         max_volunteers: newData.max_volunteers || 0,
+        volunteer_hours: newData.volunteer_hours || 0,
         skills_needed: newData.skills_needed || [],
         languages_needed: newData.languages_needed || [],
         interest_tags: newData.interest_tags || [],
@@ -614,6 +621,7 @@ function clearForm() {
     form.posterPreview = null
     form.max_num = null
     form.max_volunteers = 0
+    form.volunteer_hours = 0
     form.skills_needed = []
     form.languages_needed = []
     form.interest_tags = []
@@ -750,6 +758,7 @@ console.log('errors object:', errors);
     payload.append('max_signups', form.max_num || 100);
     payload.append('signup_link', form.signup_link || '');
     payload.append('max_volunteers', form.max_volunteers || 0);
+    payload.append('volunteer_hours', form.volunteer_hours || 0);
     payload.append('skills_needed', JSON.stringify(form.skills_needed || []));
     payload.append('languages_needed', JSON.stringify(form.languages_needed || []));
     payload.append('interest_tags', JSON.stringify(form.interest_tags || []));
@@ -769,7 +778,7 @@ console.log('errors object:', errors);
     res = await apiClient.post('/operator/events/create', payload, {
         headers: { 'Content-Type': 'multipart/form-data' }
     });
-    message = 'Event created — open for volunteer sign-ups now. Publish it from the event page once it\'s ready for beneficiaries.';
+    message = 'Event created — open for volunteer sign-ups now. Publish it from the event page once it\'s ready for members.';
     eventId = res.data?.event_id || res.event_id;
     } else {
     eventId = props.eventData?.event_id;

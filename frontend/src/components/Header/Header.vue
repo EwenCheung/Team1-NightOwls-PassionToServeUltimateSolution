@@ -81,6 +81,11 @@
           </svg>
         </div>
 
+        <!-- Right-hand slot for pages that put their own control where the
+             account menu normally sits — the landing page uses it for staff
+             sign-in, which shouldn't share the row of public login buttons. -->
+        <slot name="actions" />
+
         <!-- Account control: lime, carries both the person and their role. -->
         <div v-if="showProfile" class="relative hidden md:block" ref="profileWrap">
           <button
@@ -346,9 +351,16 @@ const profileHref = computed(() => {
   ];
 
   if (role.value === 'operator') {
-    return base.map(item =>
+    const mapped = base.map(item =>
       item.id === 'profile' ? { ...item, href: '/operatordashboard' } : item
     );
+    // Configuration rather than day-to-day work, so it lives in the account
+    // menu instead of taking a slot in the main nav beside Events and
+    // Announcements. Inserted before Log Out, which stays last.
+    mapped.splice(mapped.findIndex(i => i.id === 'logout'), 0, {
+      id: 'aisettings', text: 'AI Settings', href: '/operatoraisettings',
+    });
+    return mapped;
   }
   if (role.value === 'volunteer') {
     return base.map(item =>
