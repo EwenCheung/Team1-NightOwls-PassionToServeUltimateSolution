@@ -79,9 +79,14 @@
                        certificates. Gated on the event having started, not
                        ended — a multi-day event's organiser reasonably closes
                        out early, and the confirmation carries that warning. -->
-                  <button v-if="hasEventStarted"
+                  <!-- Shown disabled rather than hidden before the event
+                       starts. Hiding it left the operator with no button and
+                       no reason, which reads as a missing feature rather than
+                       a not-yet action. -->
+                  <button
                     @click="showEndEvent = true"
-                    :disabled="endingEvent"
+                    :disabled="endingEvent || !hasEventStarted"
+                    :title="hasEventStarted ? undefined : `This event hasn't started yet — it begins ${formatStartWhen(store.selectedEvent?.start_ts)}`"
                     :class="['ps-btn', store.selectedEvent?.completed_at ? 'ps-btn-ghost' : 'ps-btn-primary']">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
@@ -515,6 +520,15 @@ import StateBlock from '@/components/StateBlock.vue'
 
   function formatShortDate(ts) {
     return new Date(ts).toLocaleDateString('en-SG', { day: 'numeric', month: 'short' });
+  }
+
+  // Used only in the disabled End Event tooltip, so the operator can see how
+  // long they're waiting rather than just being told "not yet".
+  function formatStartWhen(ts) {
+    if (!ts) return 'later';
+    return new Date(ts).toLocaleString('en-SG', {
+      day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+    });
   }
 
   async function markAttendance(beneficiary) {
