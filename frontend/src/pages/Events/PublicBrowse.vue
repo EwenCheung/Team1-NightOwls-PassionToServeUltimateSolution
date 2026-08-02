@@ -1,6 +1,6 @@
 <template>
   <div class="min-h-screen bg-canvas">
-    <Header :show-nav="false" :show-profile="false" />
+    <PublicNav />
     <main class="max-w-5xl mx-auto px-4 py-8">
       <PageHero
         eyebrow="What's on"
@@ -62,12 +62,15 @@
         </div>
       </template>
     </main>
+
+    <PublicFooter />
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import Header from '@/components/Header/Header.vue'
+import PublicNav from "@/components/Public/PublicNav.vue"
+import PublicFooter from '@/components/Public/PublicFooter.vue'
 import PageHero from '@/components/PageHero.vue'
 import StateBlock from '@/components/StateBlock.vue'
 import { apiClient } from '@/utils/api'

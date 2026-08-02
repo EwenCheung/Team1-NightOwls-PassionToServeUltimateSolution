@@ -227,9 +227,14 @@
               </li>
             </ul>
 
+            <!-- Account block. Gated as a whole: the avatar card was already
+                 behind showProfile, but the My Profile / Log Out list below it
+                 wasn't, so a logged-out visitor on a public page was offered
+                 both. -->
+            <template v-if="showProfile">
             <hr class="my-5 border-t-2 border-line/10" />
 
-            <div v-if="showProfile" class="mb-3 flex items-center gap-3 rounded-2xl border-2 border-line bg-lime px-3 py-2.5">
+            <div class="mb-3 flex items-center gap-3 rounded-2xl border-2 border-line bg-lime px-3 py-2.5">
               <img :src="avatarUrl" :key="avatarUrl" alt="" class="h-10 w-10 rounded-full border-2 border-line object-cover" />
               <span class="flex flex-col leading-none">
                 <span class="text-sm font-bold text-ink">{{ displayName }}</span>
@@ -258,6 +263,10 @@
                 </button>
               </li>
             </ul>
+            </template>
+            <!-- Nothing here when logged out on purpose: the Log in menu sits
+                 in the top bar at every width, so the drawer would only be
+                 repeating it. -->
           </nav>
         </div>
       </aside>
@@ -324,6 +333,17 @@ const navItems = computed(() => {
       { name: 'Hours & Certs', href: '/volunteer/certificates' },
     ];
   }
+  // Logged out. Three public doors, and only these three: a visitor with no
+  // session would otherwise get the member nav (/home, /courses…), every
+  // item of which bounces them to the login page. `match` covers the detail
+  // routes that belong to a tab but don't sit under its path.
+  if (!role.value) {
+    return [
+      { name: 'Home',   href: '/' },
+      { name: 'Events', href: '/browse', match: ['/browse', '/events'] },
+      { name: 'Blog',   href: '/blog' },
+    ];
+  }
   return base;
 })
 
@@ -331,7 +351,9 @@ const navItems = computed(() => {
 // breakpoint) plus a special case for /operatorevents/:id. Folding the
 // prefix match in here covers that case and every future detail route.
 function isNavActive(href) {
-  return route.path === href || route.path.startsWith(href + '/');
+  const item = navItems.value.find((i) => i.href === href);
+  const prefixes = item?.match ?? [href];
+  return prefixes.some((p) => route.path === p || route.path.startsWith(p + '/'));
 }
 
 const roleLabel = computed(() => {
@@ -342,6 +364,7 @@ const roleLabel = computed(() => {
 const homeHref = computed(() => {
   if (role.value === 'operator')  return '/operator'
   if (role.value === 'volunteer') return '/volunteer/opportunities'
+  if (!role.value)                return '/'
   return '/home'
 })
 const profileHref = computed(() => {

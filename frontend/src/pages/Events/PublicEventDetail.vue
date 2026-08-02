@@ -1,6 +1,6 @@
 <template>
   <div class="min-h-screen bg-canvas">
-    <Header :show-nav="false" :show-profile="false" />
+    <PublicNav />
     <main class="max-w-3xl mx-auto px-4 py-8">
       <StateBlock v-if="loading" variant="loading" title="Loading event" />
       <StateBlock v-else-if="error" variant="error" title="We couldn't find this event" :description="error">
@@ -91,7 +91,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import Header from '@/components/Header/Header.vue'
+import PublicNav from "@/components/Public/PublicNav.vue"
 import StateBlock from '@/components/StateBlock.vue'
 import RegistrationFormModal from '@/components/Modal/RegistrationFormModal.vue'
 import { apiClient } from '@/utils/api'
