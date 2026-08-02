@@ -79,10 +79,10 @@
               {{ shift.open_tasks.length }} task{{ shift.open_tasks.length === 1 ? '' : 's' }} still unassigned
             </p>
 
-            <!-- Photo upload appears only once the shift is over. Kept
-                 outside the card's click target so opening the uploader
-                 doesn't also open the shift detail modal. -->
-            <div v-if="hasEnded(shift)" class="mt-4" @click.stop>
+            <!-- Assignment is the only upload requirement. Kept outside the
+                 card's click target so opening the uploader doesn't also
+                 open the shift detail modal. -->
+            <div class="mt-4" @click.stop>
               <button
                 v-if="openUploadFor !== shift.event_id"
                 type="button"
@@ -136,7 +136,6 @@ const activeShift = ref(null)
 // the main thing on this page and four open uploaders would bury it.
 const openUploadFor = ref(null)
 
-const hasEnded = (shift) => !!shift?.end_ts && new Date(shift.end_ts) < new Date()
 const busyTaskId = ref(null)
 const exporting = ref(false)
 

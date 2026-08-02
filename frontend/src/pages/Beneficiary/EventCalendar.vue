@@ -130,22 +130,18 @@
         </p>
         <p v-if="joinError" class="mt-2 text-base text-coral-deep">{{ joinError }}</p>
 
-        <!-- Keep the photo destination visible in every event dialog. The
-             backend eligibility rule is unchanged; ineligible states now
-             explain when and where upload becomes available. -->
+        <!-- Joining is the only upload requirement for this MVP. Keep the
+             destination visible before joining so the next step is clear. -->
         <section class="mt-5 border-t-2 border-line/12 pt-5">
           <EventPhotoUpload
-            v-if="selectedEvent.registered && selectedEvent.hasEnded"
+            v-if="selectedEvent.registered"
             :event-id="selectedEvent.id"
             role="beneficiary"
           />
           <div v-else class="rounded-2xl bg-canvas-deep/60 p-4">
             <p class="ps-eyebrow">Event photos</p>
-            <p v-if="!selectedEvent.registered" class="mt-1 text-sm leading-6 text-ink-soft">
-              Join this event to share photos after it has ended.
-            </p>
-            <p v-else class="mt-1 text-sm leading-6 text-ink-soft">
-              You are registered. Photo upload will appear here after the event ends.
+            <p class="mt-1 text-sm leading-6 text-ink-soft">
+              Join this event to upload and share photos.
             </p>
           </div>
         </section>
@@ -331,7 +327,7 @@ function normaliseEvents(events){
       endDate: toDate(end),
       startTime: toTime(start),
       endTime: toTime(end),
-      // Photo uploads only make sense once the event is over.
+      // Used for the attendance-status message; uploads only require joining.
       hasEnded: end < new Date(),
       color: e.interest_tags?.[0],
       operator_id: e.operator_id,

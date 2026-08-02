@@ -2,8 +2,8 @@
 
 ## User flow
 
-- Registered participants and assigned volunteers can upload photos after an
-  event ends.
+- Registered participants and assigned volunteers can upload photos as soon as
+  they join or are assigned to an event.
 - Uploaders may add a short first-person reflection and must attest that all
   visible people agreed to public use and AI analysis.
 - The operator reviews the photos and may exclude any photo.

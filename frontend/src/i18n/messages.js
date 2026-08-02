@@ -58,7 +58,7 @@ export const messages = {
     },
     events: {
       join: 'Join',
-      photoConsent: 'You may use photos of me on the public website to show what our events are like. You can change your mind later.',
+      photoConsent: 'I agree that photos I upload for this event may be shared on the public website and analysed by AI to help write the event story. I can change this choice later.',
       joining: 'Joining…',
       leave: 'Leave',
       leaving: 'Leaving…',

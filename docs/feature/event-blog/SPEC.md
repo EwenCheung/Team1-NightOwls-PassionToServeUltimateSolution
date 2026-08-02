@@ -141,7 +141,7 @@ cannot upload as a volunteer by changing a field.
 
 | method | path | notes |
 | --- | --- | --- |
-| `POST` | `/{role}/events/:eventId/photos` | multipart. Refuses 403 unless the uploader was registered/assigned to that event |
+| `POST` | `/{role}/events/:eventId/photos` | multipart. Available immediately after the uploader registers/is assigned; refuses 403 for unrelated users |
 | `GET` | `/{role}/events/:eventId/photos` | the uploader's **own** photos only |
 | `DELETE` | `/{role}/events/photos/:photoId` | ownership enforced in the query |
 | `PATCH` | `/{role}/events/:eventId/photo-consent` | change their mind later; also rewrites `consent_ok` on photos they uploaded |

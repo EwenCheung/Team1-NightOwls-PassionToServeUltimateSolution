@@ -16,10 +16,10 @@ fallback.
 
 ## Demo flow
 
-### 1. Upload after the event
+### 1. Upload after joining
 
-Sign in as a registered participant or assigned volunteer. Open an event that
-has ended and upload one or more photos. Add an optional reflection and confirm
+Sign in as a registered participant or assigned volunteer. Open one of your
+events and upload one or more photos. Add an optional reflection and confirm
 that everyone visible agreed to public use and AI analysis.
 
 The MVP uses registration or assignment as the eligibility check; it does not
@@ -60,5 +60,5 @@ merely because the feature exists.
 | --- | --- |
 | OpenAI key missing or provider fails | A labelled demo fallback is published, so the workflow remains showable. |
 | No approved photos | Compile stays disabled; add or approve at least one photo. |
-| Event has not ended | The backend refuses compilation and uploads. |
+| Event has not ended | Participants may upload, but the backend still refuses blog compilation. |
 | Public post is missing | Confirm that compilation completed and the post was not unpublished. |

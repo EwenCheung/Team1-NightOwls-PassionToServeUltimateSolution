@@ -62,21 +62,13 @@
         <div><strong>Location:</strong> {{ selectedEvent.location }}</div>
       </div>
 
-      <!-- Every event on this page is one they signed up for. Keep the photo
-           destination visible before the event as guidance, then replace it
-           with the uploader automatically once the event has ended. -->
+      <!-- Every event on this page is one they signed up for, so photo upload
+           is available immediately. -->
       <section class="mt-5 border-t-2 border-line/12 pt-5">
         <EventPhotoUpload
-          v-if="selectedEvent.hasEnded"
           :event-id="selectedEvent.id"
           role="beneficiary"
         />
-        <div v-else class="rounded-2xl bg-canvas-deep/60 p-4">
-          <p class="ps-eyebrow">Event photos</p>
-          <p class="mt-1 text-sm leading-6 text-ink-soft">
-            Photo upload will appear here after the event ends.
-          </p>
-        </div>
       </section>
     </div>
   </CalendarModal>
@@ -250,8 +242,6 @@ function normalizeRow(row) {
     id: row.event_id,
     title: row.title || '',
     description: row.description || '',
-    // Photo uploads only make sense once the event is over.
-    hasEnded: end < new Date(),
     startDate: toDate(start),
     startTime: toTime(start),
     endDate: toDate(end),

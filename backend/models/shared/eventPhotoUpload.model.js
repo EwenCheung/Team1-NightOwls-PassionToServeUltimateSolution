@@ -85,16 +85,13 @@ export const uploadEventPhoto = async ({
   }
 
   const [event] = await sql`
-    SELECT event_id, end_ts FROM events WHERE event_id = ${eventID};
+    SELECT event_id FROM events WHERE event_id = ${eventID};
   `;
   if (!event) throw new HttpError(404, "Event not found");
-  if (new Date(event.end_ts) >= new Date()) {
-    throw new HttpError(409, "Photos can only be added after the event has ended.");
-  }
 
-  // MVP rule: a registration or volunteer assignment is enough. Attendance
-  // does not need to be separately marked before someone can share photos.
-  // This still prevents unrelated accounts from adding photos to the event.
+  // MVP rule: a registration or volunteer assignment is enough, regardless
+  // of whether the event has started or ended. This lets participants share
+  // photos as the event happens while still blocking unrelated accounts.
   const [attendance] = await config.lookup(userID, eventID);
   if (!attendance) throw new HttpError(403, config.notSignedUp);
 
