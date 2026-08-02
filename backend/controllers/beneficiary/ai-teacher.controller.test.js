@@ -18,13 +18,20 @@ function makeRes() {
 }
 
 let originalFetch;
+let originalServiceToken;
 
 beforeEach(() => {
   originalFetch = global.fetch;
+  originalServiceToken = process.env.AI_TEACHER_SERVICE_TOKEN;
 });
 
 afterEach(() => {
   global.fetch = originalFetch;
+  if (originalServiceToken === undefined) {
+    delete process.env.AI_TEACHER_SERVICE_TOKEN;
+  } else {
+    process.env.AI_TEACHER_SERVICE_TOKEN = originalServiceToken;
+  }
 });
 
 // This asserts on individual fields rather than deep-equalling the whole body,
@@ -73,6 +80,23 @@ test("postChat strips courseId before forwarding, since Python doesn't accept it
   const req = {
     method: "POST",
     body: { trigger: "question", message: "hi", transcript: [], history: [], language: "en", courseId: 34 },
+  };
+  const res = makeRes();
+  await aiTeacherController.postChat(req, res);
+
+  assert.equal(res.statusCode, 200);
+});
+
+test("postChat authenticates server-to-server calls when a token is configured", async () => {
+  process.env.AI_TEACHER_SERVICE_TOKEN = "test-service-token";
+  global.fetch = mock.fn(async (_url, init) => {
+    assert.equal(init.headers.Authorization, "Bearer test-service-token");
+    return { status: 200, json: async () => ({ reply: "ok" }) };
+  });
+
+  const req = {
+    method: "POST",
+    body: { trigger: "question", message: "hi", transcript: [], history: [], language: "en" },
   };
   const res = makeRes();
   await aiTeacherController.postChat(req, res);

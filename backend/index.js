@@ -18,6 +18,7 @@ const PgSession = pgSimple(session);
 const PORT = process.env.PORT || 3000;
 const {
   BASE_URL,
+  CORS_ORIGINS = "",
   SESSION_SECRET,
   SUPABASE_URL,
   SUPABASE_SERVICE_ROLE_KEY,
@@ -37,11 +38,22 @@ if (process.env.AUTH_DISABLED === "true" && process.env.NODE_ENV === "production
 const app = express();
 app.use(express.json());
 
+// Public probe intentionally runs before session/database middleware.
+app.get("/health", (_req, res) => {
+  res.json({ status: "ok", service: "backend" });
+});
+
 
 app.set('trust proxy', 1);
 
 const configuredOrigin = new URL(BASE_URL);
-const allowedOrigins = new Set([configuredOrigin.origin]);
+const allowedOrigins = new Set([
+  configuredOrigin.origin,
+  ...CORS_ORIGINS.split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean)
+    .map((origin) => new URL(origin).origin),
+]);
 
 // Browsers treat localhost and 127.0.0.1 as different origins. Vite may use
 // either one in local development (for example when it is started with an
@@ -98,6 +110,7 @@ app.use((req, res, next) => {
   if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
 });
+
 app.use("/auth",       authRoute);
 
 // Unauthenticated. Serves only published blog posts, to readers with no
@@ -123,6 +136,12 @@ app.get("/", async (_, res) => {
   res.json({ msg: "hai" });
 });
 
-app.listen(PORT, () => {
-  console.log(`Listening on http://localhost:${PORT}`);
-});
+// Vercel invokes the exported Express app as a function. Local development
+// still starts a normal HTTP listener through `npm start` / `npm run dev`.
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`Listening on http://localhost:${PORT}`);
+  });
+}
+
+export default app;

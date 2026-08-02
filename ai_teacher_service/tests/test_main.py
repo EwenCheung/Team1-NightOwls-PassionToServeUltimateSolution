@@ -24,6 +24,46 @@ class FakeOpenAIClient:
     chat = type("Chat", (), {"completions": FakeCompletions()})()
 
 
+def test_health_returns_service_status():
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok", "service": "ai-teacher"}
+
+
+def test_chat_requires_service_token_when_configured(monkeypatch):
+    monkeypatch.setenv("AGENT_SERVICE_TOKEN", "test-service-token")
+    response = client.post(
+        "/chat",
+        json={
+            "transcript": [],
+            "history": [],
+            "trigger": "question",
+            "message": "hello",
+            "language": "en",
+        },
+    )
+    assert response.status_code == 401
+    assert response.json()["detail"] == {"error": "unauthorized"}
+
+
+def test_chat_accepts_configured_service_token(monkeypatch):
+    monkeypatch.setenv("AGENT_SERVICE_TOKEN", "test-service-token")
+    monkeypatch.setattr(chat_module, "get_openai_client", lambda: FakeOpenAIClient())
+    response = client.post(
+        "/chat",
+        headers={"Authorization": "Bearer test-service-token"},
+        json={
+            "transcript": [],
+            "history": [],
+            "trigger": "question",
+            "message": "hello",
+            "language": "en",
+        },
+    )
+    assert response.status_code == 200
+    assert response.json() == {"reply": "This is a fake AI reply."}
+
+
 def test_post_chat_returns_reply_for_question(monkeypatch):
     monkeypatch.setattr(chat_module, "get_openai_client", lambda: FakeOpenAIClient())
     response = client.post(

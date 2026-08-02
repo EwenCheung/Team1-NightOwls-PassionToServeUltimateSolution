@@ -10,7 +10,12 @@ async function forward(path, req, res, body) {
       ? { method: "GET" }
       : {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...(process.env.AI_TEACHER_SERVICE_TOKEN
+              ? { Authorization: `Bearer ${process.env.AI_TEACHER_SERVICE_TOKEN}` }
+              : {}),
+          },
           body: JSON.stringify(body ?? req.body),
         };
 

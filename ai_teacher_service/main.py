@@ -1,17 +1,47 @@
+import os
+import secrets
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 
 load_dotenv(Path(__file__).parent / ".env")
 
-from ai_teacher_service.schemas import ChatRequest, ChatResponse
-from ai_teacher_service import chat
+# The repository imports this file as `ai_teacher_service.main`, while a Vercel
+# project rooted at this directory imports it as top-level `main`.
+try:
+    from ai_teacher_service.schemas import ChatRequest, ChatResponse
+    from ai_teacher_service import chat
+except ModuleNotFoundError as exc:
+    if exc.name != "ai_teacher_service":
+        raise
+    from schemas import ChatRequest, ChatResponse
+    import chat
 
 app = FastAPI()
 
 
-@app.post("/chat", response_model=ChatResponse)
+def require_service_token(authorization: str | None = Header(default=None)):
+    """Require backend-to-agent authentication when a token is configured."""
+    configured_token = os.environ.get("AGENT_SERVICE_TOKEN")
+    if not configured_token:
+        return
+
+    expected = f"Bearer {configured_token}"
+    if authorization is None or not secrets.compare_digest(authorization, expected):
+        raise HTTPException(status_code=401, detail={"error": "unauthorized"})
+
+
+@app.get("/health")
+def health_endpoint():
+    return {"status": "ok", "service": "ai-teacher"}
+
+
+@app.post(
+    "/chat",
+    response_model=ChatResponse,
+    dependencies=[Depends(require_service_token)],
+)
 def chat_endpoint(body: ChatRequest):
     if body.trigger == "question" and not body.message:
         raise HTTPException(status_code=400, detail={"error": "invalid_request"})

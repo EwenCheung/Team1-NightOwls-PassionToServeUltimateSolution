@@ -7,6 +7,7 @@ backend/.env
 # Any node_modules, at any depth — a root-level one gets created by running
 # npx from the repo root and was previously not covered.
 node_modules/
+.vercel/
 frontend/.env
 ai_teacher_service/.env
 # Never ignore the example files — they should stay committed

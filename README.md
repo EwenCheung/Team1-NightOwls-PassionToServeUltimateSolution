@@ -1,5 +1,8 @@
 # Running the app
 
+For production deployment of all three services, see
+[docs/vercel-deployment.md](docs/vercel-deployment.md).
+
 ## Windows: one-click
 
 Double-click `run.bat` in the repo root — it opens a backend and a frontend terminal and runs `npm install && npm start`/`npm run dev` in each.
