@@ -344,14 +344,7 @@
                     </ul>
                 </div>
                 <div>
-                    <h3 class="ps-eyebrow mb-4 !text-lime">Built By</h3>
-                    <ul class="text-sm space-y-1">
-                        <li>Yan Yee</li>
-                        <li>Bryan</li>
-                        <li>Michelle</li>
-                        <li>Ewen</li>
-                        <li>Ada</li>
-                    </ul>
+                    <h3 class="ps-eyebrow mb-4 !text-lime">By Night Owls</h3>
                 </div>
                 <div>
                     <h3 class="ps-eyebrow mb-4 !text-lime">Code to Give 2026</h3>
