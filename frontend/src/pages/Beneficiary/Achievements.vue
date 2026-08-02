@@ -87,7 +87,7 @@
                   class="w-[92px] text-center"
                   :title="b.earned_at ? `${b.title} — ${t('achievements.earnedOn', { date: formatDate(b.earned_at) })}` : b.title"
                 >
-                  <div class="relative mx-auto w-fit">
+                  <div :class="['relative mx-auto w-fit ps-badge', b.earned_at ? '' : 'ps-badge-locked']">
                     <div
                       :class="[
                         'grid h-[68px] w-[68px] place-items-center rounded-full border-2 text-3xl transition',
