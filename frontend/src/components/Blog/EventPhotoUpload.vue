@@ -5,6 +5,9 @@
       Add photos from this event. Uploads stay private while an organiser
       reviews them. You can remove yours at any time.
     </p>
+    <p class="mt-1 text-xs font-semibold text-ink-soft">
+      Up to 5 photos per event. Large photos are compressed to about 1 MB before upload.
+    </p>
 
     <label class="ps-label mt-4" for="event-photo-reflection">
       What did this moment mean to you? <span class="font-normal">(optional)</span>
@@ -53,10 +56,10 @@
     <button
       type="button"
       class="ps-btn ps-btn-primary mt-4 w-full sm:w-auto"
-      :disabled="uploading"
+      :disabled="uploading || photos.length >= MAX_PHOTOS"
       @click="fileInput?.click()"
     >
-      {{ uploading ? `Uploading ${done} of ${total}…` : 'Choose photos' }}
+      {{ uploading ? `Uploading ${done} of ${total}…` : photos.length >= MAX_PHOTOS ? '5-photo limit reached' : 'Choose photos' }}
     </button>
 
     <p v-if="error" class="mt-3 text-sm font-semibold text-coral-deep">{{ error }}</p>
@@ -121,6 +124,11 @@ const done = ref(0)
 const total = ref(0)
 const error = ref('')
 
+const MAX_PHOTOS = 5
+const MAX_UPLOAD_BYTES = 1024 * 1024
+const MAX_SOURCE_BYTES = 20 * 1024 * 1024
+const MAX_IMAGE_DIMENSION = 1600
+
 const base = () => `/${props.role}/events/${props.eventId}`
 
 async function load() {
@@ -136,8 +144,19 @@ async function load() {
 }
 
 async function onFilesPicked(event) {
-  const files = Array.from(event.target.files || [])
-  if (files.length === 0) return
+  const picked = Array.from(event.target.files || [])
+  if (picked.length === 0) return
+
+  const remaining = Math.max(0, MAX_PHOTOS - photos.value.length)
+  if (remaining === 0) {
+    error.value = 'You can add up to 5 photos for each event.'
+    event.target.value = ''
+    return
+  }
+  const files = picked.slice(0, remaining)
+  const selectionWarning = picked.length > remaining
+    ? `Only ${remaining} more photo${remaining === 1 ? '' : 's'} can be added.`
+    : ''
 
   uploading.value = true
   error.value = ''
@@ -150,8 +169,9 @@ async function onFilesPicked(event) {
   const failed = []
   for (const file of files) {
     try {
+      const prepared = await optimisePhoto(file)
       const form = new FormData()
-      form.append('file', file)
+      form.append('file', prepared)
       form.append('attested', String(attested.value))
       form.append('caption', reflection.value.trim())
       await apiClient.post(`${base()}/photos`, form)
@@ -169,11 +189,68 @@ async function onFilesPicked(event) {
     reflection.value = ''
     attested.value = false
     showSuccess(`${done.value} photo${done.value === 1 ? '' : 's'} added. Thank you!`)
+    if (selectionWarning) error.value = selectionWarning
   } else if (done.value > 0) {
     error.value = `${done.value} uploaded, ${failed.length} failed. ${failed[0]}`
   } else {
     error.value = failed[0]
   }
+}
+
+function loadImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file)
+    const image = new Image()
+    image.onload = () => {
+      URL.revokeObjectURL(url)
+      resolve(image)
+    }
+    image.onerror = () => {
+      URL.revokeObjectURL(url)
+      reject(new Error(`${file.name} could not be read as an image.`))
+    }
+    image.src = url
+  })
+}
+
+const canvasBlob = (canvas, quality) =>
+  new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => blob ? resolve(blob) : reject(new Error('Photo compression failed.')),
+      'image/jpeg',
+      quality
+    )
+  })
+
+async function optimisePhoto(file) {
+  if (file.size > MAX_SOURCE_BYTES) {
+    throw new Error(`${file.name} is larger than 20 MB. Please choose a smaller photo.`)
+  }
+  if (file.size <= MAX_UPLOAD_BYTES) return file
+
+  const image = await loadImage(file)
+  let scale = Math.min(1, MAX_IMAGE_DIMENSION / Math.max(image.naturalWidth, image.naturalHeight))
+
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale))
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
+    const context = canvas.getContext('2d')
+    context.fillStyle = '#ffffff'
+    context.fillRect(0, 0, canvas.width, canvas.height)
+    context.drawImage(image, 0, 0, canvas.width, canvas.height)
+
+    for (const quality of [0.8, 0.68, 0.56]) {
+      const blob = await canvasBlob(canvas, quality)
+      if (blob.size <= MAX_UPLOAD_BYTES) {
+        const baseName = file.name.replace(/\.[^.]+$/, '') || 'event-photo'
+        return new File([blob], `${baseName}.jpg`, { type: 'image/jpeg' })
+      }
+    }
+    scale *= 0.75
+  }
+
+  throw new Error(`${file.name} could not be compressed below 1 MB.`)
 }
 
 async function remove(photo) {

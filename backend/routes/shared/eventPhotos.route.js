@@ -25,7 +25,7 @@ const acceptPhoto = (req, res, next) =>
     const tooBig = err.code === "LIMIT_FILE_SIZE";
     return res.status(400).json({
       error: tooBig
-        ? "That photo is larger than 20MB. Please pick a smaller one."
+        ? "That photo is larger than 1 MB after compression. Please pick a smaller one."
         : err.message || "That file couldn't be uploaded.",
     });
   });

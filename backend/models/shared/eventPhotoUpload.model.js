@@ -13,6 +13,8 @@ class HttpError extends Error {
   }
 }
 
+const MAX_PHOTOS_PER_USER_PER_EVENT = 5;
+
 // Shared by the beneficiary and volunteer upload routes. The two roles
 // differ only in which table records their attendance and consent, so the
 // difference is isolated to this one lookup rather than duplicated into two
@@ -95,6 +97,20 @@ export const uploadEventPhoto = async ({
   // This still prevents unrelated accounts from adding photos to the event.
   const [attendance] = await config.lookup(userID, eventID);
   if (!attendance) throw new HttpError(403, config.notSignedUp);
+
+  const [{ count }] = await sql`
+    SELECT COUNT(*)::int AS count
+    FROM event_photos
+    WHERE event_id = ${eventID}
+      AND uploader_role = ${role}
+      AND uploader_id = ${userID};
+  `;
+  if (count >= MAX_PHOTOS_PER_USER_PER_EVENT) {
+    throw new HttpError(
+      409,
+      `You can add up to ${MAX_PHOTOS_PER_USER_PER_EVENT} photos for each event.`
+    );
+  }
 
   const photoReference = await uploadEventPhotoObject(file, eventID);
   let row;

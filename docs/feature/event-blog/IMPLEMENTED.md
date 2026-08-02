@@ -28,6 +28,9 @@ claim to have analyzed image contents.
   after role, ownership, publication and consent checks.
 - Deleting an upload removes both its database row and Storage object.
 - Legacy seeded photos may retain external URLs for repeatable demos.
+- Each participant or volunteer can upload at most five photos per event.
+  Large browser uploads are compressed to about 1 MB, and the backend enforces
+  the same final file-size ceiling.
 
 ## Database setup
 

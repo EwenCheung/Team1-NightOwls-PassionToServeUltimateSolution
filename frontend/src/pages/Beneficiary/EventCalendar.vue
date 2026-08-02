@@ -24,7 +24,7 @@
 
   <main class="flex-1 flex flex-col px-2 pt-6 sm:px-6 lg:px-40 relative">
     <PageHero
-      eyebrow="Calendar"
+      eyebrow="Events"
       title="Every event,"
       highlight="one month at a time"
       lede="See what's coming up across all programmes, then open any day to sign up."
@@ -41,6 +41,7 @@
     :events="filteredEvents"
     :can-add="false"
     :can-add-export="true"
+    :month-view-label="t('calendar.calendarView')"
     @view-event="openEventDetails"
     @day-events="openDayEvents"
     @next-month="nextMonth"
@@ -51,9 +52,9 @@
 
   <Transition name="fade-backdrop" appear>
 
-    <div v-if="selectedEvent" class="fixed inset-0 bg-ink/45 backdrop-blur-sm flex items-center justify-center z-[99]"
+    <div v-if="selectedEvent" class="fixed inset-0 z-[99] flex items-start justify-center overflow-y-auto bg-ink/45 px-4 py-6 backdrop-blur-sm sm:items-center"
     @click="closeEventDetails">
-      <div class="ps-card relative w-full max-w-lg p-6"
+      <div class="ps-card relative max-h-[calc(100vh-3rem)] w-full max-w-lg overflow-y-auto p-6"
       @click.stop>
         <div class="flex items-center justify-between mb-4">
           <h2 class="text-2xl font-bold">{{ selectedEvent.title }}</h2>
@@ -129,12 +130,25 @@
         </p>
         <p v-if="joinError" class="mt-2 text-base text-coral-deep">{{ joinError }}</p>
 
-        <!-- Only after the event, and only for people who were actually
-             signed up. The backend enforces the same rule; this just avoids
-             offering an action that would be refused. -->
-        <div v-if="selectedEvent.registered && selectedEvent.hasEnded" class="mt-5">
-          <EventPhotoUpload :event-id="selectedEvent.id" role="beneficiary" />
-        </div>
+        <!-- Keep the photo destination visible in every event dialog. The
+             backend eligibility rule is unchanged; ineligible states now
+             explain when and where upload becomes available. -->
+        <section class="mt-5 border-t-2 border-line/12 pt-5">
+          <EventPhotoUpload
+            v-if="selectedEvent.registered && selectedEvent.hasEnded"
+            :event-id="selectedEvent.id"
+            role="beneficiary"
+          />
+          <div v-else class="rounded-2xl bg-canvas-deep/60 p-4">
+            <p class="ps-eyebrow">Event photos</p>
+            <p v-if="!selectedEvent.registered" class="mt-1 text-sm leading-6 text-ink-soft">
+              Join this event to share photos after it has ended.
+            </p>
+            <p v-else class="mt-1 text-sm leading-6 text-ink-soft">
+              You are registered. Photo upload will appear here after the event ends.
+            </p>
+          </div>
+        </section>
       </div>
     </div>
   </Transition>

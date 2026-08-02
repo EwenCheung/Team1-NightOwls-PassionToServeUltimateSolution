@@ -24,7 +24,7 @@
 
   <div class="px-2 pt-6 sm:px-6 lg:px-40">
     <PageHero
-      eyebrow="Calendar"
+      eyebrow="My Events"
       title="Your"
       highlight="schedule"
       lede="Only the events you've signed up for, so you know exactly where to be."
@@ -37,6 +37,7 @@
     :key="allEvents.length"
     :events="allEvents"
     :canAddExport="true"
+    :month-view-label="t('calendar.calendarView')"
     @view-event="openEventDetails"
     @day-events="openDayEvents"
     @next-month="nextMonth"
@@ -61,12 +62,22 @@
         <div><strong>Location:</strong> {{ selectedEvent.location }}</div>
       </div>
 
-      <!-- Every event on this page is one they signed up for, so the only
-           extra condition is that it's over. This is the natural home for
-           the uploader: "my events" is exactly the set that can have photos. -->
-      <div v-if="selectedEvent.hasEnded" class="mt-5">
-        <EventPhotoUpload :event-id="selectedEvent.id" role="beneficiary" />
-      </div>
+      <!-- Every event on this page is one they signed up for. Keep the photo
+           destination visible before the event as guidance, then replace it
+           with the uploader automatically once the event has ended. -->
+      <section class="mt-5 border-t-2 border-line/12 pt-5">
+        <EventPhotoUpload
+          v-if="selectedEvent.hasEnded"
+          :event-id="selectedEvent.id"
+          role="beneficiary"
+        />
+        <div v-else class="rounded-2xl bg-canvas-deep/60 p-4">
+          <p class="ps-eyebrow">Event photos</p>
+          <p class="mt-1 text-sm leading-6 text-ink-soft">
+            Photo upload will appear here after the event ends.
+          </p>
+        </div>
+      </section>
     </div>
   </CalendarModal>
 
@@ -256,7 +267,7 @@ async function loadPersonalEvents() {
   try {
     const res = await apiClient.get(`/beneficiary/events/calendar?month=${month.value}&year=${year.value}`);
     const rows = Array.isArray(res) ? res : (Array.isArray(res?.data) ? res.data : []);
-    // "My Calendar" means events this beneficiary actually signed up for —
+    // "My Events" means events this beneficiary actually signed up for —
     // the calendar endpoint returns every event in the month, so filter to
     // the ones with a registration row. `registered_at` is a timestamp, so
     // a presence check is safe even for beneficiary_id 0.

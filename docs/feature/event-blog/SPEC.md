@@ -155,6 +155,10 @@ WEBP and GIF. The shared `upload` only accepts `.ics` and `.png`, which
 would have rejected essentially every real phone photo. HEIC gets its own
 error message since iPhones shoot it by default.
 
+To keep the MVP within predictable Storage usage, the browser compresses
+large images to about 1 MB and the backend rejects anything larger. Each
+uploader may keep at most five photos for one event.
+
 ### Public (mounted **before** the `requireAuth` route trees)
 
 | method | path | notes |

@@ -44,7 +44,7 @@
                 class="min-h-11 rounded-full px-4 text-sm font-bold transition"
                 :class="viewMode === 'month' ? 'bg-lime text-ink' : 'text-white hover:bg-white/10'"
               >
-                {{ t('calendar.monthView') }}
+                {{ monthViewLabel || t('calendar.monthView') }}
               </button>
             </div>
             <button
@@ -220,6 +220,7 @@ const props = defineProps({
   canAddExport: { type: Boolean, default: false },
   canAddEvent: { type: Boolean, default : false },
   showTime: { type: Boolean, default: true },
+  monthViewLabel: { type: String, default: '' },
   currentDate: { type: Date, default: () => new Date() }
 });
 

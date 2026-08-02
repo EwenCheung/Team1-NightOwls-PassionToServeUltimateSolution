@@ -100,7 +100,8 @@ function photosOnly(_req, file, cb) {
 
 export const photoUpload = multer({
   storage: multer.memoryStorage(),
-  // Phone photos are routinely 8-12MB, so the same 20MB ceiling applies.
-  limits: { fileSize: 20 * 1024 * 1024, files: 1 },
+  // The browser compresses large photos first. Enforce the final 1MB ceiling
+  // again here because API callers can bypass the UI.
+  limits: { fileSize: 1024 * 1024, files: 1 },
   fileFilter: photosOnly,
 });
