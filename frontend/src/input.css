@@ -365,3 +365,22 @@
         @apply bg-background text-foreground;
     }
 }
+
+/* ── Certificate printing ──────────────────────────────────────────────────
+   CertificateSheet teleports itself to <body> while printing and tags itself
+   .ps-print-target. Hiding every other direct child of body is what stops the
+   rest of the page printing behind it — and, more importantly, what stops the
+   trailing blank pages you get from the "fixed overlay and hope" approach when
+   the page underneath is taller than one sheet.
+
+   Scoped styles can't express this: a scoped block can only reach its own
+   component's nodes, never body's other children. */
+@media print {
+    html.ps-printing body > *:not(.ps-print-target) {
+        display: none !important;
+    }
+    html.ps-printing,
+    html.ps-printing body {
+        background: white !important;
+    }
+}

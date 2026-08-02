@@ -12,6 +12,7 @@ import Announcement from '@/pages/Beneficiary/Announcement.vue'
 import Courses from '@/pages/Beneficiary/Courses.vue'
 import CourseDetail from '@/pages/Beneficiary/CourseDetail.vue'
 import MyNotes from '@/pages/Beneficiary/MyNotes.vue'
+import Achievements from '@/pages/Beneficiary/Achievements.vue'
 import Dashboard from '@/pages/Operator/Dashboard.vue'
 import Operators from '@/pages/Operator/Operators.vue'
 import OperatorAnnouncement from '@/pages/Operator/Announcements.vue'
@@ -93,6 +94,12 @@ const router = createRouter({
       path: '/notes',
       name: 'mynotes',
       component: MyNotes,
+      meta: { requiresAuth: true, role: 'beneficiary' },
+    },
+    {
+      path: '/achievements',
+      name: 'achievements',
+      component: Achievements,
       meta: { requiresAuth: true, role: 'beneficiary' },
     },
     {

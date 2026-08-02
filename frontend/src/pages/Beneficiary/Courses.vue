@@ -110,13 +110,10 @@ import LoadingScreen from '@/components/LoadingScreen.vue'
 import PageTabs from '@/components/PageTabs.vue'
 import { apiClient } from '@/utils/api'
 import { trackName, trackDescription } from '@/data/trackMeta'
+import { learnTabs } from '@/data/beneficiaryTabs'
 
 const { t } = useI18n()
 
-const learnTabs = computed(() => [
-  { label: t('tabs.allCourses'), href: '/courses' },
-  { label: t('tabs.myNotes'), href: '/notes' },
-])
 
 const tracks = ref([])
 const loading = ref(true)
