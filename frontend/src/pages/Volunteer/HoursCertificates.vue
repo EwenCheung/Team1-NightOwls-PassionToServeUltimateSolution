@@ -251,6 +251,66 @@
           </div>
         </div>
 
+        <!-- ── PARTNER SHOP PERKS (teaser → full list in modal) ─────────── -->
+        <div class="mb-8">
+          <h2 class="font-semibold text-ink mb-1">Partner Shops</h2>
+          <p class="text-xs text-ink-soft mb-3">
+            Standing discounts at shops around Singapore — yours to keep, not a one-time voucher.
+          </p>
+
+          <div class="ps-card p-5">
+            <div class="flex items-start justify-between gap-4">
+              <div>
+                <p class="text-3xl font-bold text-brand-deep leading-none">
+                  {{ partnerProgress.unlocked.length }}<span class="text-lg text-ink-soft font-semibold"> / {{ partnerProgress.total }}</span>
+                </p>
+                <p class="text-xs text-ink-soft mt-1">shops unlocked with your {{ totalHours }} hours</p>
+              </div>
+              <span class="text-3xl">🏪</span>
+            </div>
+
+            <!-- First few of the same list shown in full inside the modal -->
+            <ol class="mt-4 space-y-1.5">
+              <li
+                v-for="(store, i) in partnerProgress.stores.slice(0, 3)"
+                :key="store.name"
+                class="flex items-center gap-2.5 text-xs"
+              >
+                <span class="text-ink-soft tabular-nums">{{ i + 1 }}.</span>
+                <span
+                  class="h-7 w-7 flex-shrink-0 rounded-full flex items-center justify-center text-sm"
+                  :class="store.unlocked ? 'bg-brand-tint' : 'bg-canvas-deep grayscale opacity-50'"
+                >{{ store.icon }}</span>
+                <span class="flex-1 min-w-0 truncate">
+                  <span class="font-semibold" :class="store.unlocked ? 'text-ink' : 'text-ink-soft'">{{ store.name }}</span>
+                  <span v-if="store.unlocked" class="text-ink-soft">
+                    — <span class="font-semibold text-brand">{{ store.perk }}</span> from {{ store.hours }} hrs, for life
+                  </span>
+                  <span v-else class="text-ink-soft">
+                    — {{ store.perk }} at {{ store.hours }} hrs ({{ store.remaining }} to go)
+                  </span>
+                </span>
+              </li>
+            </ol>
+
+            <p v-if="partnerProgress.next" class="text-xs text-ink-soft mt-3">
+              <span class="font-semibold text-brand-deep">{{ partnerProgress.next.remaining }} more hours</span>
+              unlocks {{ partnerProgress.next.count }} more
+              {{ partnerProgress.next.count === 1 ? 'shop' : 'shops' }} at the {{ partnerProgress.next.hours }}-hour milestone.
+            </p>
+
+            <button
+              @click="showPartners = true"
+              class="mt-4 w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium bg-brand text-white hover:bg-brand-deep transition-colors"
+            >
+              See all {{ partnerProgress.total }} partner shops &amp; their discounts
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
         <!-- Session list -->
         <div class="flex items-center justify-between mb-3">
           <h2 class="font-semibold text-ink">Volunteer Sessions</h2>
@@ -340,6 +400,12 @@
       </div>
     </Transition>
 
+    <PartnerPerksModal
+      :visible="showPartners"
+      :totalHours="totalHours"
+      @close="showPartners = false"
+    />
+
     <!-- Hidden printable components -->
     <VolunteerCertificate
       :volunteerName="volunteerName"
@@ -361,7 +427,9 @@ import StateBlock from '@/components/StateBlock.vue'
 import LoadingScreen from '@/components/LoadingScreen.vue'
 import VolunteerCertificate from '@/components/Volunteer/VolunteerCertificate.vue'
 import VolunteerServiceRecord from '@/components/Volunteer/VolunteerServiceRecord.vue'
+import PartnerPerksModal from '@/components/Modal/PartnerPerksModal.vue'
 import { apiClient } from '@/utils/api'
+import { partnerProgress as partnerProgressFor } from '@/data/partnerStores'
 import yakunLogo from '@/assets/yakun.png'
 import ntucLogo  from '@/assets/ntuc.jpg'
 import grabLogo  from '@/assets/grab.png'
@@ -427,6 +495,13 @@ const VOUCHER_CATALOGUE = [
     unlock_label: '1-Year Member',
   },
 ]
+
+// ── Partner shops: standing (not one-time) discounts, unlocked by hours ──
+// Catalogue and tier maths live in @/data/partnerStores — the modal reads the
+// same source, so the teaser count and the full list can't drift apart.
+const showPartners     = ref(false)
+const totalHours       = computed(() => Number(summary.value.total_hours ?? 0))
+const partnerProgress  = computed(() => partnerProgressFor(totalHours.value))
 
 const copiedKey = ref(null)
 
