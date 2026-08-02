@@ -323,10 +323,15 @@ import StateBlock from '@/components/StateBlock.vue'
     return new Date(store.selectedEvent.start_ts).getTime() <= Date.now();
   });
 
-  const hasEventEnded = computed(() => {
-    if (!store.selectedEvent?.end_ts) return false;
-    return new Date(store.selectedEvent.end_ts).getTime() <= Date.now();
-  });
+  // "Ended" means the operator pressed End Event (completed_at), NOT that the
+  // scheduled end_ts passed. Marking attendance IS the post-event paperwork:
+  // an event finishing at 11pm gets reconciled the next morning, so freezing
+  // the roster on end_ts left everyone unmarked — and End Event only issues
+  // certificates to people marked present, so nobody could ever be certified.
+  // The roster stays editable right up until hours and certificates are
+  // actually released, which is also what makes this agree with the button
+  // label below (it reads "Ended <date>" off the same completed_at).
+  const hasEventEnded = computed(() => !!store.selectedEvent?.completed_at);
 
   const eventWithPresentCount = computed(() => {
     if (!store.selectedEvent) return {};
