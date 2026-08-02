@@ -73,6 +73,8 @@
 </template>
 
 <script setup>
+import { SG_TZ } from '@/utils/datetime'
+
 defineProps({
   volunteerName: { type: String, default: '' },
   totalHours: { type: Number, default: 0 },
@@ -85,12 +87,12 @@ const issueDate = new Date().toLocaleDateString('en-SG', {
 
 function formatDate(ts) {
   if (!ts) return '—'
-  return new Date(ts).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })
+  return new Date(ts).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric', timeZone: SG_TZ })
 }
 
 function formatTime(startTs, endTs) {
   if (!startTs) return '—'
-  const fmt = (ts) => new Date(ts).toLocaleTimeString('en-SG', { hour: '2-digit', minute: '2-digit', hour12: true })
+  const fmt = (ts) => new Date(ts).toLocaleTimeString('en-SG', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: SG_TZ })
   return endTs ? `${fmt(startTs)} – ${fmt(endTs)}` : fmt(startTs)
 }
 </script>

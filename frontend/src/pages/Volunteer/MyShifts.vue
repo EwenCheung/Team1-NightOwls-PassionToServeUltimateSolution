@@ -116,6 +116,7 @@
 </template>
 
 <script setup>
+import { SG_TZ } from '@/utils/datetime'
 import { ref, onMounted } from 'vue'
 import Header from '@/components/Header/Header.vue'
 import PageHero from '@/components/PageHero.vue'
@@ -276,9 +277,9 @@ function recountDone(shift) {
   shift.tasks_done = shift.tasks.filter(t => t.status === 'done').length
 }
 
-function monthShort(ts) { return new Date(ts).toLocaleDateString('en-SG', { month: 'short' }) }
+function monthShort(ts) { return new Date(ts).toLocaleDateString('en-SG', { month: 'short', timeZone: SG_TZ }) }
 function dayNum(ts)      { return new Date(ts).getDate() }
-function formatTime(ts)  { return new Date(ts).toLocaleTimeString('en-SG', { hour: '2-digit', minute: '2-digit' }) }
+function formatTime(ts)  { return new Date(ts).toLocaleTimeString('en-SG', { hour: '2-digit', minute: '2-digit', timeZone: SG_TZ }) }
 
 function formatShiftTimeRange(startTs, endTs) {
   const start = new Date(startTs)

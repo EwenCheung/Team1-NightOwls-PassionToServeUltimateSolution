@@ -178,6 +178,7 @@
 </template>
 
 <script setup>
+import { SG_TZ } from '@/utils/datetime'
 import CBD from '@/components/Button/CBD.vue'
 import { computed, ref } from 'vue'
 import { useAuth } from '@/composables/useAuth'
@@ -240,13 +241,13 @@ const statusLabel = computed(() => {
 function localDate(str) {
   if (!str) return ''
   // Keep Z to properly convert UTC to local time
-  return new Date(str).toLocaleDateString('en-GB')
+  return new Date(str).toLocaleDateString('en-GB', { timeZone: SG_TZ })
 }
 
 function localTime(str) {
   if (!str) return ''
   // Keep Z to properly convert UTC to local time
-  return new Date(str).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
+  return new Date(str).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: SG_TZ })
 }
 
 const statusClass = computed(() => {

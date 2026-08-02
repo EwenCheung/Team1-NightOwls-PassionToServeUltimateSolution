@@ -61,6 +61,7 @@
 </template>
 
 <script setup>
+import { SG_TZ } from '@/utils/datetime'
 import { computed, onMounted, onBeforeUnmount } from 'vue'
 import VolunteerKanban from '@/components/Kanban/VolunteerKanban.vue'
 
@@ -79,8 +80,8 @@ const statusClass = computed(() => ({
 }[props.shift.status] ?? 'bg-canvas-deep text-ink-soft border-line/15'))
 
 function capitalize(s) { return s ? s[0].toUpperCase() + s.slice(1) : '' }
-function formatDate(ts) { return new Date(ts).toLocaleDateString('en-SG', { weekday: 'short', day: 'numeric', month: 'short' }) }
-function formatTime(ts) { return new Date(ts).toLocaleTimeString('en-SG', { hour: '2-digit', minute: '2-digit' }) }
+function formatDate(ts) { return new Date(ts).toLocaleDateString('en-SG', { weekday: 'short', day: 'numeric', month: 'short', timeZone: SG_TZ }) }
+function formatTime(ts) { return new Date(ts).toLocaleTimeString('en-SG', { hour: '2-digit', minute: '2-digit', timeZone: SG_TZ }) }
 
 function trapEsc(e) { if (e.key === 'Escape') emit('close') }
 onMounted(() => document.addEventListener('keydown', trapEsc))

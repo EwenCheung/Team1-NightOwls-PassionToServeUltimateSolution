@@ -95,6 +95,7 @@ import PublicNav from "@/components/Public/PublicNav.vue"
 import StateBlock from '@/components/StateBlock.vue'
 import RegistrationFormModal from '@/components/Modal/RegistrationFormModal.vue'
 import { apiClient } from '@/utils/api'
+import { SG_TZ } from '@/utils/datetime'
 import { useAuth } from '@/composables/useAuth'
 
 const route = useRoute()
@@ -226,7 +227,7 @@ function handleRegistrationSubmitted() {
 }
 
 function formatDateRange(start, end) {
-  const opts = { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }
+  const opts = { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: SG_TZ }
   const s = new Date(start).toLocaleString('en-SG', opts)
   const e = new Date(end).toLocaleString('en-SG', opts)
   return s === e ? s : `${s} – ${e}`

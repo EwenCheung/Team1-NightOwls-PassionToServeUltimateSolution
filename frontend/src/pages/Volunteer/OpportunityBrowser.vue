@@ -124,6 +124,7 @@
 </template>
 
 <script setup>
+import { SG_TZ } from '@/utils/datetime'
 import { ref, computed, onMounted } from 'vue'
 import Header from '@/components/Header/Header.vue'
 import PageHero from '@/components/PageHero.vue'
@@ -205,6 +206,7 @@ function scoreBadgeClass(score) {
 
 function formatDate(ts) {
   return new Date(ts).toLocaleDateString('en-SG', {
+    timeZone: SG_TZ,
     day: 'numeric', month: 'short', year: 'numeric',
     hour: '2-digit', minute: '2-digit'
   })

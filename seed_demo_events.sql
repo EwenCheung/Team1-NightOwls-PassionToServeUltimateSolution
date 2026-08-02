@@ -32,8 +32,16 @@ SELECT
   v.subheader,
   v.description,
   v.location,
-  CURRENT_DATE + v.day_offset * INTERVAL '1 day' + v.start_time::time,
-  CURRENT_DATE + v.day_offset * INTERVAL '1 day' + v.end_time::time,
+  -- Times below are Singapore wall-clock: '19:00' means a class that starts
+  -- at 7pm for someone standing in Singapore. Building the value without
+  -- AT TIME ZONE produces a `timestamp without time zone`, which Postgres
+  -- then reads in the SERVER's TimeZone on the way into a timestamptz column
+  -- — and Supabase runs on UTC, so 19:00 was stored as 19:00Z and displayed
+  -- as 3am the next morning. CURRENT_DATE has the same problem (it's "today"
+  -- in UTC, which is yesterday until 8am local), so the date comes from
+  -- Singapore too.
+  ((NOW() AT TIME ZONE 'Asia/Singapore')::date + v.day_offset * INTERVAL '1 day' + v.start_time::time) AT TIME ZONE 'Asia/Singapore',
+  ((NOW() AT TIME ZONE 'Asia/Singapore')::date + v.day_offset * INTERVAL '1 day' + v.end_time::time)   AT TIME ZONE 'Asia/Singapore',
   v.max_signups,
   v.max_volunteers
 FROM (

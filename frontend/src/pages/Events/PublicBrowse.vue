@@ -43,7 +43,20 @@
             :to="`/events/${ev.event_id}`"
             class="ps-card ps-hover-lift flex flex-col overflow-hidden"
           >
-            <img v-if="ev.poster" :src="ev.poster" alt="" class="h-40 w-full border-b-2 border-line object-cover" />
+            <!-- The poster band is always here, image or not. Rendering it
+                 only when there's a poster made cards in the same grid row
+                 disagree on structure: the row stretches to the tallest card,
+                 so a posterless one padded out its text block with 10rem of
+                 empty space. A placeholder costs the same height and says
+                 something. -->
+            <div class="h-40 w-full shrink-0 border-b-2 border-line">
+              <img v-if="ev.poster" :src="ev.poster" alt="" class="h-full w-full object-cover" />
+              <div v-else class="ps-dots grid h-full w-full place-items-center bg-brand-tint">
+                <span class="ps-display px-4 text-center text-lg text-brand-deep">
+                  {{ ev.category ? formatCategory(ev.category) : 'Passion to Serve' }}
+                </span>
+              </div>
+            </div>
             <div class="flex flex-1 flex-col p-4">
               <p class="ps-eyebrow mb-2 text-teal-deep">{{ ev.name }}</p>
               <h2 class="ps-display mb-2 line-clamp-2 text-xl">{{ ev.title }}</h2>
@@ -68,6 +81,7 @@
 </template>
 
 <script setup>
+import { SG_TZ } from '@/utils/datetime'
 import { ref, computed, onMounted } from 'vue'
 import PublicNav from "@/components/Public/PublicNav.vue"
 import PublicFooter from '@/components/Public/PublicFooter.vue'
@@ -122,7 +136,12 @@ function countFor(key) {
 
 function formatDate(ts) {
   return new Date(ts).toLocaleDateString('en-SG', {
-    day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+    day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: SG_TZ
   })
+}
+
+// Same shape as PublicEventDetail's, so a card and the page it opens agree.
+function formatCategory(c) {
+  return c.replace(/_/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase())
 }
 </script>
