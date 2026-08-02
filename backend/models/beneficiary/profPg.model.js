@@ -65,7 +65,19 @@ const allowUpdateFields = [
 // Required for profile_completed; picture/starting_knowledge stay optional.
 // interests/activity_tags are checked together below (step 3 lets a
 // beneficiary satisfy "pick at least one" with either field).
-const requiredForCompletion = ["phone", "learning_goal"];
+//
+// learning_goal is NOT here, deliberately. The onboarding form has a Skip
+// button on that step and stopped validating it (see the comment above
+// submitDetails in components/Modal/Onboarding.vue), but this list still
+// demanded it. The result was a trap: you could complete every step the UI
+// asked for, your answers saved fine, and profile_completed still computed
+// to false — so the router bounced you back to /home?isNew=True and the
+// onboarding modal reopened on every single beneficiary page, forever, with
+// no way out through the UI.
+//
+// The rule is: this list may only contain fields the form actually forces
+// you to fill. Anything the UI lets you skip cannot gate completion.
+const requiredForCompletion = ["phone"];
 
 const isFilled = (value, field) =>
   arrayFields.includes(field) ? Array.isArray(value) && value.length > 0 : !!value;
