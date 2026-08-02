@@ -228,6 +228,10 @@
                     :event-id="store.selectedEvent?.event_id"
                 />
 
+                <EventBlogPanel v-else-if="activeTab === 'blog'"
+                    :event-id="store.selectedEvent?.event_id"
+                />
+
                 <ConfirmUnregisterModal
                     :visible="showConfirmModal"
                     title="Confirm Unregister"
@@ -282,11 +286,13 @@ import StateBlock from '@/components/StateBlock.vue'
   import BeneficiaryTable from '@/components/People/BeneficiaryTable.vue'
   import VolunteerTable from '@/components/People/VolunteerTable.vue'
   import KanbanBoard from '@/components/Kanban/KanbanBoard.vue'
+  import EventBlogPanel from '@/components/Blog/EventBlogPanel.vue'
 
   const peopleTabs = [
     { key: 'beneficiaries', label: 'Members' },
     { key: 'volunteers', label: 'Volunteers' },
     { key: 'logistics', label: 'Logistics' },
+    { key: 'blog', label: 'Blog' },
   ]
   const activeTab = ref('beneficiaries')
 

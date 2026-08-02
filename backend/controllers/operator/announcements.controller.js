@@ -2,6 +2,7 @@ import OpenAI from "openai";
 import { composePrompt, DEFAULT_MODEL } from "../../helpers/aiSettings.js";
 import * as announcementsModel from "../../models/operator/announcements.models.js";
 import { AUDIENCES, VALID_AUDIENCES, EVENT_SCOPED_AUDIENCES } from "../../helpers/announcementAudiences.js";
+import { sendWhatsAppBlast } from "../../helpers/whatsapp.js";
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
@@ -105,7 +106,7 @@ Only suggest a type if the wording clearly implies it — an ordinary update sho
 
 export const postAnnouncement = async (req, res) => {
   try {
-    const { event_id, title, description, type, audience } = req.body;
+    const { event_id, title, description, type, audience, whatsapp_blast } = req.body;
     const operatorID = req.session?.user?.operator_id;
     const results = await announcementsModel.postAnnouncement(
       operatorID,
@@ -115,6 +116,22 @@ export const postAnnouncement = async (req, res) => {
       type,
       audience
     );
+
+    // Fire WhatsApp blast after a successful DB insert.
+    // Runs asynchronously — never blocks or fails the HTTP response.
+    if (whatsapp_blast) {
+      (async () => {
+        try {
+          const phones = await announcementsModel.getPhonesByAudience(audience, event_id);
+          const { sent, failed, skipped } = await sendWhatsAppBlast({ phones, title, description, type });
+          const logStatus = skipped ? 'skipped' : sent === 0 && failed > 0 ? 'failed' : 'sent';
+          await announcementsModel.logBroadcast(event_id, audience, description, logStatus);
+        } catch (e) {
+          console.error('[WhatsApp] Blast pipeline error:', e);
+        }
+      })();
+    }
+
     return res.status(200).json(results);
   } catch (e) {
     if (e.status) {

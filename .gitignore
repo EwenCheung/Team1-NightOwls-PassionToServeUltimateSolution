@@ -27,6 +27,10 @@ __pycache__/
 .superpowers/
 .playwright-cli/
 
+# Local-only demo images. The real files live in Supabase Storage; these
+# are copies kept out of the repo so binaries do not land in git.
+demo-photos/
+
 # Playwright/test run artifacts (screenshots, traces)
 output/
 

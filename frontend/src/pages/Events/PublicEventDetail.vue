@@ -37,7 +37,7 @@
 
           <p v-if="alreadyRegistered" class="text-sm font-semibold text-teal-deep">
             You're signed up for this event — see it in
-            <RouterLink to="/eventcalendar" class="underline">My Calendar</RouterLink>.
+            <RouterLink to="/eventcalendar" class="underline">My Events</RouterLink>.
           </p>
           <p v-else-if="volunteered" class="text-sm font-semibold text-teal-deep">
             You're volunteering for this event — see it in

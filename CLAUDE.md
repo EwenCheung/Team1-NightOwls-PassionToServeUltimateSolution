@@ -56,7 +56,9 @@ There is no Partner/Sponsor role in current scope — dropped, it wasn't a pain 
 - **Auth / DB:** Supabase
 - **Hosting:** Netlify
 
-Practical note for whoever wires up Supabase Auth: Operators are NGO staff and can plausibly use a normal login. Volunteers and Beneficiaries are the general public and migrant workers who won't have institutional accounts — all three roles use Supabase email + password. Phone/SMS OTP (e.g. Twilio) was considered for lower-friction beneficiary/volunteer signup but is not used, since Twilio requires a paid account.
+Practical note for whoever wires up Supabase Auth: Operators are NGO staff and can plausibly use a normal login. Volunteers and Beneficiaries are the general public and migrant workers who won't have institutional accounts — all three roles use Supabase email + password. Phone/SMS OTP (e.g. Twilio) was considered for lower-friction beneficiary/volunteer signup but is **not** used for auth, since Twilio requires a paid account for that.
+
+Twilio *is* used in one place: outbound WhatsApp blasts when an operator posts an announcement (`backend/helpers/whatsapp.js`). That runs on the free sandbox, is fire-and-forget, and no-ops entirely when the credentials are absent — so it never becomes a dependency for the app to run. Auth is still Supabase email + password for all three roles.
 
 ## Team / ownership
 
