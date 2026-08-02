@@ -17,51 +17,87 @@
       <h1 class="ps-display mt-5 text-[clamp(1.9rem,5vw,3rem)]">{{ course.title }}</h1>
       <p class="mt-3 mb-6 max-w-2xl text-base leading-relaxed text-ink-soft">{{ course.description }}</p>
 
-      <div>
-      <!-- Video -->
-      <div class="aspect-video w-full overflow-hidden rounded-3xl border-2 border-line bg-ink">
-        <div ref="playerEl" class="w-full h-full"></div>
-      </div>
-
-      <!-- Mark complete -->
-      <div class="mt-4 flex items-center justify-between">
-        <span v-if="course.status === 'completed'" class="inline-flex items-center gap-2 rounded-full border-2 border-line bg-lime px-4 py-2 text-sm font-bold text-ink">
-          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
-          {{ t('courseDetail.completed') }}
-        </span>
-        <span v-else class="ps-eyebrow">{{ t('courseDetail.notCompleted') }}</span>
-
+      <div v-if="toolsCollapsed" class="mb-3 hidden justify-end lg:flex">
         <button
-          v-if="course.status !== 'completed'"
-          @click="markComplete"
-          :disabled="completing"
-          class="ps-btn ps-btn-primary"
+          type="button"
+          class="ps-btn ps-btn-ghost"
+          :aria-label="t('courseDetail.showTools')"
+          :title="t('courseDetail.showTools')"
+          @click="toolsCollapsed = false"
         >
-          {{ completing ? t('courseDetail.saving') : t('courseDetail.markComplete') }}
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 18l6-6-6-6" />
+          </svg>
+          {{ t('courseDetail.showTools') }}
         </button>
       </div>
-      <p v-if="completeError" class="text-base text-coral-deep mt-2">{{ completeError }}</p>
 
-      <!-- Panel tabs. Stacking Notes + Cards + My Notes + Quiz vertically
-           made this page roughly six screens tall on a phone, burying the
-           quiz below a full set of teaching notes. -->
-      <div class="mt-8 flex gap-1 border-b border-line/15 overflow-x-auto" role="tablist">
-        <button
-          v-for="tab in panelTabs"
-          :key="tab.key"
-          @click="activePanel = tab.key"
-          role="tab"
-          :aria-selected="activePanel === tab.key"
-          class="inline-flex items-center gap-1.5 min-h-[48px] px-4 text-base font-medium border-b-2 -mb-px whitespace-nowrap transition-colors"
-          :class="activePanel === tab.key
-            ? 'border-brand text-brand-deep'
-            : 'border-transparent text-ink-soft hover:text-ink hover:border-line/20'"
-        >
-          {{ tab.label }}
-          <span v-if="tab.badge" class="text-xs px-1.5 py-0.5 rounded-full bg-brand-tint text-brand-deep">{{ tab.badge }}</span>
-          <span v-if="tab.dot" class="w-2 h-2 rounded-full bg-brand animate-pulse"></span>
-        </button>
-      </div>
+      <div
+        class="grid items-start gap-6"
+        :class="toolsCollapsed
+          ? 'lg:grid-cols-1'
+          : 'lg:grid-cols-[minmax(0,3fr)_minmax(380px,2fr)]'"
+      >
+        <div class="min-w-0 lg:sticky lg:top-4">
+          <!-- Video -->
+          <div class="aspect-video w-full overflow-hidden rounded-3xl border-2 border-line bg-ink">
+            <div ref="playerEl" class="w-full h-full"></div>
+          </div>
+
+          <!-- Mark complete -->
+          <div class="mt-4 flex items-center justify-between">
+            <span v-if="course.status === 'completed'" class="inline-flex items-center gap-2 rounded-full border-2 border-line bg-lime px-4 py-2 text-sm font-bold text-ink">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+              {{ t('courseDetail.completed') }}
+            </span>
+            <span v-else class="ps-eyebrow">{{ t('courseDetail.notCompleted') }}</span>
+
+            <button
+              v-if="course.status !== 'completed'"
+              @click="markComplete"
+              :disabled="completing"
+              class="ps-btn ps-btn-primary"
+            >
+              {{ completing ? t('courseDetail.saving') : t('courseDetail.markComplete') }}
+            </button>
+          </div>
+          <p v-if="completeError" class="text-base text-coral-deep mt-2">{{ completeError }}</p>
+        </div>
+
+        <aside class="min-w-0" :class="toolsCollapsed && 'lg:hidden'">
+
+          <!-- Panel tabs. On desktop these stay beside the video so learners
+               can watch and use the AI teacher or notes at the same time. -->
+          <div class="mt-8 flex items-end border-b border-line/15 lg:mt-0">
+            <div class="flex min-w-0 flex-1 gap-1 overflow-x-auto" role="tablist">
+              <button
+                v-for="tab in panelTabs"
+                :key="tab.key"
+                @click="activePanel = tab.key"
+                role="tab"
+                :aria-selected="activePanel === tab.key"
+                class="inline-flex items-center gap-1.5 min-h-[48px] px-4 text-base font-medium border-b-2 -mb-px whitespace-nowrap transition-colors"
+                :class="activePanel === tab.key
+                  ? 'border-brand text-brand-deep'
+                  : 'border-transparent text-ink-soft hover:text-ink hover:border-line/20'"
+              >
+                {{ tab.label }}
+                <span v-if="tab.badge" class="text-xs px-1.5 py-0.5 rounded-full bg-brand-tint text-brand-deep">{{ tab.badge }}</span>
+                <span v-if="tab.dot" class="w-2 h-2 rounded-full bg-brand animate-pulse"></span>
+              </button>
+            </div>
+            <button
+              type="button"
+              class="hidden h-12 w-12 shrink-0 place-items-center text-ink-soft transition-colors hover:bg-canvas hover:text-ink lg:grid"
+              :aria-label="t('courseDetail.hideTools')"
+              :title="t('courseDetail.hideTools')"
+              @click="toolsCollapsed = true"
+            >
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 18l-6-6 6-6" />
+              </svg>
+            </button>
+          </div>
 
       <!-- AI Notes panel -->
       <div v-show="activePanel === 'notes'" class="mt-4 rounded-xl border bg-white p-5">
@@ -350,11 +386,11 @@
         </div>
       </div>
 
-      <!-- AI Teacher panel — one of the course tabs, so it sits in the same
-           place as Notes/Cards/Quiz rather than claiming its own column. -->
-      <div v-show="activePanel === 'teacher'" class="mt-4">
-        <AiTeacherChat :chat="aiTeacher" />
-      </div>
+          <!-- AI Teacher panel -->
+          <div v-show="activePanel === 'teacher'" class="mt-4">
+            <AiTeacherChat :chat="aiTeacher" />
+          </div>
+        </aside>
       </div>
     </template>
 
@@ -393,6 +429,7 @@ const { displayName } = useAuth()
 const loading = ref(true)
 const loadError = ref('')
 const course = ref(null)
+const toolsCollapsed = ref(false)
 
 const completing = ref(false)
 // Set only when the lesson just completed was the last one in its track.
