@@ -41,18 +41,24 @@ export const getCertificates = async (beneficiaryId) => {
         ORDER BY bc.completed_on DESC, bc.issued_at DESC`;
 };
 
-// The first reader of beneficiary_course_progress.completed_at — it has been
-// written since the course feature shipped and never selected until now.
+// Every lesson, earned or not — a badge wall is a SET, and showing only the
+// filled slots hides the thing that makes it motivating: how many are left.
+// earned_at is NULL for lessons not yet completed.
+//
+// LEFT JOIN from courses (not INNER from progress) is what makes the unearned
+// ones appear. This is also the first reader of
+// beneficiary_course_progress.completed_at, which has been written since the
+// course feature shipped and never selected until now.
 export const getLessonBadges = async (beneficiaryId) => {
   return sql`
         SELECT c.course_id, c.track, c.order_in_track, c.title, c.description,
                COALESCE(t.label, initcap(replace(c.track, '_', ' '))) AS track_label,
                COALESCE(t.icon, '🎓') AS icon,
                p.completed_at AS earned_at
-        FROM beneficiary_course_progress p
-        JOIN courses c            ON c.course_id = p.course_id
-        LEFT JOIN course_tracks t ON t.track     = c.track
-        WHERE p.beneficiary_id = ${beneficiaryId}
+        FROM courses c
+        LEFT JOIN course_tracks t ON t.track = c.track
+        LEFT JOIN beneficiary_course_progress p
+               ON p.course_id = c.course_id AND p.beneficiary_id = ${beneficiaryId}
         ORDER BY c.track, c.order_in_track`;
 };
 
