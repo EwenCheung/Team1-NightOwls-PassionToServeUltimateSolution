@@ -112,8 +112,13 @@
         </div>
     </section>
 
-      <!-- Third section with Particles -->
-      <section ref="frame3" class="relative min-h-screen bg-white snap-section overflow-hidden">
+      <!-- Third section — what the product actually looks like.
+           This used to be two giant words with SMUVents-era screenshots
+           floating between them. The screenshots showed a product that no
+           longer exists (club filters, campus events), so the preview here is
+           built from the real components a member sees: the same search field
+           and interest chips as the events page, and a live EventCard. -->
+      <section ref="frame3" class="relative min-h-screen bg-white snap-section overflow-hidden flex items-center">
         <Particles
           :particle-count="140"
           :particle-spread="7"
@@ -128,39 +133,89 @@
           :disable-rotation="false"
           class="w-full h-full"
         />
-        <div class="flex flex-col justify-between min-h-screen font-bold text-black px-4 sm:px-8 md:px-12 lg:px-20 py-10 sm:py-15 md:py-20 relative z-10 pointer-events-none font-family: 'Satoshi'">
-          <div class="text-center md:text-left">
-            <p class="ps-display px-2 sm:px-6 md:px-10 py-4 sm:py-6 md:py-8 mt-2 sm:mt-4 md:mt-5 text-[clamp(2rem,6vw,4rem)] reveal-element">
-            Search
+        <div class="relative z-10 mx-auto grid w-full max-w-7xl items-center gap-12 px-4 py-16 sm:px-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)] lg:gap-16 lg:px-16">
+          <!-- Left: the three steps, numbered because they genuinely run in
+               order — you can't save an event you haven't found. -->
+          <div class="reveal-element">
+            <p class="ps-eyebrow mb-6">
+              <span class="h-1.5 w-1.5 rounded-full bg-teal-deep" aria-hidden="true"></span>
+              For members
             </p>
+            <h2 class="ps-display text-[clamp(2.25rem,5.5vw,4rem)] leading-[0.95]">
+              Search.<br>Save.<br>Show up.
+            </h2>
+            <p class="mt-5 max-w-md text-base leading-relaxed text-ink-soft sm:text-lg">
+              No more scrolling back through group chats to find out when the next session is.
+            </p>
+
+            <ol class="mt-9 space-y-7 border-l-2 border-line/15 pl-8">
+              <li v-for="(step, i) in browseSteps" :key="step.title" class="relative">
+                <span
+                  class="absolute -left-[3.05rem] grid h-9 w-9 place-items-center rounded-full border-2 border-line bg-white text-xs font-bold text-ink"
+                  style="box-shadow: var(--shadow-pop-sm)"
+                  aria-hidden="true"
+                >{{ String(i + 1).padStart(2, '0') }}</span>
+                <h3 class="text-lg font-bold text-ink">{{ step.title }}</h3>
+                <p class="mt-1 max-w-sm text-sm leading-relaxed text-ink-soft">{{ step.body }}</p>
+              </li>
+            </ol>
           </div>
-          <div class="flex px-2 sm:px-6 md:px-10 my-4 sm:my-6 md:my-8 reveal-element justify-center md:justify-start">
-            <img :src="FilterPhoto" class="ps-card w-full max-w-xs sm:max-w-sm md:max-w-lg lg:max-w-3xl overflow-hidden">
-          </div>
-          <div class="flex justify-center md:justify-end">
-            <p class="ps-display mt-2 py-4 sm:py-6 md:py-8 px-2 sm:px-6 md:px-10 text-[clamp(2rem,6vw,4rem)] reveal-element text-center md:text-right">Save</p>
-          </div>
-          <div class="flex justify-center md:justify-end px-2 sm:px-6 md:px-10 my-4 sm:my-6 md:my-10 reveal-element">
-            <img :src="EventCard" class="w-3/4 max-w-[250px] sm:w-3/4 sm:max-w-[280px] md:max-w-[320px] lg:max-w-[360px]">
-          </div>
-          <div class="ps-display reveal-element my-4 sm:my-6 md:my-8 pb-5 sm:pb-10 md:pb-20 text-center md:text-left px-2 text-[clamp(1.5rem,3.6vw,2.5rem)]">
-            and sign up for events in just a few clicks.
+
+          <!-- Right: real components, frozen. Pointer events are off so the
+               card's router link and the chips stay inert on a public page. -->
+          <div class="reveal-element pointer-events-none select-none" aria-hidden="true">
+            <div class="ps-card -rotate-[1.5deg] bg-white p-5 sm:p-6">
+              <div class="relative">
+                <div class="ps-input !min-h-12 flex items-center pl-11 text-ink">computer</div>
+                <svg class="absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-teal-deep"
+                     xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M21 21l-4.35-4.35M10 18a8 8 0 110-16 8 8 0 010 16z"/>
+                </svg>
+              </div>
+              <p class="ps-label mt-4 mb-2.5">Filter by interest</p>
+              <div class="flex flex-wrap gap-2">
+                <CBD
+                  v-for="tag in previewTags"
+                  :key="tag.value"
+                  :label="tag.label"
+                  :active="tag.value === 'computer_literacy'"
+                  class="text-xs"
+                />
+              </div>
+              <p class="mt-4 text-sm font-semibold text-ink-soft">2 events match</p>
+            </div>
+
+            <div class="mx-auto -mt-5 w-[19rem] rotate-[2deg] sm:mr-8 sm:ml-auto">
+              <EventCard v-bind="previewEvent" />
+            </div>
           </div>
         </div>
       </section>
       <!-- section 4 -->
       <section ref="frame4" class="min-h-screen flex flex-col items-center justify-center py-10 sm:py-15 md:py-20 px-4 sm:px-6 bg-white relative">
-        <!-- Date cards at the top of section - hidden on mobile -->
+        <!-- Loose day cards that fall away as the real calendar scrolls in.
+             Built from the same demo events the calendar below shows, so the
+             two agree — the old PNGs were screenshots of campus events. -->
         <div class="absolute top-4 sm:top-6 md:top-8 left-0 right-0 w-full max-w-6xl mx-auto px-4 sm:px-6 md:px-8 hidden md:block">
-          <div class="relative w-full h-32">
-            <img ref="date1" :src="Date1" class="absolute date-card w-16 sm:w-20 md:w-24 lg:w-auto top-0 left-[5%] sm:left-[10%]">
-            <img ref="date14" :src="Date14" class="absolute date-card w-16 sm:w-20 md:w-24 lg:w-auto top-[200px] sm:top-[300px] left-[2%] sm:left-[5%]">
-            <img ref="date16" :src="Date16" class="absolute date-card w-16 sm:w-20 md:w-24 lg:w-auto top-[5px] sm:top-[10px] right-[5%] sm:right-0">
-            <img ref="date29" :src="Date29" class="absolute date-card w-16 sm:w-20 md:w-24 lg:w-auto top-[220px] sm:top-[330px] right-[2%] sm:right-[5%]">
+          <div class="relative w-full h-20">
+            <div
+              v-for="card in floatingDays"
+              :key="card.day"
+              class="date-card ps-card absolute w-44 bg-white p-3"
+              :class="card.position"
+              :style="{ transform: `rotate(${card.tilt}deg)` }"
+            >
+              <p class="text-xs font-bold uppercase tracking-[0.08em] text-ink-soft">{{ card.weekday }}</p>
+              <p class="ps-display text-2xl leading-none">{{ card.day }}</p>
+              <span class="mt-2 block truncate rounded-lg px-2 py-1 text-[0.6875rem] font-bold" :class="card.pill">
+                {{ card.time }} {{ card.title }}
+              </span>
+            </div>
           </div>
         </div>
 
-        <div class="text-center mb-6 sm:mb-8 mt-32 sm:mt-40 md:mt-130 px-4">
+        <div class="text-center mb-6 sm:mb-8 mt-24 md:mt-[15rem] px-4">
           <h1 class="ps-display mb-4 text-[clamp(2rem,6vw,3.5rem)]">
             The calendar that <br class="hidden sm:block">works for you
           </h1>
@@ -171,12 +226,82 @@
           </p>
         </div>
 
-        <div class="relative mb-6 sm:mb-8 md:mb-10 mt-4 sm:mt-6 md:mt-8 w-full max-w-xs sm:max-w-md md:max-w-2xl lg:max-w-4xl px-4">
-          <!-- Calendar -->
-          <img :src="CalendarLogin" alt="Calendar" class="w-full">
+        <!-- The member calendar itself, not a picture of it. Padding and the
+             full-page height of the component are stripped back so it sits
+             inside this section. -->
+        <div class="calendar-preview w-full max-w-5xl px-2 sm:px-4">
+          <Calendar
+            :events="previewCalendarEvents"
+            :current-date="previewMonth"
+            @next-month="shiftPreviewMonth(1)"
+            @prev-month="shiftPreviewMonth(-1)"
+          />
         </div>
 
       </section>
+
+      <!-- Fifth section — the learning side, which the old landing page never
+           mentioned at all. Two things are shown because they answer two
+           different questions: the ladder shows what to learn next (courses
+           unlock in order), and the AI teacher shows what learning is like. -->
+      <section ref="frame5" class="ps-dots relative min-h-screen bg-canvas snap-section overflow-hidden flex items-center py-12">
+        <div class="pointer-events-none absolute inset-0" aria-hidden="true">
+          <div class="ps-orbit left-[-16rem] top-1/2 h-[46rem] w-[46rem] -translate-y-1/2 opacity-60"></div>
+        </div>
+
+        <div class="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-8 lg:px-16">
+          <div class="max-w-3xl reveal-element">
+            <p class="ps-eyebrow mb-6">
+              <span class="h-1.5 w-1.5 rounded-full bg-teal-deep" aria-hidden="true"></span>
+              Learn, don't just attend
+            </p>
+            <h2 class="ps-display text-[clamp(2rem,4.4vw,3.25rem)] leading-[1.05]">
+              A course you can <span class="text-teal-deep">ask questions</span> back to.
+            </h2>
+            <p class="mt-4 max-w-2xl text-base leading-relaxed text-ink-soft sm:text-lg">
+              Short video lessons in computer, language and financial literacy, each with an AI
+              teacher that explains in your own language and writes your notes afterwards.
+            </p>
+          </div>
+
+          <div class="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14">
+            <!-- The track ladder. Order is the whole point here: this is the
+                 course-dependency problem the nonprofit said was unsolved. -->
+            <div class="reveal-element pointer-events-none select-none" aria-hidden="true">
+              <p class="ps-label mb-3">Computer Literacy · your route</p>
+              <ol class="space-y-3">
+                <li v-for="course in previewCourses" :key="course.title" class="ps-card flex items-start gap-4 bg-white p-4" :class="course.status === 'locked' ? 'opacity-60' : ''">
+                  <span class="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 border-line" :class="course.badge">
+                    <svg v-if="course.status === 'completed'" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                      <path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0L3.3 9.7a1 1 0 111.4-1.4l3.8 3.8 6.8-6.8a1 1 0 011.4 0z" clip-rule="evenodd"/>
+                    </svg>
+                    <svg v-else-if="course.status === 'locked'" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M6 10V7a6 6 0 1112 0v3" /><rect x="4" y="10" width="16" height="11" rx="2" />
+                    </svg>
+                    <span v-else class="text-sm font-bold">▶</span>
+                  </span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block text-base font-bold text-ink">{{ course.title }}</span>
+                    <span class="mt-0.5 block text-sm text-ink-soft">{{ course.description }}</span>
+                    <span class="mt-2 inline-block rounded-full px-2.5 py-1 text-xs font-bold" :class="course.badge">{{ course.label }}</span>
+                  </span>
+                </li>
+              </ol>
+              <p class="mt-3 text-sm text-ink-soft">Lesson 3 unlocks when Lesson 2 is done.</p>
+            </div>
+
+            <!-- The AI teacher panel, the real component with a frozen chat. -->
+            <div class="reveal-element pointer-events-none select-none" aria-hidden="true">
+              <p class="ps-label mb-3">While you watch the lesson</p>
+              <AiTeacherChat :chat="previewChat" />
+              <div class="mt-4 flex flex-wrap gap-2">
+                <span v-for="f in aiFeatures" :key="f" class="ps-card bg-white px-3.5 py-2 text-sm font-bold text-ink">{{ f }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section id="faq" class="ps-dots min-h-screen flex flex-col items-center justify-center text-center px-4 sm:px-6 md:px-10 bg-ink section py-16">
             <h2 class="ps-display mb-8 text-[clamp(2rem,6vw,3.5rem)] !text-lime reveal-title">FAQ</h2>
             <div class="tab mb-6 flex w-full max-w-2xl gap-1 overflow-hidden rounded-full border-2 border-white/15 p-1">
@@ -466,16 +591,13 @@ import { useRouter } from 'vue-router'
 import gsap from "gsap"
 import ScrollTrigger from "gsap/ScrollTrigger"
 import ScrollSmoother from "gsap/ScrollSmoother"
-import FilterPhoto from "@/assets/filtercard.png"
-import EventCard from "@/assets/Event Card.png"
 import WordReveal from "@/components/Animations/WordReveal.vue"
-import GridEffects from "@/components/Animations/GridEffect.vue"
 import Particles from "@/components/Animations/Particles.vue"
-import Date1 from "@/assets/Date1.png"
-import Date14 from "@/assets/Date14.png"
-import Date16 from "@/assets/Date16.png"
-import Date29 from "@/assets/Date29.png"
-import CalendarLogin from "@/assets/CalendarLogin.png"
+import EventCard from "@/components/Card/EventCard.vue"
+import CBD from "@/components/Button/CBD.vue"
+import Calendar from "@/components/Calendar/Calendar.vue"
+import AiTeacherChat from "@/components/Course/AiTeacherChat.vue"
+import { ALL_INTEREST_TAGS } from '@/constants/interests'
 import { supabase } from '@/lib/supabase.js'
 import { useAuth } from '@/composables/useAuth'
 import { apiClient } from '@/utils/api'
@@ -488,10 +610,120 @@ const { refresh: refreshAuth } = useAuth()
 const frame2 = ref(null)
 const frame3 = ref(null)
 const frame4 = ref(null)
-const date1 = ref(null)
-const date14 = ref(null)
-const date16 = ref(null)
-const date29 = ref(null)
+const frame5 = ref(null)
+
+// ── Landing-page previews ──────────────────────────────────────────────────
+// Demo data only. It mirrors the seeded events (seed_demo_events.sql) so what
+// a visitor sees here is what they find after signing in, and it is dated
+// relative to today so the calendar is never empty.
+const browseSteps = [
+  { title: 'Search', body: 'Filter by interest, date or location. Every session Passion To Serve runs, in one list.' },
+  { title: 'Save', body: 'Tap the heart on anything you like. Saved events wait for you in your calendar.' },
+  { title: 'Show up', body: 'Register in two taps and get a reminder. Nothing to print, no thread to chase.' },
+]
+
+const previewTags = ALL_INTEREST_TAGS.filter((t) =>
+  ['computer_literacy', 'language_literacy', 'financial_literacy', 'health_wellness'].includes(t.value)
+)
+
+function offsetDate(days, time) {
+  const d = new Date()
+  d.setDate(d.getDate() + days)
+  const [h, m] = time.split(':')
+  d.setHours(Number(h), Number(m), 0, 0)
+  return d
+}
+
+const previewEventStart = offsetDate(1, '14:00')
+const previewEvent = {
+  title: 'Basic Computer Skills Workshop',
+  subheader: 'Using a computer from scratch',
+  where: 'Penjuru Recreation Centre',
+  organizer: 'Passion To Serve',
+  interestTags: ['computer_literacy'],
+  start: previewEventStart.toISOString(),
+  end: offsetDate(1, '16:00').toISOString(),
+  registered: true,
+  isFavorite: true,
+  favoriteCount: 24,
+  numSignups: 18,
+  maxSignups: 30,
+}
+
+const previewMonth = ref(new Date())
+function shiftPreviewMonth(delta) {
+  const d = new Date(previewMonth.value)
+  d.setMonth(d.getMonth() + delta)
+  previewMonth.value = d
+}
+
+const DEMO_EVENTS = [
+  { title: 'Pre-Loved Clothes Distribution', location: 'Kranji Recreation Centre',      day: -6, start: '10:00', end: '15:00' },
+  { title: 'Sunday Morning Yoga',            location: 'Tuas South Recreation Centre',  day: -3, start: '08:30', end: '09:30' },
+  { title: 'Basic Computer Skills Workshop', location: 'Penjuru Recreation Centre',     day:  1, start: '14:00', end: '16:00' },
+  { title: 'English Conversation Class',     location: 'Soon Lee Recreation Centre',    day:  3, start: '19:00', end: '20:30' },
+  { title: 'Zumba Fitness Session',          location: 'Kranji Recreation Centre',      day:  5, start: '18:30', end: '19:30' },
+  { title: 'Financial Literacy: Saving Money', location: 'Westlite Dormitory, Toh Guan', day: 9, start: '19:00', end: '20:30' },
+  { title: 'Essential Supplies Distribution', location: 'Terusan Recreation Centre',    day: 11, start: '10:00', end: '14:00' },
+  { title: 'Guided Meditation and Rest',     location: 'Tuas South Recreation Centre',  day: 13, start: '20:00', end: '21:00' },
+  { title: 'Smartphone and Online Safety',   location: 'Penjuru Recreation Centre',     day: 18, start: '19:00', end: '20:30' },
+  { title: 'Health Screening Day',           location: 'Kranji Recreation Centre',      day: 22, start: '09:00', end: '15:00' },
+]
+
+const previewCalendarEvents = DEMO_EVENTS.map((e, i) => {
+  const date = offsetDate(e.day, e.start).toLocaleDateString('en-CA')
+  return { id: `demo-${i}`, title: e.title, location: e.location, startDate: date, endDate: date, startTime: e.start, endTime: e.end }
+})
+
+// The real computer-literacy track (migration_beneficiary_courses.sql), shown
+// mid-progress so the lock on lesson 3 is visible.
+const previewCourses = [
+  { status: 'completed', label: 'Completed', badge: 'bg-lime text-ink',
+    title: 'Computer Training for Beginners — Lesson 1',
+    description: 'What a computer is and its basic components.' },
+  { status: 'available', label: 'Continue', badge: 'bg-brand-tint text-brand-deep',
+    title: 'Computer Literacy — Introduction & Basics',
+    description: 'Using windows, keyboard shortcuts, and everyday navigation.' },
+  { status: 'locked', label: 'Locked', badge: 'bg-canvas-deep text-ink-soft',
+    title: 'Computer & Technology Basics Course',
+    description: 'A fuller walkthrough for anyone brand new to computers.' },
+]
+
+const aiFeatures = ['Ask by voice', 'Any language', 'Notes written for you']
+
+// A frozen conversation for the real AiTeacherChat component. The no-op
+// handlers stand in for the composable the course page passes in.
+const previewChat = {
+  status: 'ready',
+  chatPending: false,
+  chatError: false,
+  chatInput: '',
+  askQuestion: () => {},
+  retryLastRequest: () => {},
+  messages: [
+    { role: 'assistant', proactive: true, content: 'We just covered what a folder is. Want me to explain it again more slowly?' },
+    { role: 'user', content: 'What is the difference between a folder and a file?' },
+    { role: 'assistant', content: 'A file is one thing you saved — a photo, a document. A folder is a box that holds files, so you can find them later. You can put folders inside folders too.' },
+  ],
+}
+
+// Four of the same events, torn off the calendar and scattered around it.
+const FLOAT_STYLES = [
+  { position: 'top-0 left-[8%]',              tilt: -6, pill: 'bg-brand-tint text-brand-deep' },
+  { position: 'top-[230px] left-[3%]',        tilt:  5, pill: 'bg-lime-tint text-teal-deep' },
+  { position: 'top-[10px] right-[2%]',        tilt:  7, pill: 'bg-sun/30 text-sun-deep' },
+  { position: 'top-[260px] right-[4%]',       tilt: -4, pill: 'bg-coral/15 text-coral-deep' },
+]
+const floatingDays = [DEMO_EVENTS[2], DEMO_EVENTS[4], DEMO_EVENTS[6], DEMO_EVENTS[8]].map((e, i) => {
+  const d = offsetDate(e.day, e.start)
+  return {
+    ...FLOAT_STYLES[i],
+    day: d.getDate(),
+    weekday: d.toLocaleDateString(undefined, { weekday: 'short' }),
+    time: e.start,
+    title: e.title,
+  }
+})
 
 // ── Beneficiary modal ──────────────────────────────────────────────────────
 const showBeneficiaryModal = ref(false)
@@ -902,8 +1134,9 @@ onMounted(async () => {
     tl.to({}, { duration: 0.4 })
   }
 
-  if (frame3.value) {
-    const elements = frame3.value.querySelectorAll('.reveal-element')
+  for (const frame of [frame3.value, frame5.value]) {
+    if (!frame) continue
+    const elements = frame.querySelectorAll('.reveal-element')
 
     elements.forEach((element) => {
       gsap.fromTo(element,
@@ -929,7 +1162,7 @@ onMounted(async () => {
   }
 
   if (frame4.value) {
-    const dateCards = [date1.value, date14.value, date16.value, date29.value]
+    const dateCards = frame4.value.querySelectorAll('.date-card')
     dateCards.forEach((card) => {
       if (card) {
         gsap.fromTo(card,
@@ -1006,6 +1239,16 @@ section, main { opacity: 0; transition: opacity 0.8s ease; }
 }
 .date-card {
   will-change: transform, opacity;
+}
+/* The member Calendar is a full-page component. Inside this section it is a
+   preview, so the page chrome (full viewport height, page gutters) comes off
+   and the day cells shrink to fit a month on one screen. */
+.calendar-preview :deep(.min-h-screen) { min-height: 0; }
+.calendar-preview :deep(main) { padding: 0; }
+/* Day cells only — the first seven children are the weekday headings. */
+.calendar-preview :deep(.grid-cols-7 > div:nth-child(n + 8)) {
+  min-height: 4rem !important;
+  height: auto !important;
 }
 .fade-slide-enter-active, .fade-slide-leave-active {
   transition: all 0.3s ease;
