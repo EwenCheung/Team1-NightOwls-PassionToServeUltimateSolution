@@ -20,7 +20,8 @@ fallback.
 
 Sign in as a registered participant or assigned volunteer. Open one of your
 events and upload one or more photos. Add an optional reflection and confirm
-that everyone visible agreed to public use and AI analysis.
+that everyone visible agreed to public use and AI analysis, then select
+**Submit photos**.
 
 The MVP uses registration or assignment as the eligibility check; it does not
 wait for a separate attendance-completed field.

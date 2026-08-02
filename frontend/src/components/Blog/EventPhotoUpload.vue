@@ -21,11 +21,9 @@
       placeholder="Share what happened or how the event felt. The AI may paraphrase this anonymously in the draft."
     ></textarea>
 
-    <!-- The attestation.
-         Uploader consent and subject consent are different questions, and no
-         automated check can answer the second one. The person who was in the
-         room can. It is required, not optional: without it the photo is
-         stored but never usable. -->
+    <!-- One clear confirmation in the form satisfies the uploader's sharing
+         choice and the separate subject-attestation record. The backend keeps
+         both facts because either one can later make a photo unpublishable. -->
     <label
       class="mt-4 flex cursor-pointer items-start gap-3 rounded-2xl border-2 border-line/12 bg-canvas-deep/50 p-3.5"
     >
@@ -35,11 +33,12 @@
         class="mt-0.5 h-5 w-5 shrink-0 rounded border-line/30"
       />
       <span class="text-sm leading-6">
-        Everyone visible agreed that these photos may appear publicly and be
-        analysed by AI to draft the event story.
+        I have permission to share these photos, and everyone visible agreed
+        that they may appear publicly and be analysed by AI to draft the event
+        story.
         <span class="block text-xs text-ink-soft">
-          Please check with them first. If you're not sure, upload it anyway and
-          leave this unticked — we just won't publish it.
+          If you are not sure, leave this unticked. You can still submit the
+          photos, but the organiser will not be able to publish them.
         </span>
       </span>
     </label>
@@ -50,17 +49,38 @@
       accept="image/*"
       multiple
       class="hidden"
-      @change="onFilesPicked"
+      @change="selectFiles"
     />
 
-    <button
-      type="button"
-      class="ps-btn ps-btn-primary mt-4 w-full sm:w-auto"
-      :disabled="uploading || photos.length >= MAX_PHOTOS"
-      @click="fileInput?.click()"
-    >
-      {{ uploading ? `Uploading ${done} of ${total}…` : photos.length >= MAX_PHOTOS ? '5-photo limit reached' : 'Choose photos' }}
-    </button>
+    <div class="mt-4 flex flex-col gap-3 sm:flex-row">
+      <button
+        type="button"
+        class="ps-btn ps-btn-ghost w-full sm:w-auto"
+        :disabled="uploading || photos.length >= MAX_PHOTOS"
+        @click="fileInput?.click()"
+      >
+        {{ photos.length >= MAX_PHOTOS ? '5-photo limit reached' : selectedFiles.length ? 'Change selected photos' : 'Choose photos' }}
+      </button>
+
+      <button
+        v-if="selectedFiles.length"
+        type="button"
+        class="ps-btn ps-btn-primary w-full sm:w-auto"
+        :disabled="uploading"
+        @click="submitPhotos"
+      >
+        {{ uploading ? `Uploading ${done} of ${total}…` : `Submit ${selectedFiles.length} photo${selectedFiles.length === 1 ? '' : 's'}` }}
+      </button>
+    </div>
+
+    <div v-if="selectedFiles.length" class="mt-3 rounded-xl bg-canvas-deep/60 px-3 py-2.5">
+      <p class="text-sm font-semibold text-ink">
+        {{ selectedFiles.length }} photo{{ selectedFiles.length === 1 ? '' : 's' }} ready to submit
+      </p>
+      <p class="mt-0.5 truncate text-xs text-ink-soft">
+        {{ selectedFiles.map((file) => file.name).join(', ') }}
+      </p>
+    </div>
 
     <p v-if="error" class="mt-3 text-sm font-semibold text-coral-deep">{{ error }}</p>
 
@@ -85,7 +105,7 @@
             v-if="!photo.usable"
             class="absolute inset-x-0 bottom-0 bg-ink/80 px-1.5 py-1 text-[0.625rem] font-bold text-white"
           >
-            Not for publishing
+            {{ unavailableReason(photo) }}
           </span>
           <button
             type="button"
@@ -119,6 +139,7 @@ const fileInput = ref(null)
 const attested = ref(false)
 const reflection = ref('')
 const photos = ref([])
+const selectedFiles = ref([])
 const uploading = ref(false)
 const done = ref(0)
 const total = ref(0)
@@ -143,7 +164,7 @@ async function load() {
   }
 }
 
-async function onFilesPicked(event) {
+function selectFiles(event) {
   const picked = Array.from(event.target.files || [])
   if (picked.length === 0) return
 
@@ -153,15 +174,35 @@ async function onFilesPicked(event) {
     event.target.value = ''
     return
   }
-  const files = picked.slice(0, remaining)
-  const selectionWarning = picked.length > remaining
+  selectedFiles.value = picked.slice(0, remaining)
+  error.value = picked.length > remaining
     ? `Only ${remaining} more photo${remaining === 1 ? '' : 's'} can be added.`
     : ''
+  event.target.value = ''
+}
+
+async function submitPhotos() {
+  if (uploading.value || selectedFiles.value.length === 0) return
 
   uploading.value = true
   error.value = ''
   done.value = 0
+  const files = [...selectedFiles.value]
   total.value = files.length
+
+  // Checking the visible permission statement is also an explicit change to
+  // the uploader's per-event sharing choice. This prevents the confusing
+  // state where the form says permission was confirmed but the new photo is
+  // immediately labelled unpublishable because consent was declined at join.
+  if (attested.value) {
+    try {
+      await apiClient.patch(`${base()}/photo-consent`, { consent: true })
+    } catch (e) {
+      uploading.value = false
+      error.value = e?.message || 'Could not save the photo permission choice.'
+      return
+    }
+  }
 
   // Sequential rather than Promise.all: these are phone photos on what may
   // be a poor connection, and a partial success with a clear count is
@@ -177,24 +218,30 @@ async function onFilesPicked(event) {
       await apiClient.post(`${base()}/photos`, form)
       done.value += 1
     } catch (e) {
-      failed.push(e?.message || file.name)
+      failed.push({ file, message: e?.message || file.name })
     }
   }
 
   uploading.value = false
-  event.target.value = ''
+  selectedFiles.value = failed.map(({ file }) => file)
   await load()
 
   if (failed.length === 0) {
     reflection.value = ''
     attested.value = false
     showSuccess(`${done.value} photo${done.value === 1 ? '' : 's'} added. Thank you!`)
-    if (selectionWarning) error.value = selectionWarning
   } else if (done.value > 0) {
-    error.value = `${done.value} uploaded, ${failed.length} failed. ${failed[0]}`
+    error.value = `${done.value} uploaded, ${failed.length} failed. ${failed[0].message}`
   } else {
-    error.value = failed[0]
+    error.value = failed[0].message
   }
+}
+
+function unavailableReason(photo) {
+  if (!photo.consent_ok) return 'Sharing permission needed'
+  if (!photo.subject_consent_attested) return "People's permission needed"
+  if (photo.excluded_by_operator) return 'Not selected by organiser'
+  return 'Not for publishing'
 }
 
 function loadImage(file) {

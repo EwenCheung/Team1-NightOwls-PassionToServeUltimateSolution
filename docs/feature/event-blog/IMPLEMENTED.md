@@ -4,6 +4,8 @@
 
 - Registered participants and assigned volunteers can upload photos as soon as
   they join or are assigned to an event.
+- Choosing photos stages them in the form; an explicit **Submit photos** action
+  uploads them together with the reflection and permission confirmation.
 - Uploaders may add a short first-person reflection and must attest that all
   visible people agreed to public use and AI analysis.
 - The operator reviews the photos and may exclude any photo.
