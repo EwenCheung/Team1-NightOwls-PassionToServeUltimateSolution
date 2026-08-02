@@ -117,6 +117,13 @@ CREATE TABLE public.events (
                                                      -- beneficiaries only once true. See
                                                      -- docs/feature/event-publish-workflow/SPEC.md.
     published_at   TIMESTAMP WITH TIME ZONE,
+    -- Set when the operator presses "End Event", which releases volunteer hours
+    -- and participant certificates together. Deliberately additive: event
+    -- filtering, the beneficiary feed and attendance locking all still derive
+    -- from end_ts. This means "the organiser closed this out", which is a
+    -- different fact from "the end time has passed".
+    completed_at   TIMESTAMP WITH TIME ZONE,
+    completed_by   INTEGER REFERENCES public.operators (operator_id) ON DELETE SET NULL,
     created_at     TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
     updated_at     TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
     CONSTRAINT events_operator_id_fkey
@@ -197,6 +204,56 @@ CREATE TABLE public.certificates (
 );
 
 -- ── OPERATOR CONTENT ──────────────────────────────────────────────────────
+-- ── BENEFICIARY CERTIFICATES ──────────────────────────────────────────────
+-- Beneficiaries could not previously be issued anything: certificates.volunteer_id
+-- is NOT NULL with a hard FK, and volunteer_badges is volunteer-only. This is
+-- the beneficiary equivalent — one table for two kinds of award, because they
+-- are the same thing to every consumer ("earned a printable document, on a
+-- date") and the awards page wants one ordered list, not a UNION ALL.
+--
+-- Everything the certificate says is SNAPSHOT into the row at issue time.
+-- Track completion is "lessons done = lessons in track" and the right-hand side
+-- grows when staff add a lesson, so a recomputed value would silently revoke
+-- the certificate of everyone who had already finished. An event can likewise
+-- be renamed or deleted afterwards. The document must not change under them.
+--
+-- Per-lesson badges have no table: they are derived from
+-- beneficiary_course_progress rows, so adding a course creates its badge for
+-- free with no seed to drift.
+CREATE TABLE public.beneficiary_certificates (
+    certificate_id INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    beneficiary_id INTEGER NOT NULL,
+    kind           TEXT    NOT NULL,   -- 'event' | 'track'
+    event_id       INTEGER,            -- set when kind='event'
+    track          TEXT,               -- set when kind='track'
+    title          TEXT NOT NULL,      -- snapshot: 'Certificate of Participation' | '… of Completion'
+    subtitle       TEXT,               -- snapshot: event title | track label
+    context_json   JSONB,              -- snapshot: lesson titles / event date / organiser
+    completed_on   DATE NOT NULL,      -- event end date, or date of the final lesson (NOT the click date)
+    issued_by      INTEGER,            -- operator; NULL for self-earned track certificates
+    issued_at      TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    CONSTRAINT bc_beneficiary_fkey
+        FOREIGN KEY (beneficiary_id) REFERENCES public.beneficiaries (beneficiary_id) ON DELETE CASCADE,
+    CONSTRAINT bc_event_fkey
+        FOREIGN KEY (event_id)  REFERENCES public.events    (event_id)    ON DELETE SET NULL,
+    CONSTRAINT bc_issued_by_fkey
+        FOREIGN KEY (issued_by) REFERENCES public.operators (operator_id) ON DELETE SET NULL,
+    CONSTRAINT bc_kind_chk CHECK (kind IN ('event', 'track')),
+    -- The asymmetry is deliberate: an event certificate is NOT required to keep
+    -- its event_id, because ON DELETE SET NULL fires when the event is deleted.
+    -- Requiring it here would make DELETE FROM events raise a check violation.
+    CONSTRAINT bc_target_chk CHECK (
+        (kind = 'event' AND track IS NULL)
+     OR (kind = 'track' AND track IS NOT NULL AND event_id IS NULL)
+    )
+);
+-- Partial, because event_id/track are each NULL for the other kind. Anything
+-- inserting against these must repeat the predicate in the ON CONFLICT target.
+CREATE UNIQUE INDEX uq_bc_event ON public.beneficiary_certificates (beneficiary_id, event_id) WHERE kind = 'event';
+CREATE UNIQUE INDEX uq_bc_track ON public.beneficiary_certificates (beneficiary_id, track)    WHERE kind = 'track';
+CREATE INDEX idx_bc_beneficiary ON public.beneficiary_certificates (beneficiary_id);
+CREATE INDEX idx_bc_event       ON public.beneficiary_certificates (event_id);
+
 CREATE TABLE public.announcements (
     announcement_id INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
     operator_id     INTEGER      NOT NULL,
@@ -259,6 +316,7 @@ CREATE TABLE public.course_tracks (
     label            TEXT NOT NULL,
     teaching_persona TEXT,               -- who the teacher should be
     teaching_notes   TEXT,               -- how to teach this subject; what the learner may not know yet
+    icon             TEXT,               -- emoji shown on this track's lesson badges
     updated_by       INTEGER,
     updated_at       TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
     CONSTRAINT course_tracks_updated_by_fkey

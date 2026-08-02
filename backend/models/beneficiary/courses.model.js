@@ -105,7 +105,79 @@ export const markComplete = async (beneficiaryId, courseId) => {
     ON CONFLICT (beneficiary_id, course_id) DO NOTHING;
   `;
 
-  return { ok: true, courseId: Number(courseId) };
+  // Finishing the last lesson in a track earns a printable certificate.
+  // Deliberately swallowed: a bug in the award path must never stop somebody
+  // from completing a lesson, which is the thing they actually came to do.
+  let certificate = null;
+  try {
+    certificate = await awardTrackCertificate(beneficiaryId, course.track);
+  } catch (e) {
+    console.error("[courses] track certificate award failed", {
+      beneficiaryId, track: course.track, message: e.message,
+    });
+  }
+
+  // `certificate` is additive — existing callers reading { ok, courseId } are
+  // unaffected. It is non-null only on the lesson that completes a track, and
+  // null when re-completing an already-certified one, which is what lets the
+  // frontend celebrate exactly once.
+  return { ok: true, courseId: Number(courseId), track: course.track, certificate };
+};
+
+// Awards the track certificate if — and only if — this beneficiary has now
+// completed every lesson in the track.
+//
+// WHY THIS IS WRITE-TIME AND NOT COMPUTED WHEN THE AWARDS PAGE LOADS
+// ------------------------------------------------------------------
+// Completion is "lessons done = lessons in track", and the right-hand side
+// GROWS when staff add a lesson (which has already happened twice). Evaluated
+// later, a learner who finished a 3-lesson track before a 4th was added would
+// silently lose the certificate they had earned. Evaluated here, at the only
+// moment the predicate is guaranteed correct, the row is written once and no
+// later content edit can withdraw it.
+//
+// One statement, so a double-click cannot double-award and there is no
+// read-then-write race. ON CONFLICT must repeat the partial index's predicate.
+export const awardTrackCertificate = async (beneficiaryId, track) => {
+  const rows = await sql`
+    WITH agg AS (
+      SELECT
+        c.track,
+        MAX(t.label)                     AS label,
+        COUNT(DISTINCT c.course_id)::int AS total,
+        COUNT(DISTINCT p.course_id)::int AS done,
+        MAX(p.completed_at)              AS finished_at,
+        ARRAY_AGG(DISTINCT c.title)      AS lesson_titles,
+        COALESCE(ARRAY_AGG(DISTINCT s) FILTER (WHERE s IS NOT NULL), '{}') AS skills
+      FROM courses c
+      LEFT JOIN course_tracks t ON t.track = c.track
+      LEFT JOIN beneficiary_course_progress p
+             ON p.course_id = c.course_id AND p.beneficiary_id = ${beneficiaryId}
+      -- COUNT(DISTINCT ...) above is load-bearing: this LATERAL fans each
+      -- course out into one row per skill, so a plain COUNT(*) would overcount
+      -- the total and the track would never complete.
+      LEFT JOIN LATERAL unnest(COALESCE(c.skills_taught, '{}')) AS s ON TRUE
+      WHERE c.track = ${track}
+      GROUP BY c.track
+    )
+    INSERT INTO beneficiary_certificates
+      (beneficiary_id, kind, track, title, subtitle, context_json, completed_on)
+    SELECT
+      ${beneficiaryId}, 'track', agg.track,
+      'Certificate of Completion',
+      COALESCE(agg.label, initcap(replace(agg.track, '_', ' '))),
+      jsonb_build_object(
+        'lesson_count',  agg.total,
+        'lesson_titles', to_jsonb(agg.lesson_titles),
+        'skills',        to_jsonb(agg.skills)
+      ),
+      agg.finished_at::date
+    FROM agg
+    WHERE agg.total > 0 AND agg.done = agg.total
+    ON CONFLICT (beneficiary_id, track) WHERE kind = 'track' DO NOTHING
+    RETURNING *;
+  `;
+  return rows[0] ?? null;
 };
 
 // How this course should be taught, for the AI teacher.
