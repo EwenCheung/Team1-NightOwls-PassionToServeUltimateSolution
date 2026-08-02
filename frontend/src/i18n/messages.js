@@ -57,6 +57,7 @@ export const messages = {
     },
     events: {
       join: 'Join',
+      photoConsent: 'You may use photos of me on the public website to show what our events are like. You can change your mind later.',
       joining: 'Joining…',
       leave: 'Leave',
       leaving: 'Leaving…',
@@ -216,6 +217,7 @@ export const messages = {
     },
     events: {
       join: 'சேர',
+      photoConsent: 'எங்கள் நிகழ்வுகள் எப்படி இருக்கும் என்பதைக் காட்ட, என் புகைப்படங்களை பொது இணையதளத்தில் பயன்படுத்தலாம். பின்னர் நீங்கள் இதை மாற்றலாம்.',
       joining: 'சேர்கிறது…',
       leave: 'விலகு',
       leaving: 'விலகுகிறது…',
@@ -375,6 +377,7 @@ export const messages = {
     },
     events: {
       join: 'যোগ দিন',
+      photoConsent: 'আমাদের ইভেন্ট কেমন হয় তা দেখাতে আপনি পাবলিক ওয়েবসাইটে আমার ছবি ব্যবহার করতে পারেন। আপনি পরে মত পরিবর্তন করতে পারেন।',
       joining: 'যোগ দেওয়া হচ্ছে…',
       leave: 'বাতিল করুন',
       leaving: 'বাতিল হচ্ছে…',
@@ -534,6 +537,7 @@ export const messages = {
     },
     events: {
       join: '参加',
+      photoConsent: '您可以在公开网站上使用我的照片，展示我们活动的情况。您之后可以随时更改。',
       joining: '正在参加…',
       leave: '取消参加',
       leaving: '正在取消…',
@@ -693,6 +697,7 @@ export const messages = {
     },
     events: {
       join: 'Ikut',
+      photoConsent: 'Anda boleh menggunakan foto saya di situs web publik untuk menunjukkan acara kami. Anda bisa mengubahnya nanti.',
       joining: 'Mendaftar…',
       leave: 'Batal',
       leaving: 'Membatalkan…',
@@ -852,6 +857,7 @@ export const messages = {
     },
     events: {
       join: 'ပါဝင်ရန်',
+      photoConsent: 'ကျွန်ုပ်တို့၏ ပွဲများအကြောင်း ပြသရန် အများပြည်သူဝဘ်ဆိုက်တွင် ကျွန်ုပ်၏ဓာတ်ပုံများကို အသုံးပြုနိုင်ပါသည်။ နောင်တွင် ပြောင်းလဲနိုင်ပါသည်။',
       joining: 'ပါဝင်နေသည်…',
       leave: 'ပယ်ဖျက်ရန်',
       leaving: 'ပယ်ဖျက်နေသည်…',

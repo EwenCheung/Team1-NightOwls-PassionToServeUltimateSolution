@@ -60,6 +60,13 @@
         <div><strong>End:</strong> {{ formatDate(selectedEvent.endDate) }} {{ selectedEvent.endTime }}</div>
         <div><strong>Location:</strong> {{ selectedEvent.location }}</div>
       </div>
+
+      <!-- Every event on this page is one they signed up for, so the only
+           extra condition is that it's over. This is the natural home for
+           the uploader: "my events" is exactly the set that can have photos. -->
+      <div v-if="selectedEvent.hasEnded" class="mt-5">
+        <EventPhotoUpload :event-id="selectedEvent.id" role="beneficiary" />
+      </div>
     </div>
   </CalendarModal>
 
@@ -127,6 +134,7 @@ import CalendarModal from "@/components/Modal/CalendarModal.vue";
 import LoadingScreen from "@/components/LoadingScreen.vue";
 import ConfirmUnregisterModal from "@/components/Modal/ConfirmUnregisterModal.vue";
 import PageTabs from "@/components/PageTabs.vue";
+import EventPhotoUpload from "@/components/Blog/EventPhotoUpload.vue";
 import { useI18n } from "vue-i18n";
 
 const { t } = useI18n();
@@ -231,6 +239,8 @@ function normalizeRow(row) {
     id: row.event_id,
     title: row.title || '',
     description: row.description || '',
+    // Photo uploads only make sense once the event is over.
+    hasEnded: end < new Date(),
     startDate: toDate(start),
     startTime: toTime(start),
     endDate: toDate(end),

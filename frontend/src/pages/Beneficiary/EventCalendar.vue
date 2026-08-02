@@ -84,6 +84,25 @@
             {{ t('events.joined') }}
           </span>
 
+          <!-- Photo consent, asked at the point of joining rather than
+               buried in a profile setting. Unticked by default: appearing on
+               a public page has to be agreed to, not assumed. Worded in
+               plain language because many readers are using their second
+               language. -->
+          <label
+            v-if="!selectedEvent.registered"
+            class="mb-3 flex w-full cursor-pointer items-start gap-3 rounded-lg border border-line/20 bg-canvas p-3"
+          >
+            <input
+              type="checkbox"
+              v-model="photoConsent"
+              class="mt-0.5 h-5 w-5 shrink-0 rounded border-line/30"
+            />
+            <span class="text-sm leading-6 text-ink-soft">
+              {{ t('events.photoConsent') }}
+            </span>
+          </label>
+
           <button
             v-if="!selectedEvent.registered"
             @click="joinEvent"
@@ -102,10 +121,17 @@
           </button>
         </div>
 
-        <p v-if="selectedEvent.registered" class="mt-2 text-base text-lime-deep font-medium">
+        <p v-if="selectedEvent.registered && !selectedEvent.hasEnded" class="mt-2 text-base text-lime-deep font-medium">
           ✓ {{ t('events.youAreGoing') }}
         </p>
         <p v-if="joinError" class="mt-2 text-base text-coral-deep">{{ joinError }}</p>
+
+        <!-- Only after the event, and only for people who were actually
+             signed up. The backend enforces the same rule; this just avoids
+             offering an action that would be refused. -->
+        <div v-if="selectedEvent.registered && selectedEvent.hasEnded" class="mt-5">
+          <EventPhotoUpload :event-id="selectedEvent.id" role="beneficiary" />
+        </div>
       </div>
     </div>
   </Transition>
@@ -159,6 +185,7 @@ import FilterCard from '@/components/Card/FilterCard.vue';
 import Calendar from '@/components/Calendar/Calendar.vue';
 import LoadingScreen from '@/components/LoadingScreen.vue';
 import PageTabs from '@/components/PageTabs.vue';
+import EventPhotoUpload from '@/components/Blog/EventPhotoUpload.vue';
 import { ALL_INTEREST_TAGS } from '@/constants/interests';
 
 const { loading: loadingUser, error: authError, loadOnce, refresh } = useAuth();
@@ -172,6 +199,9 @@ const calendarTabs = computed(() => [
 // ── Join / leave from the calendar's event modal ───────────────────────
 const joining = ref(false);
 const joinError = ref('');
+// Per event, not a global profile setting: someone may be happy to appear in
+// photos from a cooking session and not from a health screening.
+const photoConsent = ref(false);
 
 function isFull(ev) {
   return ev.maxSignups != null && ev.numSignups >= ev.maxSignups;
@@ -195,8 +225,15 @@ async function joinEvent() {
   joinError.value = '';
   const eventId = selectedEvent.value.id;
   try {
-    await apiClient.post('/beneficiary/events/registration', { eventID: eventId });
+    await apiClient.post('/beneficiary/events/registration', {
+      eventID: eventId,
+      photoConsent: photoConsent.value,
+    });
     applyRegistration(eventId, { registered: true, delta: 1 });
+    // Reset for the next event they join. Consent is given per event, not
+    // once for everything — someone may be happy to appear in photos from a
+    // cooking session and not from a health screening.
+    photoConsent.value = false;
   } catch (e) {
     joinError.value = e?.message || 'Could not join this event.';
   } finally {
@@ -277,6 +314,8 @@ function normaliseEvents(events){
       endDate: toDate(end),
       startTime: toTime(start),
       endTime: toTime(end),
+      // Photo uploads only make sense once the event is over.
+      hasEnded: end < new Date(),
       color: e.interest_tags?.[0],
       operator_id: e.operator_id,
       numSignups: e.num_signups ?? 0,

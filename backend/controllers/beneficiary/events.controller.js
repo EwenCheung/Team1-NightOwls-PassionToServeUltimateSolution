@@ -117,11 +117,27 @@ export const getEventsFiltered = async (req, res) => {
   }
 };
 
+export const getRecentAttendedEvents = async (req, res) => {
+  try {
+    const beneficiaryID = req.session?.user?.beneficiary_id;
+    const events = await eventsModel.getRecentAttendedEvents(beneficiaryID);
+    return res.status(200).json({ events });
+  } catch (e) {
+    return res.status(e.status || 500).json({ error: e.message });
+  }
+};
+
 export const signUpEvent = async (req, res) => {
   try {
-    const { eventID, response_id } = req.body;
+    const { eventID, response_id, photoConsent } = req.body;
     const beneficiaryID = req.session?.user?.beneficiary_id;
-    const results = await eventsModel.signUpEvent(beneficiaryID, eventID, response_id);
+    // Strict `=== true`: an absent field, "false", or 0 all mean no.
+    const results = await eventsModel.signUpEvent(
+      beneficiaryID,
+      eventID,
+      response_id,
+      photoConsent === true
+    );
     return res.status(200).json(results);
   } catch (e) {
     if (e.status) {

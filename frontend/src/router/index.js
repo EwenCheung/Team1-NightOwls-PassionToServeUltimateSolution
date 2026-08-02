@@ -24,11 +24,33 @@ import VolunteerOpportunities from '@/pages/Volunteer/OpportunityBrowser.vue'
 import VolunteerShifts from '@/pages/Volunteer/MyShifts.vue'
 import VolunteerCertificates from '@/pages/Volunteer/HoursCertificates.vue'
 import VolunteerAnnouncements from '@/pages/Volunteer/Announcements.vue'
+// Public, no account required. Lazy-loaded: a logged-in operator should not
+// pay for the public marketing pages in their initial bundle, and a
+// logged-out visitor should not download the whole app to read one story.
+const PublicBlogIndex = () => import('@/pages/Public/BlogIndex.vue')
+const PublicBlogPost = () => import('@/pages/Public/BlogPost.vue')
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     { path: '/', name: 'login', component: Login, meta: { public: true } },
+
+    // Public event recaps. `public: true` with no `requiresAuth`, so the
+    // guard lets a logged-out visitor straight through. Unlike '/', these
+    // do NOT bounce a signed-in user to their role landing page — an
+    // operator following the "View public page" link should see the page.
+    {
+      path: '/blog',
+      name: 'public-blog',
+      component: PublicBlogIndex,
+      meta: { public: true },
+    },
+    {
+      path: '/blog/:id',
+      name: 'public-blog-post',
+      component: PublicBlogPost,
+      meta: { public: true },
+    },
     {
       path: '/personalcalendar',
       name: 'personalcalendar',

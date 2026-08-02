@@ -61,6 +61,25 @@
             <p v-if="shift.help_tasks?.length" class="mt-2 inline-flex w-fit items-center gap-1.5 rounded-full border-2 border-line bg-coral px-2.5 py-0.5 text-xs font-bold text-ink">
               {{ shift.help_tasks.length }} task{{ shift.help_tasks.length === 1 ? '' : 's' }} need help
             </p>
+
+            <!-- Photo upload appears only once the shift is over. Kept
+                 outside the card's click target so opening the uploader
+                 doesn't also open the shift detail modal. -->
+            <div v-if="hasEnded(shift)" class="mt-4" @click.stop>
+              <button
+                v-if="openUploadFor !== shift.event_id"
+                type="button"
+                class="ps-btn ps-btn-ghost !min-h-10 !text-sm"
+                @click="openUploadFor = shift.event_id"
+              >
+                📷 Add photos from this event
+              </button>
+              <EventPhotoUpload
+                v-else
+                :event-id="shift.event_id"
+                role="volunteer"
+              />
+            </div>
           </div>
         </div>
       </div>
@@ -84,6 +103,7 @@ import PageHero from '@/components/PageHero.vue'
 import StateBlock from '@/components/StateBlock.vue'
 import LoadingScreen from '@/components/LoadingScreen.vue'
 import ShiftDetailModal from '@/components/Modal/ShiftDetailModal.vue'
+import EventPhotoUpload from '@/components/Blog/EventPhotoUpload.vue'
 import { apiClient } from '@/utils/api'
 import { useToast } from '@/composables/useToast'
 
@@ -91,6 +111,12 @@ const shifts = ref([])
 const loading = ref(true)
 const error = ref('')
 const activeShift = ref(null)
+
+// Which shift's photo uploader is expanded. One at a time: the card list is
+// the main thing on this page and four open uploaders would bury it.
+const openUploadFor = ref(null)
+
+const hasEnded = (shift) => !!shift?.end_ts && new Date(shift.end_ts) < new Date()
 const busyTaskId = ref(null)
 
 const { showSuccess, showError, showInfo } = useToast()

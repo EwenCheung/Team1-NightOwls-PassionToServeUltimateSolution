@@ -1,0 +1,175 @@
+import fetch from "node-fetch";
+
+const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
+
+// Vision-capable. Same family as the text-only calls elsewhere in the app
+// (aiNotes.js, aiQuiz.js), so there's one provider and one key to manage.
+export const MODEL = "gpt-4o-mini";
+
+// Cap on how many photos go into a single request. Each image is a real
+// chunk of tokens, and past roughly this many the model starts summarising
+// the set rather than describing the event.
+const MAX_PHOTOS = 8;
+
+// Turns a set of event photos into a drafted public recap post:
+//   { title, intro, body: [{heading, paragraphs: [...]}], closing }
+//
+// The caller (models/operator/eventBlog.model.js) is responsible for only
+// ever passing photos that are consented and not operator-excluded. This
+// function does not re-check that, but it is the last place it would be
+// cheap to, so the contract is stated loudly here:
+//
+//   PRECONDITION: every URL in `photos` has consent_ok = true.
+//
+// Throws a clear error (never crashes the process) if no OPENAI_API_KEY is
+// configured or the provider call fails. Callers surface that to the
+// operator and leave any existing draft untouched.
+export async function generateBlogFromPhotos(event, photos = []) {
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) {
+    throw new Error("AI blog generation is not configured (missing OPENAI_API_KEY).");
+  }
+
+  const usable = photos.filter((p) => p?.url).slice(0, MAX_PHOTOS);
+  if (usable.length === 0) {
+    throw new Error(
+      "No usable photos for this event. Photos must be uploaded and have photo consent before a recap can be written."
+    );
+  }
+
+  const when = event?.start_ts
+    ? new Date(event.start_ts).toLocaleDateString("en-SG", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })
+    : "a recent date";
+
+  const captions = usable
+    .map((p, i) => (p.caption ? `Photo ${i + 1}: ${p.caption}` : null))
+    .filter(Boolean)
+    .join("\n");
+
+  const tags = Array.isArray(event?.interest_tags) ? event.interest_tags.join(", ") : "";
+
+  // The constraints below are not stylistic preferences. The subjects are
+  // migrant workers and this text is published on an open page, so the
+  // model is told explicitly not to identify anyone or infer anything about
+  // them, and not to invent facts a photo cannot show.
+  const prompt = `You are writing a short, warm recap post for a community organisation's public website. The post celebrates an event that has already happened and encourages readers to join the next one.
+
+EVENT DETAILS
+Title: ${event?.title || "Community event"}
+Date: ${when}
+Location: ${event?.location || "Singapore"}
+${tags ? `Activity type: ${tags}` : ""}
+${event?.description ? `Event description: ${event.description}` : ""}
+${captions ? `\nCaptions supplied by the people who uploaded the photos:\n${captions}` : ""}
+
+You are also given ${usable.length} photo${usable.length === 1 ? "" : "s"} from the event. Write about what is actually visible in them.
+
+HARD RULES — these matter more than style:
+- NEVER name, describe or single out an identifiable individual. No "a young man in a blue shirt", no ages, no physical descriptions.
+- NEVER guess or mention anyone's nationality, ethnicity, religion, employer, or immigration status.
+- NEVER invent numbers, quotes, names or outcomes. If a photo does not show it, do not write it. No "over 50 people attended" unless that is in the event details.
+- Do NOT use the word "beneficiary", "underprivileged", "less fortunate", or "helping the needy". Write about participants and guests as people who came along, not as recipients of charity.
+- Write in plain, everyday English. Short sentences. No corporate or fundraising jargon.
+
+STYLE
+- Warm and specific, not gushing. Describe what happened.
+- Around 250-350 words in total.
+
+Return JSON in exactly this shape:
+{
+  "title": "a short, inviting headline, at most 90 characters",
+  "intro": "one short opening paragraph setting the scene",
+  "body": [
+    { "heading": "short section heading", "paragraphs": ["...", "..."] }
+  ],
+  "closing": "one short paragraph inviting the reader to join the next event"
+}
+
+Use 2 or 3 sections in "body".`;
+
+  const content = [
+    { type: "text", text: prompt },
+    // detail: "low" keeps cost and latency sane. These are recap photos, not
+    // documents — the model does not need to read fine print in them.
+    ...usable.map((p) => ({
+      type: "image_url",
+      image_url: { url: p.url, detail: "low" },
+    })),
+  ];
+
+  const res = await fetch(OPENAI_API_URL, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model: MODEL,
+      messages: [
+        {
+          role: "system",
+          content:
+            "You return only valid JSON, no other text, no markdown fences. You never identify individuals in photographs and never state facts you cannot see.",
+        },
+        { role: "user", content },
+      ],
+      response_format: { type: "json_object" },
+      max_tokens: 1200,
+    }),
+  });
+
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(`AI provider error (${res.status}): ${text.slice(0, 200)}`);
+  }
+
+  const data = await res.json();
+  const raw = data?.choices?.[0]?.message?.content?.trim();
+  if (!raw) throw new Error("AI provider returned an empty response.");
+
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new Error("AI provider returned malformed JSON.");
+  }
+
+  return normaliseDraft(parsed, event, usable.length);
+}
+
+// Coerces whatever the model returned into the exact shape the database
+// column and the UI expect. Kept exported so it can be unit-tested without
+// making a network call — the drift cases (a bare string section, a missing
+// paragraphs array) are the realistic failure mode, not a total outage.
+export function normaliseDraft(parsed, event = {}, photoCount = 0) {
+  const body = (Array.isArray(parsed?.body) ? parsed.body : [])
+    .map((section) => {
+      if (typeof section === "string") {
+        return { heading: "", paragraphs: [section] };
+      }
+      const paragraphs = Array.isArray(section?.paragraphs)
+        ? section.paragraphs.filter((p) => typeof p === "string" && p.trim())
+        : typeof section?.content === "string" && section.content.trim()
+          ? [section.content.trim()]
+          : [];
+      return { heading: String(section?.heading || "").trim(), paragraphs };
+    })
+    .filter((s) => s.paragraphs.length > 0);
+
+  // title is VARCHAR(120) in the schema. Truncate rather than let the
+  // insert throw on a model that ignored the character limit.
+  const rawTitle = String(parsed?.title || "").trim() || `${event?.title || "Our recent event"}`;
+  const title = rawTitle.length > 120 ? rawTitle.slice(0, 117).trimEnd() + "…" : rawTitle;
+
+  return {
+    title,
+    intro: String(parsed?.intro || "").trim(),
+    body,
+    closing: String(parsed?.closing || "").trim(),
+    photoCount,
+  };
+}

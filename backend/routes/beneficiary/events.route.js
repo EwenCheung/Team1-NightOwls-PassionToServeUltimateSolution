@@ -11,3 +11,5 @@ router.post("/favourite", eventsController.favouriteEvent)
 router.delete("/unregistration", eventsController.unSignUpEvent)
 router.delete("/unfavourite", eventsController.unfavouriteEvent)
 router.get("/calendar", eventsController.getEventCalendarByMonth)
+// Literal path, declared before any /:id route so it isn't swallowed.
+router.get("/recent-attended", eventsController.getRecentAttendedEvents)

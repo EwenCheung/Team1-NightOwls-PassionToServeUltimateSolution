@@ -40,6 +40,30 @@
       </template>
     </PageHero>
 
+    <!-- Prompt to share photos from an event that just finished.
+         Without this the uploader is effectively undiscoverable — it lives
+         inside an event popup, and nobody navigates back through a calendar
+         to reach an event that already happened.
+         Only shown for events they haven't already added photos to, so it
+         disappears once acted on instead of nagging. -->
+    <RouterLink
+      v-if="photoPrompt"
+      to="/personalcalendar"
+      class="ps-card ps-hover-lift mb-6 flex flex-wrap items-center gap-4 p-4"
+    >
+      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-lime-tint text-2xl">
+        📷
+      </span>
+      <span class="min-w-0 flex-1">
+        <span class="ps-eyebrow !text-[0.625rem] block">You went to this</span>
+        <span class="ps-display block truncate text-lg">{{ photoPrompt.title }}</span>
+        <span class="block text-sm text-ink-soft">
+          Add your photos and we might use them in a story about the day.
+        </span>
+      </span>
+      <span class="ps-btn ps-btn-lime !min-h-10 !text-sm">Add photos</span>
+    </RouterLink>
+
     <!-- Filter -->
     <FilterCard class="mb-6" v-model="filters" :tags="ALL_INTEREST_TAGS" :showFollowed="false"/>
 
@@ -241,7 +265,22 @@ onMounted(async () => {
     loadEvents();
   }
   loadContinueLearning();
+  loadPhotoPrompt();
 })
+
+// The most recent event they attended and haven't added photos to yet.
+// Best-effort, same as the courses widget: if this fails the prompt just
+// doesn't appear, which is a far better outcome than breaking Home.
+const photoPrompt = ref(null);
+async function loadPhotoPrompt() {
+  try {
+    const res = await apiClient.get('/beneficiary/events/recent-attended');
+    photoPrompt.value =
+      (res?.events || []).find((e) => (e.my_photo_count ?? 0) === 0) || null;
+  } catch {
+    photoPrompt.value = null;
+  }
+}
 
 // Best-effort — the courses widget shouldn't block or break the rest of
 // Home if this fails (e.g. courses feature not migrated on this DB yet).
