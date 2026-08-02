@@ -26,26 +26,26 @@ import VolunteerOpportunities from '@/pages/Volunteer/OpportunityBrowser.vue'
 import VolunteerShifts from '@/pages/Volunteer/MyShifts.vue'
 import VolunteerCertificates from '@/pages/Volunteer/HoursCertificates.vue'
 import VolunteerAnnouncements from '@/pages/Volunteer/Announcements.vue'
-import VolunteerPublicBrowse from '@/pages/Volunteer/PublicBrowse.vue'
-import BeneficiaryPublicBrowse from '@/pages/Beneficiary/PublicBrowse.vue'
+import PublicBrowse from '@/pages/Events/PublicBrowse.vue'
 import PublicEventDetail from '@/pages/Events/PublicEventDetail.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     { path: '/', name: 'login', component: Login, meta: { public: true } },
+    // One public list for both audiences. Splitting it asked a visitor to
+    // classify themselves as participant or volunteer before they had seen a
+    // single event; the choice now lives on the event page, where they've
+    // actually read what it is. The old paths redirect so QR codes and links
+    // already printed or posted keep working.
     {
-      path: '/volunteer/browse',
-      name: 'volunteerpublicbrowse',
-      component: VolunteerPublicBrowse,
+      path: '/browse',
+      name: 'publicbrowse',
+      component: PublicBrowse,
       meta: { public: true },
     },
-    {
-      path: '/beneficiary/browse',
-      name: 'beneficiarypublicbrowse',
-      component: BeneficiaryPublicBrowse,
-      meta: { public: true },
-    },
+    { path: '/volunteer/browse', redirect: { name: 'publicbrowse' } },
+    { path: '/beneficiary/browse', redirect: { name: 'publicbrowse' } },
     {
       path: '/events/:id',
       name: 'publiceventdetail',
