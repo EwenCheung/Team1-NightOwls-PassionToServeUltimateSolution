@@ -26,11 +26,53 @@ import VolunteerOpportunities from '@/pages/Volunteer/OpportunityBrowser.vue'
 import VolunteerShifts from '@/pages/Volunteer/MyShifts.vue'
 import VolunteerCertificates from '@/pages/Volunteer/HoursCertificates.vue'
 import VolunteerAnnouncements from '@/pages/Volunteer/Announcements.vue'
+// Public, no account required. Lazy-loaded: a logged-in operator should not
+// pay for the public marketing pages in their initial bundle, and a
+// logged-out visitor should not download the whole app to read one story.
+const PublicBlogIndex = () => import('@/pages/Public/BlogIndex.vue')
+const PublicBlogPost = () => import('@/pages/Public/BlogPost.vue')
+import PublicBrowse from '@/pages/Events/PublicBrowse.vue'
+import PublicEventDetail from '@/pages/Events/PublicEventDetail.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     { path: '/', name: 'login', component: Login, meta: { public: true } },
+    // Public event recaps. `public: true` with no `requiresAuth`, so the
+    // guard lets a logged-out visitor straight through. Unlike '/', these
+    // do NOT bounce a signed-in user to their role landing page — an
+    // operator following the "View public page" link should see the page.
+    {
+      path: '/blog',
+      name: 'public-blog',
+      component: PublicBlogIndex,
+      meta: { public: true },
+    },
+    {
+      path: '/blog/:id',
+      name: 'public-blog-post',
+      component: PublicBlogPost,
+      meta: { public: true },
+    },
+    // One public list for both audiences. Splitting it asked a visitor to
+    // classify themselves as participant or volunteer before they had seen a
+    // single event; the choice now lives on the event page, where they've
+    // actually read what it is. The old paths redirect so QR codes and links
+    // already printed or posted keep working.
+    {
+      path: '/browse',
+      name: 'publicbrowse',
+      component: PublicBrowse,
+      meta: { public: true },
+    },
+    { path: '/volunteer/browse', redirect: { name: 'publicbrowse' } },
+    { path: '/beneficiary/browse', redirect: { name: 'publicbrowse' } },
+    {
+      path: '/events/:id',
+      name: 'publiceventdetail',
+      component: PublicEventDetail,
+      meta: { public: true },
+    },
     {
       path: '/personalcalendar',
       name: 'personalcalendar',

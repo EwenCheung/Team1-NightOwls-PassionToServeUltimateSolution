@@ -77,6 +77,15 @@
               Join an event or learn a new skill · Give your time as a volunteer
             </p>
 
+            <!-- Browse without an account first — the QR-code / Facebook-post
+                 funnel lands here too. Deliberately secondary (text links, not
+                 buttons) so the login CTAs above stay the primary action. -->
+            <div class="mt-5 flex flex-wrap justify-center gap-x-6 gap-y-1 text-sm font-semibold opacity-0 animate-fadeIn delay-2100" style="pointer-events: auto;">
+              <RouterLink to="/browse" class="text-teal-deep underline-offset-4 hover:underline">
+                Browse events without an account
+              </RouterLink>
+            </div>
+
             <div class="flex flex-col items-center mt-14 sm:mt-16 animate-fadeIn-up delay-2500 first-section-text" style="pointer-events: auto;">
               <span class="ps-eyebrow mb-2">Scroll to find out more</span>
               <div class="animate-bounce text-2xl text-teal-deep" aria-hidden="true">↓</div>
@@ -587,7 +596,7 @@
 <script setup>
 import Header from "../components/Header/Header.vue"
 import { ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import gsap from "gsap"
 import ScrollTrigger from "gsap/ScrollTrigger"
 import ScrollSmoother from "gsap/ScrollSmoother"
@@ -604,8 +613,32 @@ import { apiClient } from '@/utils/api'
 
 gsap.registerPlugin(ScrollTrigger, ScrollSmoother)
 
+const route = useRoute()
 const router = useRouter()
 const { refresh: refreshAuth } = useAuth()
+
+// A QR code or a shared link can land someone on a role-gated page (e.g. the
+// public event detail page's "Sign up" button) before they've logged in —
+// the router guard sends them here with ?redirect=<path>. Once they log in,
+// send them back there instead of the generic per-role landing page, but
+// only if that path actually belongs to the role they just signed in as
+// (a beneficiary's redirect target shouldn't be honoured after an operator
+// login, e.g. from a different tab/flow).
+function postLoginDestination(role, fallback) {
+  const redirect = route.query.redirect
+  if (typeof redirect === 'string' && redirect.startsWith('/')) {
+    const rolePrefixes = {
+      beneficiary: ['/events/', '/home', '/eventcalendar', '/courses', '/profile', '/announcement', '/notes', '/personalcalendar'],
+      volunteer: ['/events/', '/volunteer/'],
+      operator: ['/events/', '/operator'],
+    }
+    const allowed = rolePrefixes[role] || []
+    if (allowed.some((p) => redirect.startsWith(p))) {
+      return redirect
+    }
+  }
+  return fallback
+}
 
 const frame2 = ref(null)
 const frame3 = ref(null)
@@ -764,7 +797,7 @@ async function beneficiarySignIn() {
     await apiClient.post('/auth/verify', { supabaseToken: token, role: 'beneficiary' })
     await refreshAuth()
     closeBeneficiaryModal()
-    router.push('/home')
+    router.push(postLoginDestination('beneficiary', '/home'))
   } catch (e) {
     benefError.value = e.message || 'Sign in failed. Check your credentials.'
   } finally {
@@ -792,7 +825,7 @@ async function beneficiaryRegister() {
       await apiClient.post('/auth/verify', { supabaseToken: token, role: 'beneficiary' })
       await refreshAuth()
       closeBeneficiaryModal()
-      router.push('/home')
+      router.push(postLoginDestination('beneficiary', '/home'))
     } else {
       benefMessage.value = 'Account created! Check your email to confirm, then sign in.'
       benefTab.value = 'signin'
@@ -843,7 +876,7 @@ async function volunteerSignIn() {
     await apiClient.post('/auth/verify', { supabaseToken: token, role: 'volunteer' })
     await refreshAuth()
     closeVolunteerModal()
-    router.push('/volunteer/opportunities')
+    router.push(postLoginDestination('volunteer', '/volunteer/opportunities'))
   } catch (e) {
     volError.value = e.message || 'Sign in failed. Check your credentials.'
   } finally {
@@ -871,7 +904,7 @@ async function volunteerRegister() {
       await apiClient.post('/auth/verify', { supabaseToken: token, role: 'volunteer' })
       await refreshAuth()
       closeVolunteerModal()
-      router.push('/volunteer/opportunities')
+      router.push(postLoginDestination('volunteer', '/volunteer/opportunities'))
     } else {
       volMessage.value = 'Account created! Check your email to confirm, then sign in.'
       volTab.value = 'signin'
@@ -922,7 +955,7 @@ async function operatorSignIn() {
     await apiClient.post('/auth/verify', { supabaseToken: token, role: 'operator' })
     await refreshAuth()
     closeOperatorModal()
-    router.push('/operator')
+    router.push(postLoginDestination('operator', '/operator'))
   } catch (e) {
     opError.value = e.message || 'Sign in failed. Check your credentials.'
   } finally {
@@ -950,7 +983,7 @@ async function operatorRegister() {
       await apiClient.post('/auth/verify', { supabaseToken: token, role: 'operator' })
       await refreshAuth()
       closeOperatorModal()
-      router.push('/operator')
+      router.push(postLoginDestination('operator', '/operator'))
     } else {
       opMessage.value = 'Account created! Check your email to confirm, then sign in.'
       operatorTab.value = 'signin'
@@ -1000,7 +1033,7 @@ const faqs = ref([
         { type: 'General', question: "Is it available in my language?", answer: "Yes. Use the language selector at the top of the page to switch between English, Tamil, Bengali, Mandarin, Bahasa Indonesia and Burmese. Course notes are generated in your chosen language too.", open: false },
         { type: 'General', question: "Does it work on a phone?", answer: "Yes. The platform is designed mobile-first and can be added to your home screen like an app, with no download needed.", open: false },
         { type: 'Member', question: "How do I sign in?", answer: "Tap 'Member Login'. If it's your first time, use the Register tab to create an account with your email address and a password. After that, sign in with the same details.", open: false },
-        { type: 'Member', question: "How do I join an event?", answer: "Browse events on the Home page or Calendar, open one you're interested in, and register. Registered events appear in My Calendar.", open: false },
+        { type: 'Member', question: "How do I join an event?", answer: "Browse events on the Home page or Events, open one you're interested in, and register. Registered events appear in My Events.", open: false },
         { type: 'Member', question: "What are courses?", answer: "Short video lessons grouped into tracks such as computer literacy, English, financial literacy, digital safety and cooking. Finish one course to unlock the next in that track.", open: false },
         { type: 'Member', question: "What are AI notes?", answer: "For each course you can generate detailed written notes from the video, with an overview, explained sections, key terms and a practice tip. They're saved so you can read them again anytime without rewatching.", open: false },
         { type: 'Volunteer', question: "How do I sign in as a volunteer?", answer: "Tap 'Volunteer Login'. Use the Register tab the first time to create an account with your email address and a password, then sign in with the same details.", open: false },
@@ -1022,6 +1055,12 @@ let smoother = null
 let snapTriggers = []
 
 onMounted(async () => {
+  // Arriving from "Help out as volunteer" on a public event page. The visitor
+  // already said which way in they wanted, so open that door rather than
+  // showing two buttons and making them repeat themselves.
+  if (route.query.as === 'volunteer') showVolunteerModal.value = true
+  else if (route.query.as === 'member') showBeneficiaryModal.value = true
+
   const sections = document.querySelectorAll('section, main')
   const observer = new IntersectionObserver((entries) => {
     entries.forEach(entry => {

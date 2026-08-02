@@ -97,10 +97,33 @@
                     </svg>
                     <span class="whitespace-nowrap">Export Attendance</span>
                   </button>
+                  <button @click="openQrModal"
+                    :disabled="!store.selectedEvent?.is_published"
+                    :title="!store.selectedEvent?.is_published ? 'Publish the event first' : 'Generate a QR code linking to this event'"
+                    class="ps-btn ps-btn-ghost">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v2m0-2v-2m0 2h2m-2-2h-2m6-8v2m0-2h2m-2 0h-2M4 8h4M4 4h4v4H4V4zm12 0h4v4h-4V4zM4 16h4v4H4v-4z" />
+                    </svg>
+                    <span class="whitespace-nowrap">Generate QR</span>
+                  </button>
                 </div>
               </div>
               </section>
             </div>
+
+            <Transition name="fade-backdrop" appear>
+              <div v-if="showQrModal" class="fixed inset-0 z-[200] flex items-center justify-center bg-ink/70 backdrop-blur-sm px-4" @click.self="showQrModal = false">
+                <div class="ps-card relative w-full max-w-sm !bg-ink overflow-hidden">
+                  <QrCodeModal
+                    :value="publicEventUrl"
+                    :name="store.selectedEvent?.title"
+                    title="Event QR Code"
+                    value-label="Link"
+                    @close="showQrModal = false"
+                  />
+                </div>
+              </div>
+            </Transition>
             <NewEventForm v-if="showEditFormModal" :visible="showEditFormModal" @created="handleCreated" @close="handleClose" :isNew="false" :eventData="store.selectedEvent"/>
             <Transition name="fade-backdrop" appear>
               <div v-if="showEditFormModal" class="fixed inset-0 z-51 bg-ink/45 backdrop-blur-sm"></div>
@@ -181,6 +204,10 @@
                     :event-id="store.selectedEvent?.event_id"
                 />
 
+                <EventBlogPanel v-else-if="activeTab === 'blog'"
+                    :event-id="store.selectedEvent?.event_id"
+                />
+
                 <ConfirmUnregisterModal
                     :visible="showConfirmModal"
                     title="Confirm Unregister"
@@ -219,16 +246,19 @@ import StateBlock from '@/components/StateBlock.vue'
   import ClubSelectEvent from '@/components/Button/ClubSelectEvent.vue'
   import ClubSummaryCard from '@/components/Card/ClubSummaryCard.vue'
   import ConfirmUnregisterModal from '@/components/Modal/ConfirmUnregisterModal.vue'
+  import QrCodeModal from '@/components/Modal/QrCodeModal.vue'
   import LoadingScreen from '@/components/LoadingScreen.vue'
   import NewEventForm from '@/components/Modal/NewEventForm.vue'
   import BeneficiaryTable from '@/components/People/BeneficiaryTable.vue'
   import VolunteerTable from '@/components/People/VolunteerTable.vue'
   import KanbanBoard from '@/components/Kanban/KanbanBoard.vue'
+  import EventBlogPanel from '@/components/Blog/EventBlogPanel.vue'
 
   const peopleTabs = [
     { key: 'beneficiaries', label: 'Members' },
     { key: 'volunteers', label: 'Volunteers' },
     { key: 'logistics', label: 'Logistics' },
+    { key: 'blog', label: 'Blog' },
   ]
   const activeTab = ref('beneficiaries')
 
@@ -244,6 +274,7 @@ import StateBlock from '@/components/StateBlock.vue'
   const showEditFormModal = ref(false)
   const showConfirmModal = ref(false)
   const showDeleteEventModal = ref(false)
+  const showQrModal = ref(false)
   const publishing = ref(false)
   const loadingEvents = ref(true)
   const beneficiaryToDelete = ref(null)
@@ -278,6 +309,19 @@ import StateBlock from '@/components/StateBlock.vue'
     const presentCount = beneficiaries.value.filter(b => b.present === true).length;
     return { ...store.selectedEvent, present: presentCount };
   });
+
+  // Public event page lives on the frontend origin (the same host this
+  // operator UI is served from), not the API — /events/:id is a frontend
+  // route that itself calls the /public/events API.
+  const publicEventUrl = computed(() => {
+    if (!store.selectedEvent?.event_id) return '';
+    return `${window.location.origin}/events/${store.selectedEvent.event_id}`;
+  });
+
+  function openQrModal() {
+    if (!store.selectedEvent?.is_published) return;
+    showQrModal.value = true;
+  }
 
   // Right after login the session cookie can lose a narrow race against
   // this call (browser hasn't committed Set-Cookie yet) — shows up as a

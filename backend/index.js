@@ -5,7 +5,9 @@ import { router as beneficiaryRoute } from "./routes/beneficiary/beneficiary.rou
 import { router as operatorRoute }    from "./routes/operator/operator.route.js";
 import { router as volunteerRoute }   from "./routes/volunteer/volunteer.route.js";
 import { router as formRoute }        from "./routes/forms.route.js";
-import { router as authRoute }        from "./routes/auth.route.js";
+import { router as authRoute }         from "./routes/auth.route.js";
+import { router as publicBlogRoute }   from "./routes/public/public.route.js";
+import { router as publicEventsRoute } from "./routes/public/events.route.js";
 
 import { requireAuth } from "./helpers/requireAuth.js";
 import session from "express-session";
@@ -97,6 +99,14 @@ app.use((req, res, next) => {
   next();
 });
 app.use("/auth",       authRoute);
+
+// Unauthenticated. Serves only published blog posts, to readers with no
+// account at all — the whole point of the public recap page is that someone
+// who has never heard of us can read it and decide to come along.
+// Deliberately mounted before every requireAuth tree so no session is
+// consulted; see routes/public/public.route.js for what it exposes.
+app.use("/public/events", publicEventsRoute);
+app.use("/public",     publicBlogRoute);
 app.use("/forms",      requireAuth(),            formRoute);
 app.use("/beneficiary", requireAuth("beneficiary"), beneficiaryRoute);
 app.use("/operator",   requireAuth("operator"),  operatorRoute);

@@ -24,7 +24,7 @@
 
   <main class="flex-1 flex flex-col px-2 pt-6 sm:px-6 lg:px-40 relative">
     <PageHero
-      eyebrow="Calendar"
+      eyebrow="Events"
       title="Every event,"
       highlight="one month at a time"
       lede="See what's coming up across all programmes, then open any day to sign up."
@@ -41,6 +41,7 @@
     :events="filteredEvents"
     :can-add="false"
     :can-add-export="true"
+    :month-view-label="t('calendar.calendarView')"
     @view-event="openEventDetails"
     @day-events="openDayEvents"
     @next-month="nextMonth"
@@ -51,9 +52,9 @@
 
   <Transition name="fade-backdrop" appear>
 
-    <div v-if="selectedEvent" class="fixed inset-0 bg-ink/45 backdrop-blur-sm flex items-center justify-center z-[99]"
+    <div v-if="selectedEvent" class="fixed inset-0 z-[99] flex items-start justify-center overflow-y-auto bg-ink/45 px-4 py-6 backdrop-blur-sm sm:items-center"
     @click="closeEventDetails">
-      <div class="ps-card relative w-full max-w-lg p-6"
+      <div class="ps-card relative max-h-[calc(100vh-3rem)] w-full max-w-lg overflow-y-auto p-6"
       @click.stop>
         <div class="flex items-center justify-between mb-4">
           <h2 class="text-2xl font-bold">{{ selectedEvent.title }}</h2>
@@ -87,6 +88,25 @@
             {{ t('events.joined') }}
           </span>
 
+          <!-- Photo consent, asked at the point of joining rather than
+               buried in a profile setting. Unticked by default: appearing on
+               a public page has to be agreed to, not assumed. Worded in
+               plain language because many readers are using their second
+               language. -->
+          <label
+            v-if="!selectedEvent.registered"
+            class="mb-3 flex w-full cursor-pointer items-start gap-3 rounded-lg border border-line/20 bg-canvas p-3"
+          >
+            <input
+              type="checkbox"
+              v-model="photoConsent"
+              class="mt-0.5 h-5 w-5 shrink-0 rounded border-line/30"
+            />
+            <span class="text-sm leading-6 text-ink-soft">
+              {{ t('events.photoConsent') }}
+            </span>
+          </label>
+
           <button
             v-if="!selectedEvent.registered"
             @click="joinEvent"
@@ -105,10 +125,26 @@
           </button>
         </div>
 
-        <p v-if="selectedEvent.registered" class="mt-2 text-base text-lime-deep font-medium">
+        <p v-if="selectedEvent.registered && !selectedEvent.hasEnded" class="mt-2 text-base text-lime-deep font-medium">
           ✓ {{ t('events.youAreGoing') }}
         </p>
         <p v-if="joinError" class="mt-2 text-base text-coral-deep">{{ joinError }}</p>
+
+        <!-- Joining is the only upload requirement for this MVP. Keep the
+             destination visible before joining so the next step is clear. -->
+        <section class="mt-5 border-t-2 border-line/12 pt-5">
+          <EventPhotoUpload
+            v-if="selectedEvent.registered"
+            :event-id="selectedEvent.id"
+            role="beneficiary"
+          />
+          <div v-else class="rounded-2xl bg-canvas-deep/60 p-4">
+            <p class="ps-eyebrow">Event photos</p>
+            <p class="mt-1 text-sm leading-6 text-ink-soft">
+              Join this event to upload and share photos.
+            </p>
+          </div>
+        </section>
       </div>
     </div>
   </Transition>
@@ -162,6 +198,7 @@ import FilterCard from '@/components/Card/FilterCard.vue';
 import Calendar from '@/components/Calendar/Calendar.vue';
 import LoadingScreen from '@/components/LoadingScreen.vue';
 import PageTabs from '@/components/PageTabs.vue';
+import EventPhotoUpload from '@/components/Blog/EventPhotoUpload.vue';
 import { ALL_INTEREST_TAGS } from '@/constants/interests';
 
 const { loading: loadingUser, error: authError, loadOnce, refresh } = useAuth();
@@ -175,6 +212,9 @@ const calendarTabs = computed(() => [
 // ── Join / leave from the calendar's event modal ───────────────────────
 const joining = ref(false);
 const joinError = ref('');
+// Per event, not a global profile setting: someone may be happy to appear in
+// photos from a cooking session and not from a health screening.
+const photoConsent = ref(false);
 
 function isFull(ev) {
   return ev.maxSignups != null && ev.numSignups >= ev.maxSignups;
@@ -198,8 +238,15 @@ async function joinEvent() {
   joinError.value = '';
   const eventId = selectedEvent.value.id;
   try {
-    await apiClient.post('/beneficiary/events/registration', { eventID: eventId });
+    await apiClient.post('/beneficiary/events/registration', {
+      eventID: eventId,
+      photoConsent: photoConsent.value,
+    });
     applyRegistration(eventId, { registered: true, delta: 1 });
+    // Reset for the next event they join. Consent is given per event, not
+    // once for everything — someone may be happy to appear in photos from a
+    // cooking session and not from a health screening.
+    photoConsent.value = false;
   } catch (e) {
     joinError.value = e?.message || 'Could not join this event.';
   } finally {
@@ -280,6 +327,8 @@ function normaliseEvents(events){
       endDate: toDate(end),
       startTime: toTime(start),
       endTime: toTime(end),
+      // Used for the attendance-status message; uploads only require joining.
+      hasEnded: end < new Date(),
       color: e.interest_tags?.[0],
       operator_id: e.operator_id,
       numSignups: e.num_signups ?? 0,

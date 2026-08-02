@@ -198,7 +198,10 @@ export const getEventsFiltered = async (
   };
 };
 
-export const signUpEvent = async (beneficiaryID, eventID, response_id) => {
+// photoConsent defaults to false, deliberately. Consent to appear on a
+// publicly readable page has to be given, not assumed from silence — and an
+// older client that doesn't send the field must never be read as a yes.
+export const signUpEvent = async (beneficiaryID, eventID, response_id, photoConsent = false) => {
   const checkRegistration = await sql`
     SELECT registered_at FROM registrations
     WHERE beneficiary_id = ${beneficiaryID} AND event_id = ${eventID};
@@ -230,8 +233,8 @@ export const signUpEvent = async (beneficiaryID, eventID, response_id) => {
   }
 
   const response = await sql`
-        INSERT INTO registrations (beneficiary_id, event_id, response_id)
-        VALUES (${beneficiaryID}, ${eventID}, ${response_id ?? null})
+        INSERT INTO registrations (beneficiary_id, event_id, response_id, photo_consent)
+        VALUES (${beneficiaryID}, ${eventID}, ${response_id ?? null}, ${photoConsent === true})
         RETURNING *`;
 
   await sql`
@@ -323,6 +326,37 @@ export const getEventByID = async (event_id) => {
 // beneficiaryID is optional — when supplied, each row also carries this
 // beneficiary's registration state so the calendar's event modal can show
 // a Join/Leave button and a participant count without a second request.
+/**
+ * Events this beneficiary attended that finished recently, for the "add your
+ * photos" prompt on the home page.
+ *
+ * Without a prompt the uploader is effectively undiscoverable: it lives
+ * inside an event popup, and nobody navigates back through a calendar to
+ * find an event that already happened.
+ *
+ * 30 days is a guess at how long a photo still feels worth sharing. Long
+ * enough to catch someone who only opens the app occasionally, short enough
+ * that the prompt doesn't become permanent furniture.
+ */
+export const getRecentAttendedEvents = async (beneficiaryID) => {
+  return sql`
+    SELECT
+      e.event_id, e.title, e.start_ts, e.end_ts, e.location,
+      COUNT(p.photo_id)::int AS my_photo_count
+    FROM registrations r
+    JOIN events e ON e.event_id = r.event_id
+    LEFT JOIN event_photos p
+      ON p.event_id = e.event_id
+     AND p.uploader_role = 'beneficiary'
+     AND p.uploader_id = ${beneficiaryID}
+    WHERE r.beneficiary_id = ${beneficiaryID}
+      AND e.end_ts < NOW()
+      AND e.end_ts > NOW() - interval '30 days'
+    GROUP BY e.event_id, e.title, e.start_ts, e.end_ts, e.location
+    ORDER BY e.end_ts DESC;
+  `;
+};
+
 export const getEventCalendarByMonth = async (year, month, beneficiaryID = null) => {
   if (month < 1 || month > 12) {
     throw new HttpError(400, "month can only be between 1-12");
