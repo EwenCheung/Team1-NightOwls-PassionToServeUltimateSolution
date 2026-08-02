@@ -134,6 +134,47 @@ export const getRecentAnnouncements = async (operatorID, numAnnouncements) => {
   return response;
 };
 
+export const getPhonesByAudience = async (audience, event_id) => {
+  const phones = new Set();
+
+  if (['all_beneficiaries', 'everyone'].includes(audience)) {
+    const rows = await sql`SELECT phone FROM beneficiaries WHERE phone IS NOT NULL AND phone <> ''`;
+    rows.forEach(r => phones.add(r.phone));
+  }
+
+  if (['all_volunteers', 'everyone'].includes(audience)) {
+    const rows = await sql`SELECT phone FROM volunteers WHERE phone IS NOT NULL AND phone <> ''`;
+    rows.forEach(r => phones.add(r.phone));
+  }
+
+  if (audience === 'event_participants' && event_id) {
+    const rows = await sql`
+      SELECT b.phone FROM beneficiaries b
+      JOIN registrations r ON r.beneficiary_id = b.beneficiary_id
+      WHERE r.event_id = ${event_id} AND b.phone IS NOT NULL AND b.phone <> ''
+    `;
+    rows.forEach(r => phones.add(r.phone));
+  }
+
+  if (audience === 'event_volunteers' && event_id) {
+    const rows = await sql`
+      SELECT v.phone FROM volunteers v
+      JOIN volunteer_assignments va ON va.volunteer_id = v.volunteer_id
+      WHERE va.event_id = ${event_id} AND v.phone IS NOT NULL AND v.phone <> ''
+    `;
+    rows.forEach(r => phones.add(r.phone));
+  }
+
+  return [...phones];
+};
+
+export const logBroadcast = async (event_id, audience, content, status) => {
+  await sql`
+    INSERT INTO broadcast_log (event_id, segment, content, status)
+    VALUES (${event_id ?? null}, ${audience}, ${content}, ${status})
+  `;
+};
+
 export const getOperatorAnnouncements = async (page, numPerPage, operatorID) => {
   const offset = numPerPage * (page - 1);
   const [{ total }] = await sql`

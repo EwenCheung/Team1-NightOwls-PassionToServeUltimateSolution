@@ -18,7 +18,7 @@
 
     <div class="grid md:grid-cols-[1fr_1.2fr] md:h-[680px]">
 
-        <div class="order-1 md:order-2 flex flex-col">
+        <div class="order-1 md:order-2 flex flex-col overflow-y-auto">
             <!-- profile -->
             <div class="px-6 pt-6">
                 <div class="flex items-center gap-3">
@@ -87,7 +87,7 @@
         </div>
 
         <!-- body -->
-        <div class="px-6 mt-2 flex-1">
+        <div class="px-6 mt-2">
         <div class="flex items-center justify-between gap-2 mb-1">
             <span class="ps-label !mb-0">Announcement</span>
             <div class="flex items-center gap-2 text-sm shrink-0">
@@ -108,7 +108,7 @@
             v-model="body"
             rows="10"
             placeholder="Write your announcement here..."
-            class="ps-input h-full min-h-[220px] w-full resize-none p-3"
+            class="ps-input min-h-[220px] w-full resize-none p-3"
         />
         <p v-if="rewriteError" class="mt-1 text-sm font-semibold text-coral-deep">{{ rewriteError }}</p>
 
@@ -125,7 +125,7 @@
         </div>
 
         <!-- ===== FOOTER ===== -->
-        <div class="px-6 py-4 mt-4">
+        <div class="px-6 py-2 mt-2">
 
         <!-- Who this will actually reach. Shown before sending, because
              operators previously had no idea. -->
@@ -143,6 +143,22 @@
                 ({{ reach.beneficiaries }} members, {{ reach.volunteers }} volunteers)</template>.
             </span>
         </div>
+
+        <!-- WhatsApp blast toggle — only meaningful when creating (edits don't re-blast) -->
+        <label v-if="!props.existingData" for="whatsapp-blast" class="mb-3 flex cursor-pointer select-none items-center gap-2 text-sm text-ink-soft">
+            <input
+                id="whatsapp-blast"
+                v-model="whatsappBlast"
+                type="checkbox"
+                class="h-4 w-4 shrink-0 cursor-pointer rounded border-line accent-brand"
+            />
+            <svg class="h-4 w-4 shrink-0 text-teal-deep" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/>
+                <path d="M11.997 2C6.477 2 2 6.476 2 11.994c0 1.96.538 3.793 1.469 5.363L2 22l4.786-1.435A9.947 9.947 0 0011.997 22C17.52 22 22 17.522 22 11.994 22 6.476 17.52 2 11.997 2zm0 18.098a8.07 8.07 0 01-4.337-1.262l-.311-.185-3.214.964.928-3.12-.202-.32a8.069 8.069 0 01-1.237-4.175c0-4.461 3.632-8.093 8.09-8.093 4.458 0 8.09 3.632 8.09 8.093-.001 4.461-3.634 8.098-8.807 8.098z"/>
+            </svg>
+            <span class="text-ink">Send WhatsApp blast</span>
+            <span>(sandbox: recipients must join first)</span>
+        </label>
 
         <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-end">
             <div class="flex flex-col gap-3 md:flex-row md:items-stretch md:w-full lg:w-auto">
@@ -315,6 +331,7 @@ const rewriteError = ref('');
 const rewriteStash = ref(null);
 const autofilling = ref(false);
 const autofillError = ref('');
+const whatsappBlast = ref(true);
 
 const eventsNormalized = computed(() => events.value);
 
@@ -580,8 +597,13 @@ async function submit() {
             await apiClient.patch('/operator/announcements/edit', payload);
             showSuccess('Announcement updated successfully!');
         } else {
+            payload.whatsapp_blast = whatsappBlast.value;
             await apiClient.post('/operator/announcements/post', payload);
-            showSuccess('Announcement posted successfully!');
+            showSuccess(
+                whatsappBlast.value
+                    ? 'Announcement posted! WhatsApp blast sent.'
+                    : 'Announcement posted successfully!'
+            );
         }
         setTimeout(() => {
             emit('created', payload);
