@@ -498,6 +498,21 @@ const durationHours = (event) => {
   return Math.max(0.5, Math.round((ms / 3600000) * 2) / 2); // nearest half hour
 };
 
+// Not every event should hand out a Certificate of Participation. Receiving
+// donated goods is not an achievement, and a certificate for it could read as
+// demeaning; the NGO's own event documentation says wellness sessions get an
+// acknowledgement and no certificate at all. Skill enhancement is the case
+// where a certificate is genuinely proof of something.
+//
+// This is only the DEFAULT — the operator ticks or unticks it when ending the
+// event, which is the moment they have the context to decide. Category is a
+// useful hint rather than a rule: roughly half the events in the database have
+// no category set, so gating on it alone would silently skip most of them.
+//
+// Unknown defaults to OFF deliberately: a missing certificate is one more
+// click, an inappropriate one cannot be unsent.
+export const certificatesDefaultFor = (category) => category === "skill_enhancement";
+
 // Shared by the preview and the real thing, so the confirmation can never
 // promise something different from what the button does.
 const gatherCompletionTargets = async (event, db = sql) => {
@@ -558,6 +573,10 @@ export const getCompletionPreview = async (operatorID, eventID) => {
       // The line that matters most in the confirmation.
       not_present: participants.length - present.length,
       registered_total: participants.length,
+      // What the certificate checkbox should start as, and why — the modal
+      // explains the reason rather than silently pre-ticking.
+      category: event.category ?? null,
+      certificates_default: certificatesDefaultFor(event.category),
     },
   };
 };
@@ -574,8 +593,16 @@ export const getCompletionPreview = async (operatorID, eventID) => {
  *
  * @param volunteers optional [{ volunteer_id, hours }] from the Volunteers tab;
  *                   anyone omitted falls back to the event duration.
+ * @param issueCertificates whether participants get a Certificate of
+ *                   Participation. Omitted falls back to the category default,
+ *                   so the rule holds for any caller rather than living only in
+ *                   the confirmation dialog.
  */
-export const completeEvent = async (operatorID, eventID, { volunteers: overrides = null } = {}) => {
+export const completeEvent = async (
+  operatorID,
+  eventID,
+  { volunteers: overrides = null, issueCertificates = undefined } = {}
+) => {
   const event = await assertOwnsEventReturning(eventID, operatorID);
 
   // Gate on start, not end: a multi-day workshop's organiser reasonably closes
@@ -622,7 +649,14 @@ export const completeEvent = async (operatorID, eventID, { volunteers: overrides
           SET status = 'completed', updated_at = NOW()
           WHERE event_id = ${eventID} AND status <> 'cancelled'`;
 
-    const certificates = await issueEventCertificates(eventID, { operatorID, db: tx });
+    // Volunteer hours always release — the NGO recognises volunteers for every
+    // event type. Participant certificates are the conditional half.
+    const wantCertificates =
+      issueCertificates === undefined ? certificatesDefaultFor(event.category) : !!issueCertificates;
+
+    const certificates = wantCertificates
+      ? await issueEventCertificates(eventID, { operatorID, db: tx })
+      : [];
 
     // COALESCE so re-running keeps the ORIGINAL completion timestamp — the
     // event was ended once; topping up stragglers isn't a second ending.

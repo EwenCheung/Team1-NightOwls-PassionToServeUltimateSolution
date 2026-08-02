@@ -93,7 +93,15 @@ export const completeEvent = async (req, res) => {
     // Optional per-volunteer hour overrides from the Volunteers tab. Omitted
     // volunteers fall back to the event's duration, server-side.
     const volunteers = Array.isArray(req.body?.volunteers) ? req.body.volunteers : null;
-    const result = await eventsModel.completeEvent(operatorID, req.params.id, { volunteers });
+    // Left undefined when the caller doesn't say, so the model falls back to
+    // the category default rather than this endpoint inventing a policy.
+    const issueCertificates =
+      typeof req.body?.issue_certificates === "boolean" ? req.body.issue_certificates : undefined;
+
+    const result = await eventsModel.completeEvent(operatorID, req.params.id, {
+      volunteers,
+      issueCertificates,
+    });
     return res.status(200).json(result);
   } catch (e) {
     if (e.status) return res.status(e.status).json({ error: e.message });

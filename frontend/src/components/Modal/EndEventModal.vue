@@ -31,11 +31,29 @@
 
         <section class="rounded-2xl border-2 border-line/15 bg-canvas-deep/40 p-3">
           <p class="ps-eyebrow !text-ink-soft mb-1.5">Participants</p>
-          <p v-if="preview.participants.to_issue" class="text-sm text-ink">
-            <strong>{{ preview.participants.to_issue }}</strong> marked present will receive a
-            Certificate of Participation
-          </p>
+
+          <!-- Not every event should hand out a certificate. Receiving donated
+               goods isn't an achievement, and the NGO's own documentation gives
+               wellness sessions an acknowledgement rather than a certificate.
+               Defaulted from the event's category, decided here because this is
+               the moment the operator has the context. -->
+          <label
+            v-if="preview.participants.to_issue"
+            class="flex cursor-pointer items-start gap-2.5"
+          >
+            <input
+              type="checkbox"
+              v-model="issueCertificates"
+              class="mt-0.5 h-5 w-5 flex-shrink-0 cursor-pointer rounded-md border-2 border-line accent-brand"
+            />
+            <span class="text-sm text-ink">
+              Issue a Certificate of Participation to the
+              <strong>{{ preview.participants.to_issue }}</strong> marked present
+              <span class="mt-0.5 block text-xs text-ink-soft">{{ certificateHint }}</span>
+            </span>
+          </label>
           <p v-else class="text-sm text-ink-soft">No new certificates to issue.</p>
+
           <p v-if="preview.participants.already_have" class="text-xs text-ink-soft mt-1">
             {{ preview.participants.already_have }} already
             {{ preview.participants.already_have === 1 ? 'has' : 'have' }} one
@@ -60,7 +78,7 @@
 
       <div class="mt-6 flex flex-wrap items-center justify-end gap-3">
         <button class="ps-btn ps-btn-ghost" :disabled="busy" @click="$emit('close')">Cancel</button>
-        <button class="ps-btn ps-btn-primary" :disabled="busy || loading || !!error" @click="$emit('confirm')">
+        <button class="ps-btn ps-btn-primary" :disabled="busy || loading || !!error" @click="$emit('confirm', { issueCertificates })">
           {{ busy ? 'Releasing…' : 'End event & release' }}
         </button>
       </div>
@@ -69,7 +87,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import LoadingScreen from '@/components/LoadingScreen.vue'
 import { apiClient } from '@/utils/api'
 
@@ -82,6 +100,19 @@ const emit = defineEmits(['close', 'confirm'])
 const preview = ref(null)
 const loading = ref(true)
 const error = ref('')
+const issueCertificates = ref(false)
+
+// Explains why the box starts ticked or unticked, so an operator who disagrees
+// knows it's a default and not a rule.
+const CATEGORY_HINT = {
+  skill_enhancement: 'Skill-enhancement events earn a certificate by default.',
+  distribution: "Distribution events don't usually issue certificates — tick to override.",
+  wellness: "Wellness sessions usually get an acknowledgement rather than a certificate — tick to override.",
+}
+const certificateHint = computed(() =>
+  CATEGORY_HINT[preview.value?.participants?.category] ??
+  "This event has no category set, so certificates are off by default — tick if participants should get one."
+)
 
 // Counted server-side rather than from the table's rows: the operator may have
 // toggled attendance in another tab, and the "will receive nothing" line is
@@ -89,6 +120,8 @@ const error = ref('')
 onMounted(async () => {
   try {
     preview.value = await apiClient.get(`/operator/events/${props.eventId}/completion-preview`)
+    // The server owns the default so the rule lives in one place.
+    issueCertificates.value = !!preview.value?.participants?.certificates_default
   } catch (e) {
     error.value = e.message || 'Could not load what this will do.'
   } finally {

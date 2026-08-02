@@ -256,6 +256,7 @@
               @close="showEndEvent = false"
               @confirm="endEvent"
             />
+
         </div>
     </div>
 </template>
@@ -492,12 +493,17 @@ import StateBlock from '@/components/StateBlock.vue'
   // The one action that closes an event out. Safe to run more than once — the
   // backend tops up anyone marked present since the last run and never
   // double-issues, so no client-side guard beyond the busy flag is needed.
-  async function endEvent() {
+  async function endEvent({ issueCertificates } = {}) {
     const eventId = store.selectedEvent?.event_id;
     if (!eventId || endingEvent.value) return;
     endingEvent.value = true;
     try {
-      const res = await apiClient.post(`/operator/events/${eventId}/complete`, {});
+      // Explicit rather than omitted: the modal showed the operator a ticked or
+      // unticked box, and the release must do what the box said even if the
+      // server-side default would disagree.
+      const res = await apiClient.post(`/operator/events/${eventId}/complete`, {
+        issue_certificates: !!issueCertificates,
+      });
 
       // Re-read rather than patching locally: the certificate column reads
       // certificate_issued_at, which is joined onto the attendance query.
@@ -508,7 +514,13 @@ import StateBlock from '@/components/StateBlock.vue'
       const parts = [];
       if (res.certificates_issued) parts.push(`${res.certificates_issued} certificate${res.certificates_issued === 1 ? '' : 's'}`);
       if (res.volunteers_issued) parts.push(`${res.hours_total}h to ${res.volunteers_issued} volunteer${res.volunteers_issued === 1 ? '' : 's'}`);
-      showSuccess(parts.length ? `Event ended — released ${parts.join(' and ')}.` : 'Event ended — everyone already had theirs.');
+      showSuccess(
+        parts.length
+          ? `Event ended — released ${parts.join(' and ')}.`
+          : issueCertificates
+            ? 'Event ended — everyone already had theirs.'
+            : 'Event ended. No certificates issued.'
+      );
       showEndEvent.value = false;
     } catch (e) {
       console.error('Error ending event:', e);
